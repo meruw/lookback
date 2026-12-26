@@ -1,0 +1,170 @@
+// Builds one commit on this computer. This runs the project's own code, so it only happens when
+// the person asks for it, and only makes sense for repositories they trust.
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { constants, setPriority, tmpdir } from 'node:os';
+import { delimiter, dirname, join } from 'node:path';
+import type { App } from './apps.ts';
+import type { Repo } from './repo.ts';
+
+const NPM = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+const OUTPUTS = ['dist', 'build', 'out', '_site', 'public', '.output/public', 'www'];
+const MINUTE = 60_000, BUILD = 3 * MINUTE;
+const TOO_LONG = 'It took too long.';
+
+/** The project's own code is at fault, so trying again gives the same result. */
+export class BuildError extends Error {}
+
+export type Running = { url: string; stop: () => Promise<void> };
+
+/** Ends a program together with everything it started. */
+function end(pid: number | undefined): Promise<void> {
+  if (!pid) return Promise.resolve();
+  if (process.platform !== 'win32') { try { process.kill(-pid, 'SIGKILL'); } catch { /* Already gone. */ } return Promise.resolve(); }
+  return new Promise(done => spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }).on('close', () => done()).on('error', () => done()));
+}
+
+export class Builder {
+  readonly #repo: Repo; readonly #dir: string; readonly #envFile: string | undefined;
+  readonly #trees = new Map<number, Promise<string>>();
+
+  /** Tells builds with different settings apart. Empty when there are none. */
+  readonly tag: string;
+
+  constructor(repo: Repo, dir: string, envFile?: string) {
+    this.#repo = repo; this.#dir = dir; this.#envFile = envFile;
+    this.tag = envFile ? createHash('sha256').update(readFileSync(envFile)).digest('hex').slice(0, 8) : '';
+  }
+
+  site(sha: string) { return join(this.#dir, this.tag ? `sites-${this.tag}` : 'sites', sha); }
+  has(sha: string) { return existsSync(join(this.site(sha), 'index.html')); }
+
+  /** What a build gets to see: enough to run, and none of this computer's tokens or settings. */
+  #env(folders: string[], more: Record<string, string> = {}): NodeJS.ProcessEnv {
+    const home = join(this.#dir, 'home'), keep = ['SystemRoot', 'SystemDrive', 'ComSpec', 'PATHEXT', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'LANG'];
+    const env: NodeJS.ProcessEnv = Object.fromEntries(keep.filter(k => process.env[k]).map(k => [k, process.env[k]]));
+    const npmCache = process.env.npm_config_cache ?? (process.platform === 'win32' ? join(process.env.LOCALAPPDATA ?? tmpdir(), 'npm-cache') : join(process.env.HOME ?? tmpdir(), '.npm'));
+    return { ...env, PATH: [...folders.map(f => join(f, 'node_modules', '.bin')), dirname(process.execPath), process.env.PATH ?? ''].join(delimiter),
+      HOME: home, USERPROFILE: home, APPDATA: home, LOCALAPPDATA: home, TEMP: tmpdir(), TMP: tmpdir(), TMPDIR: tmpdir(),
+      npm_config_cache: npmCache, CI: '1', NEXT_TELEMETRY_DISABLED: '1', ASTRO_TELEMETRY_DISABLED: '1', BROWSER: 'none', ...more };
+  }
+
+  #run(args: string[], cwd: string, env: NodeJS.ProcessEnv, limit: number): Promise<void> {
+    return new Promise((done, fail) => {
+      const child = spawn(process.execPath, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: process.platform !== 'win32' });
+      let tail = '', late = false;
+      const hear = (b: Buffer) => { tail = (tail + b.toString()).slice(-6000); };
+      child.stdout.on('data', hear); child.stderr.on('data', hear);
+      try { if (child.pid) setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* Not essential. */ }
+      const timer = setTimeout(() => { late = true; void end(child.pid); }, limit);
+      child.on('error', fail);
+      child.on('close', code => { clearTimeout(timer); code === 0 ? done() : fail(new Error(late ? TOO_LONG : reason(tail), { cause: tail })); });
+    });
+  }
+
+  /** Every worker keeps one folder and moves it from commit to commit, so packages are reused. */
+  async #checkout(worker: number, sha: string): Promise<string> {
+    let tree = this.#trees.get(worker);
+    if (!tree) {
+      tree = (async () => {
+        const dir = join(this.#dir, `w${worker}`);
+        await rm(dir, { recursive: true, force: true, maxRetries: 5 });
+        await this.#repo.git('worktree', 'prune');
+        await this.#repo.git('-c', 'core.longpaths=true', '-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--quiet', '--detach', '--force', dir, sha);
+        return dir;
+      })();
+      this.#trees.set(worker, tree);
+    }
+    const dir = await tree;
+    await this.#repo.gitIn(dir, '-c', 'core.longpaths=true', '-c', 'core.hooksPath=/dev/null', 'checkout', '--quiet', '--detach', '--force', sha);
+    await this.#repo.gitIn(dir, '-c', 'core.longpaths=true', 'clean', '-ffdxq', '-e', 'node_modules', '-e', '.lookback-installed');
+    return dir;
+  }
+
+  async #install(tree: string, app: App): Promise<void> {
+    const root = join(tree, app.root), name = app.lock?.split('/').at(-1);
+    const print = createHash('sha256').update(await readFile(app.lock ? join(tree, app.lock) : join(root, 'package.json'))).digest('hex'), mark = join(root, '.lookback-installed');
+    if (existsSync(join(root, 'node_modules')) && await readFile(mark, 'utf8').catch(() => '') === print) return;
+    await rm(mark, { force: true });
+    // Install scripts stay off: almost no app needs them to build, and they are the usual way in for malware.
+    const env = this.#env([root]), quiet = ['--no-audit', '--no-fund', '--loglevel=error', '--ignore-scripts', '--prefer-offline'];
+    if (name === 'pnpm-lock.yaml') await this.#run([NPM, 'exec', '--yes', '--', 'pnpm@10', 'install', '--frozen-lockfile', '--ignore-scripts', '--prefer-offline'], root, env, 5 * MINUTE);
+    else if (name === 'yarn.lock') await this.#run([NPM, 'exec', '--yes', '--', 'yarn@1', 'install', '--frozen-lockfile', '--ignore-scripts', '--prefer-offline', '--non-interactive'], root, env, 5 * MINUTE);
+    else {
+      try { await this.#run([NPM, name ? 'ci' : 'install', ...quiet], root, env, 5 * MINUTE); }
+      catch { await this.#run([NPM, 'install', '--no-package-lock', '--legacy-peer-deps', ...quiet], root, env, 5 * MINUTE); }
+    }
+    await writeFile(mark, print);
+  }
+
+  #tool(tree: string, app: App, path: string): string | null {
+    for (const at of [app.folder, app.root, '']) { const file = join(tree, at, 'node_modules', path); if (existsSync(file)) return file; }
+    return null;
+  }
+
+  /** Leaves the finished site in its own folder, or starts it when it needs a server. */
+  async build(sha: string, app: App, worker: number): Promise<Running | null> {
+    const tree = await this.#checkout(worker, sha), here = join(tree, app.folder), part = `${this.site(sha)}.part`;
+    await mkdir(join(this.#dir, 'home'), { recursive: true });
+    if (this.#envFile) await cp(this.#envFile, join(here, '.env.local'));
+    await this.#install(tree, app).catch((e: Error) => { throw new Error(`Its packages could not be installed. ${e.message}`, { cause: e }); });
+    const env = this.#env([here, join(tree, app.root)]);
+    await rm(part, { recursive: true, force: true });
+
+    const vite = app.kind === 'vite' ? this.#tool(tree, app, 'vite/bin/vite.js') : null, next = app.kind === 'next' ? this.#tool(tree, app, 'next/dist/bin/next') : null;
+    const script = () => this.#run([NPM, 'run', 'build'], here, env, BUILD);
+    try {
+      // Straight to the bundler first: old commits often fail a type check and still look fine.
+      // Without shrinking the code, which takes time and changes nothing anyone can see.
+      if (vite) await this.#run([vite, 'build', '--outDir', part, '--emptyOutDir', '--minify', 'false', '--logLevel', 'error'], here, env, BUILD).catch((first: Error) => {
+        if (first.message === TOO_LONG) throw first;
+        return script().catch(() => { throw first; });
+      });
+      else if (next) await this.#run([next, 'build'], here, env, BUILD);
+      else await script().catch(async (e: Error) => {
+        if (!/ERR_OSSL_EVP_UNSUPPORTED/.test(String(e.cause))) throw e;
+        await this.#run([NPM, 'run', 'build'], here, { ...env, NODE_OPTIONS: '--openssl-legacy-provider' }, BUILD);
+      });
+    } catch (e) { throw new BuildError(`It did not build. ${(e as Error).message}`, { cause: e }); }
+
+    if (!existsSync(join(part, 'index.html'))) {
+      const out = OUTPUTS.map(o => join(here, o)).find(o => existsSync(join(o, 'index.html')));
+      if (out) await cp(out, part, { recursive: true });
+      else if (next) return this.#start(next, here, env);
+      else throw new Error('It built, but there is no page in the result.');
+    }
+    await rm(this.site(sha), { recursive: true, force: true });
+    await rename(part, this.site(sha));
+    return null;
+  }
+
+  async #start(next: string, cwd: string, env: NodeJS.ProcessEnv): Promise<Running> {
+    const port = await new Promise<number>((done, fail) => { const s = createServer().once('error', fail).listen(0, '127.0.0.1', () => { const { port } = s.address() as { port: number }; s.close(() => done(port)); }); });
+    const child = spawn(process.execPath, [next, 'start', '--hostname', '127.0.0.1', '--port', String(port)], { cwd, env, stdio: 'ignore', windowsHide: true, detached: process.platform !== 'win32' });
+    const url = `http://127.0.0.1:${port}`, stop = () => end(child.pid), until = Date.now() + 30_000;
+    while (Date.now() < until && child.exitCode === null) {
+      if (await fetch(url, { redirect: 'manual' }).then(r => { void r.body?.cancel(); return true; }, () => false)) return { url, stop };
+      await new Promise(r => setTimeout(r, 150));
+    }
+    await stop();
+    throw new Error('It built, but its server did not start.');
+  }
+
+  /** Finished sites stay; working copies and their packages, which are large, do not. */
+  async tidy(): Promise<void> {
+    const trees = await Promise.all([...this.#trees.values()].map(t => t.catch(() => null)));
+    await Promise.all(trees.filter(t => t !== null).map(t => rm(t, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {})));
+    await this.#repo.git('worktree', 'prune').catch(() => {});
+  }
+}
+
+/** The one line of a build log that says what went wrong. */
+export function reason(log: string): string {
+  const lines = log.replace(/\x1b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+  const useful = lines.filter(l => l.length > 12 && !/:$/.test(l) && !/^at /.test(l) && !/^npm (error|ERR!) (code|path|command|A complete log)/i.test(l));
+  const line = useful.find(l => /error|could not|cannot|can't|failed to/i.test(l)) ?? useful.at(-1) ?? lines.at(-1) ?? 'No reason was given.';
+  return line.length > 180 ? line.slice(0, 179) + '…' : line;
+}

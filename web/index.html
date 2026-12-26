@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lookback</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#151515,#f3f3f3);--mute:light-dark(#5f5f5f,#b3b3b3);--line:light-dark(#d9d9d9,#3d3d40);--soft:light-dark(#f1f1f1,#2a2a2d);--film:light-dark(#121212,#050505);--hole:light-dark(#ffffff,#3a3a3d);--red:light-dark(#d42a14,#ff6a52);--redbg:#d42a14}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+#app{min-height:100%;display:flex;flex-direction:column}
+h1,p,ul,ol{margin:0}ul,ol{padding:0;list-style:none}
+h1{font-size:clamp(23px,2.2vw,30px);line-height:1.12;font-weight:750;font-stretch:88%;text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;flex:none;-webkit-box-orient:vertical;overflow:hidden}
+button,input,select,.btn{font:inherit;color:inherit}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600;cursor:pointer;text-decoration:none}
+button:hover,.btn:hover{background:var(--soft)}
+.main{background:var(--redbg);border-color:var(--redbg);color:#fff}.main:hover{background:#b3210e}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+.mute{color:var(--mute);font-size:14px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding:10px clamp(16px,2.4vw,32px);min-height:64px;border-bottom:1px solid var(--line)}
+header b{font-size:20px;font-stretch:80%;font-weight:800}
+header a{color:var(--mute);margin-right:auto;overflow-wrap:anywhere}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template-areas:"stage panel" "film film";grid-template-rows:1fr auto;gap:20px clamp(20px,2.4vw,36px);padding-top:20px}
+#left{grid-area:stage;padding-left:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:6px;align-items:center}
+#stage{position:relative;width:min(100%,calc((100vh - 372px)*1.6));min-width:min(100%,460px);aspect-ratio:8/5;border-radius:4px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--line),0 14px 34px #0003}
+#stage>img,#stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#over{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+#marks{pointer-events:none}
+#marks path{fill:none;stroke:#e0301a;stroke-width:5;stroke-linecap:round}
+#marks .gone{stroke-dasharray:14 12}
+#split{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#bar{position:absolute;inset-block:0;left:var(--x,50%);width:4px;margin-left:-2px;background:#e0301a;pointer-events:none}
+#bar::after{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#e0301a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 15l-7 7 7 7M27 15l7 7-7 7'/%3E%3C/svg%3E")}
+#split:focus-visible+#bar{outline:3px solid #fff;outline-offset:2px}
+.tag{position:absolute;bottom:12px;padding:4px 10px;background:#121212;color:#fff;font-size:14px;font-weight:600;border-radius:3px;pointer-events:none}
+#ta{left:12px}#tb{right:12px}
+#under{display:flex;align-items:center;gap:20px;width:min(100%,calc((100vh - 372px)*1.6));min-width:min(100%,460px)}
+#scrub{flex:1;height:44px;margin:0;accent-color:var(--redbg);cursor:grab}
+#mk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;white-space:nowrap;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--redbg);flex:none}
+#panel{grid-area:panel;padding-right:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:12px;height:calc((100vh - 372px) + 50px);min-height:340px}
+#chg{overflow-y:auto;border-block:1px solid var(--line);flex:0 1 auto;scrollbar-width:thin}
+#chg:empty{display:none}
+#chg li{display:flex;gap:10px;padding:6px 4px;font-size:15px;line-height:1.35}
+#chg li+li{border-top:1px solid var(--line)}
+#chg li[data-i]:hover{background:var(--soft)}
+#chg b{width:66px;flex:none;font-weight:600;color:var(--mute)}
+#chg span{overflow-wrap:anywhere}
+#chg .loud,#chg .loud b{color:var(--red);font-weight:700}
+#acts{display:grid;gap:8px;margin-top:2px}
+#acts .set{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+#acts .set>*{padding:0 8px;white-space:nowrap}
+select{min-height:44px;width:100%;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px}
+#film{grid-area:film;background:var(--film);color:#fff;overflow-x:auto;scrollbar-color:#777 transparent}
+#film ol{padding:0 clamp(16px,2.4vw,32px);display:flex;min-height:138px}
+#film li{flex:1 0 118px;max-width:158px;padding:20px 5px;background:repeating-linear-gradient(90deg,transparent 0 6px,var(--hole) 6px 15px,transparent 15px 21px) 0 6px/100% 8px no-repeat,repeating-linear-gradient(90deg,transparent 0 6px,var(--hole) 6px 15px,transparent 15px 21px) 0 calc(100% - 6px)/100% 8px no-repeat}
+#film button{position:relative;display:block;width:100%;padding:0;border:0;background:none;color:#fff;text-align:left;border-radius:2px}
+#film img{display:block;width:100%;aspect-ratio:8/5;border-radius:2px;opacity:.86;background:#333}
+#film button:hover img,#film [aria-current=true] img{opacity:1}
+#film button>span{display:flex;justify-content:space-between;gap:6px;padding-top:5px;font-size:13px;line-height:1.3;font-weight:500;font-stretch:85%;white-space:nowrap}
+#film em{position:absolute;top:5px;right:5px;padding:0 6px;border-radius:2px;background:#d42a14;color:#fff;font-style:normal;font-weight:700}#film em:empty{display:none}
+#film .ring{display:none;position:absolute;inset:-7px -5px auto;width:calc(100% + 10px);height:calc(100% - 10px)}
+#film [aria-current=true] .ring{display:block}
+.ring path{fill:none;stroke:#ff4a31;stroke-width:3.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+footer{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;padding:10px clamp(16px,2.4vw,32px);font-size:14px;color:var(--mute)}
+footer b{color:var(--ink);font-weight:600}
+#lost{position:relative}#lost summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#lost ul{position:absolute;bottom:30px;left:0;z-index:5;width:min(460px,calc(100vw - 32px));max-height:50vh;overflow:auto;padding:4px 16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px #0005}
+#lost li{padding:9px 0}#lost li+li{border-top:1px solid var(--line)}#lost li span{display:block;color:var(--mute);overflow-wrap:anywhere}
+dialog{width:min(480px,calc(100vw - 32px));padding:24px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px #0008}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 10px;font-size:23px;line-height:1.15;font-stretch:90%}
+dialog p{margin:0 0 12px}
+dialog .warn{color:var(--red);font-weight:600}
+dialog form{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:8px 10px 8px 18px;background:#121212;color:#fff;border:1px solid #666;border-radius:8px;box-shadow:0 10px 30px #0008;z-index:9}
+#toast button{background:#fff;color:#121212;border:0;flex:none}
+#wait{grid-column:1/-1;align-self:center;justify-self:center;max-width:560px;padding:24px;text-align:center;display:grid;gap:10px}
+@media(max-width:900px){
+main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "panel";grid-template-rows:auto;gap:12px;padding-top:14px}
+#left,#panel{padding-inline:clamp(16px,2.4vw,32px)}#stage,#under{width:100%}#panel{height:auto;min-height:0}#chg{max-height:none}
+}
+@media(max-width:560px){.tag{bottom:5px;padding:1px 7px;font-size:13px}#ta{left:5px}#tb{right:5px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><b>Lookback</b><a id="repo" target="_blank" rel="noopener"></a><span class="mute" id="state" role="status"></span></header>
+<main>
+  <div id="wait"><h1>Reading the project</h1><p id="why">The first pictures take a few seconds.</p></div>
+  <div id="left" hidden>
+    <div id="stage">
+      <img id="base" alt=""><img id="over" alt=""><svg id="marks" viewBox="0 0 1280 800" aria-hidden="true"></svg>
+      <input id="split" type="range" min="0" max="100" value="50" aria-label="Slide between the two versions">
+      <div id="bar"></div><span class="tag" id="ta"></span><span class="tag" id="tb"></span>
+    </div>
+    <div id="under"><input id="scrub" type="range" min="0" step="1" aria-label="Move through time"><label id="mk"><input type="checkbox" id="show" checked>Circle what changed</label></div>
+  </div>
+  <div id="panel" hidden>
+    <p class="mute" id="when"></p>
+    <h1 id="title"></h1>
+    <ul id="chg"></ul>
+    <p class="mute" id="alone">This app asked for data from a server that is not running here, so it may look emptier than it was.</p>
+    <p class="mute" id="unseen"></p>
+    <div id="acts"></div>
+  </div>
+  <div id="film" hidden><ol></ol></div>
+</main>
+<footer><span>On GitHub: <b id="gh"></b></span><details id="lost" hidden><summary></summary><ul></ul></details><span id="mode">Prototype. It only reads; nothing on GitHub is changed.</span></footer>
+</div>
+<dialog id="ask" aria-labelledby="askt">
+  <h2 id="askt"></h2>
+  <p>Your app gets the files it had then, as a new version on GitHub. The versions in between stay on the timeline, and you can undo this.</p>
+  <p id="askn"></p>
+  <p class="warn" id="askd">The database setup is different in that version. Going back brings back old files, not old data, so check with whoever takes care of the data first.</p>
+  <p class="mute">If the project publishes itself from GitHub, visitors will see the change in a few minutes.</p>
+  <form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Go back</button></form>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button data-act="undo">Undo</button></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const RING = '<svg class="ring" viewBox="0 0 140 96" preserveAspectRatio="none" aria-hidden="true"><path d="M20 9C54 1 124 1 133 24c8 24 4 58-30 65C66 96 14 94 7 68 1 42 8 14 40 6"/></svg>';
+let D = null, sel = null, follow = true, cmp = false, to = null, x = 50, only = null, between = null, drawn = '', busy = false;
+
+const vs = () => D.versions, at = sha => vs().find(v => v.sha === sha), last = () => vs().at(-1);
+const day = (v, long) => new Date(v.date).toLocaleDateString('en-US', long ? {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'} : {month: 'short', day: 'numeric'});
+const clock = v => new Date(v.date).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
+const many = v => vs().filter(o => day(o) === day(v)).length > 1;
+const when = v => many(v) ? `${day(v)}, ${clock(v)}` : day(v);
+const shot = v => `/shots/${v.sha}.png`;
+const count = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+/* The version visitors see: the last visible one at or before the deployed commit. */
+const live = () => { const i = D.commits.indexOf(D.live); return i < 0 ? null : vs().findLast(v => D.commits.indexOf(v.sha) <= i); };
+
+function ring([bx, by, bw, bh], gone) {
+  const p = 12, X = k => (bx - p + (bw + 2 * p) * k).toFixed(0), Y = k => (by - p + (bh + 2 * p) * k).toFixed(0);
+  return `<path class="${gone ? 'gone' : ''}" d="M${X(.12)} ${Y(.04)}C${X(.4)} ${Y(-.09)} ${X(.95)} ${Y(-.07)} ${X(1.01)} ${Y(.34)}C${X(1.06)} ${Y(.8)} ${X(.86)} ${Y(1.05)} ${X(.5)} ${Y(1.05)}C${X(.1)} ${Y(1.05)} ${X(-.04)} ${Y(.86)} ${X(-.02)} ${Y(.46)}C${X(0)} ${Y(.12)} ${X(.14)} ${Y(-.03)} ${X(.36)} ${Y(-.06)}"/>`;
+}
+function marks(list) {
+  const seen = c => c.boxes.filter(b => b[1] < 780 && b[2] * b[3] < 1280 * 800 * .6).map(b => ring(b, c.type === 'gone'));
+  const chosen = only !== null ? [list[only]] : $('show').checked ? list : [];
+  $('marks').innerHTML = chosen.flatMap(seen).slice(0, only !== null ? 30 : 8).join('');
+}
+function film() {
+  const l = live(), key = vs().map(v => v.sha).join() + (l?.sha ?? '') + D.ready;
+  if (key === drawn) return; drawn = key;
+  $('film').firstElementChild.innerHTML = vs().map(v => `<li><button data-v="${v.sha}" aria-label="${esc(when(v) + ': ' + v.title)}"><img src="${shot(v)}" alt="">${RING}<span>${when(v)}</span><em>${[v === l && 'Live', D.ready && v === last() && 'Now'].filter(Boolean).join(', ')}</em></button></li>`).join('');
+}
+function look() {
+  const a = at(sel) ?? last(), other = at(to) ?? last(), b = other === a ? vs()[vs().length - 2] ?? a : other, two = cmp && a !== b, i = vs().indexOf(a);
+  const [first, second] = i <= vs().indexOf(b) ? [a, b] : [b, a];
+  const list = two ? between ?? [] : a.changes;
+  $('base').src = shot(two ? second : a); $('base').alt = `The app on ${when(two ? second : a)}`;
+  if (two) { $('over').src = shot(first); $('over').alt = `The app on ${when(first)}`; }
+  for (const id of ['over', 'split', 'bar', 'ta', 'tb']) $(id).hidden = !two;
+  $('ta').textContent = when(first); $('tb').textContent = when(second);
+  $('split').value = x; $('stage').style.setProperty('--x', x + '%');
+  $('scrub').max = vs().length - 1; $('scrub').value = i; $('scrub').disabled = vs().length < 2; $('scrub').setAttribute('aria-valuetext', `${when(a)}: ${a.title}`);
+  $('when').textContent = two ? `${when(first)} to ${when(second)}` : [`${day(a, 1)}, ${clock(a)}`, a === live() && 'live for everyone'].filter(Boolean).join(', ');
+  $('title').textContent = two ? 'Everything that changed in between' : a.title;
+  const label = {gone: 'Gone', new: 'New', changed: 'Changed'};
+  $('chg').innerHTML = list.map((c, n) => `<li class="${c.loud ? 'loud' : ''}"${c.boxes.length ? ` data-i="${n}"` : ''}><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`).join('');
+  $('unseen').textContent = two ? '' : i === 0 ? 'The first version with a page to show.' : [!a.changes.length && `Same content, but ${Math.max(1, Math.round(a.differs * 100))}% of the picture looks different.`, a.unseen.length && `${count(a.unseen.length, 'later commit', 'later commits')} changed nothing you can see.`].filter(Boolean).join(' ');
+  $('mk').hidden = two; $('alone').hidden = !(two ? a.alone || b.alone : a.alone);
+  const keep = document.activeElement?.id || document.activeElement?.dataset?.act;
+  const canGoBack = D.key && D.ready && a !== last();
+  $('acts').innerHTML = (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (two ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
+    + `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${two ? 'Stop comparing' : 'Compare'}</button>${a.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(a.open)}">Open version</a>` : ''}</div>`;
+  if (keep === 'cmp') document.querySelector('[data-act=cmp]').focus(); else if (keep === 'to') $('to')?.focus();
+  two ? $('marks').replaceChildren() : marks(list);
+  for (const el of document.querySelectorAll('#film button')) {
+    const on = el.dataset.v === a.sha; el.setAttribute('aria-current', on);
+    if (on) { const box = $('film'), li = el.parentNode; if (li.offsetLeft < box.scrollLeft || li.offsetLeft + li.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = li.offsetLeft - box.clientWidth / 2 + li.offsetWidth / 2; }
+  }
+  $('gh').textContent = `commit ${a.sha.slice(0, 7)} on ${D.branch}`;
+}
+async function compare() {
+  between = null; look(); if (!cmp) return;
+  const a = at(sel) ?? last(), other = at(to) ?? last(), b = other === a ? vs()[vs().length - 2] : other;
+  const [p, q] = vs().indexOf(a) < vs().indexOf(b) ? [a, b] : [b, a], asked = p.sha + q.sha;
+  compare.asked = asked;
+  const got = await fetch(`/api/compare?a=${p.sha}&b=${q.sha}`).then(r => r.json()).catch(() => []);
+  if (compare.asked === asked && cmp) { between = got; look(); }
+}
+function pick(sha) { sel = sha; follow = false; only = null; if (to === sha) to = null; cmp ? compare() : look(); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.v) pick(b.dataset.v);
+  else if (b.dataset.act === 'back') askBack();
+  else if (b.dataset.act === 'undo') change({undo: true, head: D.commits.at(-1)});
+  else if (b.dataset.act === 'cmp') { cmp = !cmp; x = 50; only = null; compare(); }
+});
+$('chg').addEventListener('mouseover', e => { const li = e.target.closest('[data-i]'); if (li && !cmp) { only = +li.dataset.i; marks((at(sel) ?? last()).changes); } });
+$('chg').addEventListener('mouseleave', () => { if (!cmp && only !== null) { only = null; marks((at(sel) ?? last()).changes); } });
+$('scrub').addEventListener('input', e => pick(vs()[e.target.value].sha));
+$('split').addEventListener('input', e => { x = +e.target.value; $('stage').style.setProperty('--x', x + '%'); });
+document.addEventListener('change', e => { if (e.target.id === 'show') look(); if (e.target.id === 'to') { to = e.target.value; compare(); } });
+
+function say(text, undo) {
+  $('toast').firstElementChild.textContent = text; $('toast').lastElementChild.hidden = !undo; $('toast').hidden = false;
+  clearTimeout(say.timer); if (!undo) say.timer = setTimeout(() => { $('toast').hidden = true; }, 9000);
+}
+async function askBack() {
+  const a = at(sel) ?? last(), plan = await fetch(`/api/plan?sha=${a.sha}`).then(r => r.json()).catch(() => ({why: 'Lookback did not answer.'}));
+  if (plan.why) return say(plan.why);
+  $('askt').textContent = `Go back to ${when(a)}?`;
+  $('askn').textContent = `The version is “${a.title}”. ${count(plan.files, 'file changes', 'files change')} in ${D.repo}.`;
+  $('askd').hidden = !plan.database;
+  $('ask').returnValue = 'no'; $('ask').showModal();
+  $('ask').onclose = () => { if ($('ask').returnValue === 'yes') change({sha: a.sha, head: plan.head}, `Your app is back to ${when(a)}. Nothing was deleted.`); };
+}
+async function change(what, text = 'Undone. Your app is as it was before.') {
+  if (busy) return; busy = true; $('toast').hidden = true; look();
+  const got = await fetch('/api/restore', {method: 'POST', headers: {'content-type': 'application/json', 'x-lookback-key': D.key}, body: JSON.stringify(what)}).then(r => r.json()).catch(() => ({why: 'Lookback did not answer. Look at the project on GitHub before trying again.'}));
+  busy = false;
+  if (got.sha) { cmp = false; to = null; only = null; follow = true; await refresh(); say(text, D.undo); } else { look(); say(got.why); }
+}
+async function refresh() {
+  try {
+    D = await fetch('/api/timeline').then(r => r.json());
+    $('repo').textContent = D.repo; $('repo').href = `https://github.com/${D.repo}`;
+    const some = vs().length > 0;
+    if (D.key) $('mode').textContent = 'Going back is on. It adds a version on GitHub when you confirm.';
+    for (const id of ['left', 'panel', 'film']) $(id).hidden = !some; $('wait').hidden = some;
+    $('lost').hidden = !some || !D.failed.length;
+    if (!$('lost').open) { $('lost').firstElementChild.textContent = `${count(D.failed.length, 'version', 'versions')} without a picture`; $('lost').lastElementChild.innerHTML = D.failed.map(f => `<li>${esc(f.title)}<span>${esc(f.why)}</span></li>`).join(''); }
+    $('state').textContent = D.ready ? `${count(D.commits.length, 'commit', 'commits')}, ${count(vs().length, 'version', 'versions')} you can see` : D.total ? `Taking pictures: ${D.done} of ${D.total}` : 'Reading the history';
+    if (some) { if (follow) sel = last().sha; film(); look(); }
+    else if (D.ready) { $('wait').firstElementChild.textContent = 'No pictures to show'; $('why').textContent = D.failed[0]?.why ?? 'This project has no web page to open.'; }
+  } catch { $('state').textContent = 'Lookback has stopped. Start it again to continue.'; }
+  if (!D?.ready) setTimeout(refresh, 600);
+}
+refresh();
+}
+</script>
+</body>
+</html>
