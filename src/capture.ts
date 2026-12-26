@@ -25,6 +25,21 @@ export class Camera {
 
   close() { return this.#browser.close(); }
 
+  /** The same picture as WebP, several times smaller. The browser already knows how. */
+  async shrink(png: Buffer): Promise<Buffer> {
+    const page = await this.#browser.newPage();
+    try {
+      return Buffer.from(await page.evaluate(async data => {
+        const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), canvas = new OffscreenCanvas(picture.width, picture.height);
+        canvas.getContext('2d')!.drawImage(picture, 0, 0);
+        const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/webp', quality: .9 })).arrayBuffer());
+        let text = '';
+        for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        return btoa(text);
+      }, png.toString('base64')), 'base64');
+    } finally { await page.close(); }
+  }
+
   async shoot(url: string, date: string): Promise<Capture> {
     const home = new URL(url).host;
     const context = await this.#browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block', acceptDownloads: false, ...(this.#language && { locale: this.#language }) });

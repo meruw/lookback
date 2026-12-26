@@ -46,7 +46,7 @@ before(async () => {
     git('add', '--all'); git('commit', '--quiet', '--message', message);
     return { sha: git('rev-parse', 'HEAD'), date: new Date(Date.UTC(2026, 10, 1 + i)).toISOString(), message, author: 'Test' };
   });
-  project = { repo: 'test/shop', branch: 'main', folder: '', base: '/', writable: false, url: null, live: null, commits, links: new Map() };
+  project = { repo: 'test/shop', branch: 'main', folder: '', base: '/', writable: false, hidden: false, url: null, live: null, commits, links: new Map() };
   [repo, camera] = await Promise.all([Repo.open(work, join(dir, 'repo.git')), Camera.open()]);
   builder = new Builder(repo, dir);
   source = new Source(project, repo, '/', builder, true);

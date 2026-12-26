@@ -8,13 +8,13 @@
 
 ![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) ![Node.js 24 or newer](https://img.shields.io/badge/Node.js-24%2B-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
 
-[Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Going back](#going-back) · [Limits](#limits)
+**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Limits](#limits)
 
 </div>
 
-![Lookback moves through 24 versions of a real app, from a pink cube to a garden and then a landing page. The last version is an almost empty sky. It is compared with the one before, and then the app goes back.](docs/demo.webp)
+[![Lookback moves through 24 versions of a real app, from a pink cube to a garden and then a landing page. The last version is an almost empty sky. It is compared with the one before, and then the app goes back.](docs/demo.webp)](https://meruw.dev/lookback/)
 
-<p align="center"><sub>The history of a real app, <a href="https://flowers.meruw.dev">flowers4u</a>, up to the day a commit called “fix: smooth landing” left its first screen almost empty. Going back is replayed on a copy.</sub></p>
+<p align="center"><sub>The history of a real app, <a href="https://flowers.meruw.dev">flowers4u</a>, up to the day a commit called “fix: smooth landing” left its first screen almost empty. Going back is replayed on a copy. <a href="https://meruw.dev/lookback/">Walk through its whole history</a>.</sub></p>
 
 ## Why
 
@@ -26,6 +26,7 @@ Lookback reads the history of a GitHub repository and shows it the way people sa
 - **Changes in plain words.** You read *Title "It starts with a song." now says "Choose the song"* instead of `+12 −40`, and see it circled on the picture. A new drawing or another color counts too, even when no word changed.
 - **Old versions that still run.** Open most of them in your browser and click around.
 - **A way back.** Return to any version with one new commit. Nothing is deleted, and you can undo it.
+- **A link to show it.** Save the whole history as a web page and share it with anyone.
 - **No AI and no account to create.** The comparison follows fixed rules, and the pictures stay on your computer.
 
 ![One version of the app. A title has a red circle around it, and a dashed one marks where a line of text used to be. Next to it, a list says what is gone and what changed.](docs/words.webp)
@@ -84,6 +85,8 @@ Then try your own project:
 | `--max` | How many commits to go back, up to 1000 | `100` |
 | `--jobs` | How many versions to prepare at the same time | up to 4 |
 | `--port` | Port of the local app | `4173` |
+| `--share` | Save the history as a web page in this folder and exit | off |
+| `--address` | Where that page will live, so that links to it show a picture | none |
 | `--once` | Print the history and exit | off |
 
 Lookback keeps its copy of the repository and its pictures in a `lookback` folder inside the temporary folder of your system. Set `LOOKBACK_CACHE` to use another place, or delete the folder to start over.
@@ -155,6 +158,16 @@ With `--restore`, every earlier version has a **Go back to this version** button
 - **Undo is one click.** It adds another commit that brings the newer files back.
 - **Files go back, data does not.** All files of the repository return, not only the visible ones. If the database setup is different in that version, Lookback warns you first.
 
+## Sharing a history
+
+```sh
+node src/main.ts you/your-app --share my-history
+```
+
+This saves a folder with a web page, the pictures and what changed between any two versions. Put it on GitHub Pages or any other website, or open `index.html` on your computer. Visitors need nothing else. [This is what they see](https://meruw.dev/lookback/).
+
+Whoever opens the page sees the pictures and the titles of their commits, also when the repository is private. Names of people, code, and versions that did not build are left out. Lookback only saves the folder. Publishing it is up to you.
+
 ## Privacy and safety
 
 - Lookback runs on your computer and only answers to your computer. It uploads nothing, except the commit you ask for when you go back.
@@ -201,6 +214,7 @@ The tests need Edge or Chrome and never touch a real repository.
 | [`src/diff.ts`](src/diff.ts) | Says what changed, in plain words |
 | [`src/timeline.ts`](src/timeline.ts) | Turns commits into versions |
 | [`src/restore.ts`](src/restore.ts) | Goes back, and undoes it |
+| [`src/share.ts`](src/share.ts) | Saves a history as a web page |
 | [`src/server.ts`](src/server.ts), [`web/index.html`](web/index.html) | The local app |
 
 Found a problem or missing something? [Open an issue](https://github.com/meruw/lookback/issues).

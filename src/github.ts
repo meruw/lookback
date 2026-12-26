@@ -17,6 +17,8 @@ export type Project = {
   url: string | null;
   /** Whether this person may add commits here. */
   writable: boolean;
+  /** Whether other people cannot open the repository. */
+  hidden: boolean;
   /** Commit that visitors see right now. */
   live: string | null;
   commits: Commit[];
@@ -132,7 +134,7 @@ async function readLine(repo: string, branch: string, max: number): Promise<List
 }
 
 export async function readProject(repo: string, max: number): Promise<Project> {
-  const info = await api<{ default_branch: string; homepage: string | null; archived: boolean; permissions?: { push: boolean } }>(`repos/${repo}`);
+  const info = await api<{ default_branch: string; homepage: string | null; archived: boolean; private: boolean; permissions?: { push: boolean } }>(`repos/${repo}`);
   const [site, deployments, line] = await Promise.all([
     optional<{ html_url: string; source?: { path: string } }>(`repos/${repo}/pages`),
     optional<{ sha: string }[]>(`repos/${repo}/deployments?environment=github-pages&per_page=1`),
@@ -144,6 +146,7 @@ export async function readProject(repo: string, max: number): Promise<Project> {
     repo,
     branch: info.default_branch,
     writable: !info.archived && info.permissions?.push === true,
+    hidden: info.private,
     folder: (site?.source?.path ?? '').replace(/^\/|\/$/g, ''),
     base: site ? new URL(site.html_url).pathname.replace(/\/?$/, '/') : '/',
     url,

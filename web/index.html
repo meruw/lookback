@@ -39,6 +39,9 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template
 .tag{position:absolute;bottom:12px;padding:4px 10px;background:#121212;color:#fff;font-size:14px;font-weight:600;border-radius:3px;pointer-events:none}
 #ta{left:12px}#tb{right:12px}
 #under{display:flex;align-items:center;gap:20px;width:min(100%,calc((100vh - 372px)*1.6));min-width:min(100%,460px)}
+#play{flex:none;width:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+#play svg{width:18px;height:18px;fill:currentColor}
+#play[aria-pressed=true] .go,#play[aria-pressed=false] .halt{display:none}
 #scrub{flex:1;height:44px;margin:0;accent-color:var(--redbg);cursor:grab}
 #mk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;white-space:nowrap;cursor:pointer}
 input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--redbg);flex:none}
@@ -67,7 +70,7 @@ select{min-height:44px;width:100%;padding:0 10px;border:1px solid var(--line);bo
 #film [aria-current=true] .ring{display:block}
 .ring path{fill:none;stroke:#ff4a31;stroke-width:3.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
 footer{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;padding:10px clamp(16px,2.4vw,32px);font-size:14px;color:var(--mute)}
-footer b{color:var(--ink);font-weight:600}
+footer b{color:var(--ink);font-weight:600}footer a{color:inherit}
 #lost{position:relative}#lost summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 #lost ul{position:absolute;bottom:30px;left:0;z-index:5;width:min(460px,calc(100vw - 32px));max-height:50vh;overflow:auto;padding:4px 16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px #0005}
 #lost li{padding:9px 0}#lost li+li{border-top:1px solid var(--line)}#lost li span{display:block;color:var(--mute);overflow-wrap:anywhere}
@@ -98,7 +101,7 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
       <input id="split" type="range" min="0" max="100" value="50" aria-label="Slide between the two versions">
       <div id="bar"></div><span class="tag" id="ta"></span><span class="tag" id="tb"></span>
     </div>
-    <div id="under"><input id="scrub" type="range" min="0" step="1" aria-label="Move through time"><label id="mk"><input type="checkbox" id="show" checked>Circle what changed</label></div>
+    <div id="under"><button id="play" data-act="play" aria-pressed="false" aria-label="Play the history"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="go" d="M4 1.500v15l12.500-7.500z"/><path class="halt" d="M3 2h4.500v14H3zM10.500 2H15v14h-4.500z"/></svg></button><input id="scrub" type="range" min="0" step="1" aria-label="Move through time"><label id="mk"><input type="checkbox" id="show" checked>Circle what changed</label></div>
   </div>
   <div id="panel" hidden>
     <p class="mute" id="when"></p>
@@ -110,7 +113,7 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
   </div>
   <div id="film" hidden><ol></ol></div>
 </main>
-<footer><span>On GitHub: <b id="gh"></b></span><details id="lost" hidden><summary></summary><ul></ul></details><span id="mode">Prototype. It only reads; nothing on GitHub is changed.</span></footer>
+<footer><span id="where">On GitHub: <b id="gh"></b></span><details id="lost" hidden><summary></summary><ul></ul></details><span id="mode">Prototype. It only reads; nothing on GitHub is changed.</span></footer>
 </div>
 <dialog id="ask" aria-labelledby="askt">
   <h2 id="askt"></h2>
@@ -133,7 +136,9 @@ const day = (v, long) => new Date(v.date).toLocaleDateString('en-US', long ? {we
 const clock = v => new Date(v.date).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
 const many = v => vs().filter(o => day(o) === day(v)).length > 1;
 const when = v => many(v) ? `${day(v)}, ${clock(v)}` : day(v);
-const shot = v => `/shots/${v.sha}.png`;
+/* A shared history comes with the page. Otherwise the local app answers. */
+const saved = window.LOOKBACK ?? null, short = v => v.sha.slice(0, 12);
+const shot = v => saved ? `pictures/${short(v)}.webp` : `/shots/${v.sha}.png`;
 const count = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 /* The version visitors see: the last visible one at or before the deployed commit. */
 const live = () => { const i = D.commits.indexOf(D.live); return i < 0 ? null : vs().findLast(v => D.commits.indexOf(v.sha) <= i); };
@@ -161,11 +166,11 @@ function look() {
   for (const id of ['over', 'split', 'bar', 'ta', 'tb']) $(id).hidden = !two;
   $('ta').textContent = when(first); $('tb').textContent = when(second);
   $('split').value = x; $('stage').style.setProperty('--x', x + '%');
-  $('scrub').max = vs().length - 1; $('scrub').value = i; $('scrub').disabled = vs().length < 2; $('scrub').setAttribute('aria-valuetext', `${when(a)}: ${a.title}`);
+  $('scrub').max = vs().length - 1; $('scrub').value = i; $('scrub').disabled = $('play').disabled = vs().length < 2; $('scrub').setAttribute('aria-valuetext', `${when(a)}: ${a.title}`);
   $('when').textContent = two ? `${when(first)} to ${when(second)}` : [`${day(a, 1)}, ${clock(a)}`, a === live() && 'live for everyone'].filter(Boolean).join(', ');
   $('title').textContent = two ? 'Everything that changed in between' : a.title;
   const label = {gone: 'Gone', new: 'New', changed: 'Changed'};
-  $('chg').innerHTML = list.map((c, n) => `<li class="${c.loud ? 'loud' : ''}"${c.boxes.length ? ` data-i="${n}"` : ''}><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`).join('');
+  $('chg').innerHTML = list.map((c, n) => `<li class="${c.loud ? 'loud' : ''}"${c.boxes?.length ? ` data-i="${n}"` : ''}><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`).join('');
   $('unseen').textContent = two ? '' : i === 0 ? 'The first version with a page to show.' : [!a.changes.length && `Same content, but ${Math.max(1, Math.round(a.differs * 100))}% of the picture looks different.`, a.unseen.length && `${count(a.unseen.length, 'later commit', 'later commits')} changed nothing you can see.`].filter(Boolean).join(' ');
   $('mk').hidden = two; $('alone').hidden = !(two ? a.alone || b.alone : a.alone);
   const keep = document.activeElement?.id || document.activeElement?.dataset?.act;
@@ -185,13 +190,25 @@ async function compare() {
   const a = at(sel) ?? last(), other = at(to) ?? last(), b = other === a ? vs()[vs().length - 2] : other;
   const [p, q] = vs().indexOf(a) < vs().indexOf(b) ? [a, b] : [b, a], asked = p.sha + q.sha;
   compare.asked = asked;
-  const got = await fetch(`/api/compare?a=${p.sha}&b=${q.sha}`).then(r => r.json()).catch(() => []);
+  const got = saved ? saved.between[short(p) + short(q)] ?? [] : await fetch(`/api/compare?a=${p.sha}&b=${q.sha}`).then(r => r.json()).catch(() => []);
   if (compare.asked === asked && cmp) { between = got; look(); }
+}
+/* Walks from one version to the next, from the start when it was at the end. */
+let walk = 0;
+function halt() { clearInterval(walk); walk = 0; $('play').setAttribute('aria-pressed', 'false'); }
+function play() {
+  if (walk) return halt();
+  cmp = false;
+  if ((at(sel) ?? last()) === last()) pick(vs()[0].sha); else look();
+  walk = setInterval(() => { const next = vs()[vs().indexOf(at(sel)) + 1]; if (next) pick(next.sha); if (!next || next === last()) halt(); }, Math.max(450, Math.min(1000, 18000 / vs().length)));
+  $('play').setAttribute('aria-pressed', 'true');
 }
 function pick(sha) { sel = sha; follow = false; only = null; if (to === sha) to = null; cmp ? compare() : look(); }
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.act === 'play') return play();
+  halt();
   if (b.dataset.v) pick(b.dataset.v);
   else if (b.dataset.act === 'back') askBack();
   else if (b.dataset.act === 'undo') change({undo: true, head: D.commits.at(-1)});
@@ -199,7 +216,7 @@ document.addEventListener('click', e => {
 });
 $('chg').addEventListener('mouseover', e => { const li = e.target.closest('[data-i]'); if (li && !cmp) { only = +li.dataset.i; marks((at(sel) ?? last()).changes); } });
 $('chg').addEventListener('mouseleave', () => { if (!cmp && only !== null) { only = null; marks((at(sel) ?? last()).changes); } });
-$('scrub').addEventListener('input', e => pick(vs()[e.target.value].sha));
+$('scrub').addEventListener('input', e => { halt(); pick(vs()[e.target.value].sha); });
 $('split').addEventListener('input', e => { x = +e.target.value; $('stage').style.setProperty('--x', x + '%'); });
 document.addEventListener('change', e => { if (e.target.id === 'show') look(); if (e.target.id === 'to') { to = e.target.value; compare(); } });
 
@@ -224,14 +241,17 @@ async function change(what, text = 'Undone. Your app is as it was before.') {
 }
 async function refresh() {
   try {
-    D = await fetch('/api/timeline').then(r => r.json());
-    $('repo').textContent = D.repo; $('repo').href = `https://github.com/${D.repo}`;
+    D = saved ?? await fetch('/api/timeline').then(r => r.json());
+    $('repo').textContent = D.repo;
+    if (!saved || saved.link) $('repo').href = `https://github.com/${D.repo}`;
+    $('where').hidden = !!saved && !saved.link;
+    if (saved) $('mode').innerHTML = 'Made with <a href="https://github.com/meruw/lookback" target="_blank" rel="noopener">Lookback</a>';
     const some = vs().length > 0;
     if (D.key) $('mode').textContent = 'Going back is on. It adds a version on GitHub when you confirm.';
     for (const id of ['left', 'panel', 'film']) $(id).hidden = !some; $('wait').hidden = some;
     $('lost').hidden = !some || !D.failed.length;
     if (!$('lost').open) { $('lost').firstElementChild.textContent = `${count(D.failed.length, 'version', 'versions')} without a picture`; $('lost').lastElementChild.innerHTML = D.failed.map(f => `<li>${esc(f.title)}<span>${esc(f.why)}</span></li>`).join(''); }
-    $('state').textContent = D.ready ? `${count(D.commits.length, 'commit', 'commits')}, ${count(vs().length, 'version', 'versions')} you can see` : D.total ? `Taking pictures: ${D.done} of ${D.total}` : 'Reading the history';
+    $('state').textContent = D.ready ? `${count(D.count ?? D.commits.length, 'commit', 'commits')}, ${count(vs().length, 'version', 'versions')} you can see` : D.total ? `Taking pictures: ${D.done} of ${D.total}` : 'Reading the history';
     if (some) { if (follow) sel = last().sha; film(); look(); }
     else if (D.ready) { $('wait').firstElementChild.textContent = 'No pictures to show'; $('why').textContent = D.failed[0]?.why ?? 'This project has no web page to open.'; }
   } catch { $('state').textContent = 'Lookback has stopped. Start it again to continue.'; }

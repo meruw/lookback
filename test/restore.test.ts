@@ -48,7 +48,7 @@ beforeEach(async () => {
     git(origin, 'add', '--all'); git(origin, 'commit', '--quiet', '--message', message);
     return { sha: head(), date: new Date(Date.UTC(2026, 10, 1 + i, 12)).toISOString(), message, author: 'Test' };
   });
-  project = { repo: 'test/courts', branch: 'main', folder: '', base: '/', writable: true, url: null, live: null, commits: [...commits], links: new Map() };
+  project = { repo: 'test/courts', branch: 'main', folder: '', base: '/', writable: true, hidden: false, url: null, live: null, commits: [...commits], links: new Map() };
   repo = await Repo.open(origin, join(dir, 'repo.git'));
   hub = new FolderHub(); restorer = new Restorer(project, repo, hub);
   const source = new Source(project, repo, '/', new Builder(repo, dir));
