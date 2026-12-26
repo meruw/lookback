@@ -8,7 +8,7 @@
 
 ![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) [![Tests](https://img.shields.io/github/actions/workflow/status/meruw/lookback/test.yml?branch=main&label=tests&color=121212)](https://github.com/meruw/lookback/actions/workflows/test.yml) ![Windows, macOS and Linux](https://img.shields.io/badge/Windows-macOS%20%7C%20Linux-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
 
-**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Map](#the-map) · [Try-outs](#try-outs) · [Pull requests](#pictures-on-every-pull-request) · [Check-up](#check-up) · [Wishes](#wishes) · [What’s new](#whats-new) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Automatic](#a-history-that-updates-itself) · [Limits](#limits)
+**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Online](#online) · [Map](#the-map) · [Try-outs](#try-outs) · [Pull requests](#pictures-on-every-pull-request) · [Check-up](#check-up) · [Wishes](#wishes) · [What’s new](#whats-new) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Automatic](#a-history-that-updates-itself) · [Limits](#limits)
 
 </div>
 
@@ -22,23 +22,35 @@ When an agent writes your code, you stop checking diffs. You open the app and se
 
 Lookback reads the history of a GitHub repository and shows it the way people saw it. It is made for people who direct an app and do not read its code.
 
+**See what happened**
+
 - **One picture per version.** Commits that changed nothing visible are folded away, so the 247 commits of the app above become 28 versions worth looking at.
 - **Changes in plain words.** You read *Title "It starts with a song." now says "Choose the song"* instead of `+12 −40`, and see it circled on the picture. A new drawing or another color counts too, even when no word changed.
-- **Whole pages.** Lookback scrolls down as a visitor would. A change at the bottom of a long page counts as much as one at the top, and you are taken right to it.
-- **The life of anything.** Click on a button, a title or a drawing, and see when it appeared, how it changed and when it was lost.
-- **Phones and inner screens.** Follow several pages, on a computer and on a phone, also the ones behind a few clicks. If the way there breaks, you see it.
+- **Whole pages, phones and inner screens.** Follow several pages down to their end, on a computer and on a phone, also the ones behind a few clicks.
+- **The life of anything.** Click on a button, a title or a drawing, and see when it appeared, how it changed and when it was lost. Or [type a few words](#finding-your-way) and find every version that had them.
 - **Old versions that still run.** Open most of them in your browser and click around.
-- **A way back.** Return to any version, or take out a single change and keep everything after it. You see a picture of the result first, nothing is deleted, and you can undo it.
-- **A map of your app.** See every screen at once, how people get from one to the next, which links lead nowhere, and which pages nobody can find.
-- **Try-outs side by side.** See your app with each branch and pull request in it, and keep the one you like.
-- **Pictures on every pull request.** GitHub shows before and after under each one, with what would break, so you can decide on your phone.
-- **A check-up.** Learn which links, pictures and texts are broken today, and since when.
-- **Wishes.** Point at something, say what should be different, and it becomes an issue with a picture for whoever makes the app, a person or an agent.
-- **What’s new.** Choose what to tell the people who use your app, say it in your words, and get a release on GitHub with pictures.
+
+**Know how it is today**
+
+- **Online.** See [what visitors get right now](#online), how far they are behind, and why publishing failed.
+- **A map of your app.** [Every screen at once](#the-map), how people get from one to the next, and which links lead nowhere.
+- **A check-up.** Learn which links, pictures and texts [are broken](#check-up), since when, and which commit made the app slow to load.
 - **Eyes on your project.** Watch new versions arrive while you or your agents work, and get an issue on GitHub when a button is lost.
-- **A film.** Save the whole story as an animated picture for a README or a chat.
-- **A link to show it.** Save the whole history as a web page and share it with anyone, or let GitHub keep it up to date.
-- **No AI and no account to create.** The comparison follows fixed rules, and the pictures stay on your computer.
+
+**Decide what comes next**
+
+- **A way back.** [Return to any version](#going-back), or take out a single change and keep everything after it. You see a picture of the result first, nothing is deleted, and you can undo it.
+- **Try-outs side by side.** See your app [with each branch in it](#try-outs), and keep the one you like.
+- **Pictures on every pull request.** GitHub shows [before and after](#pictures-on-every-pull-request) under each one, with what would break, so you can decide on your phone.
+- **Wishes.** Point at something, say what should be different, and [it becomes an issue](#wishes) with a picture for whoever makes the app, a person or an agent.
+
+**Show it to others**
+
+- **What’s new.** Choose what to tell the people who use your app, say it in your words, and get [a release on GitHub](#whats-new) with pictures.
+- **A picture for your README** that [never gets old](#a-picture-for-your-readme).
+- **A link or a film.** Save the whole history [as a web page](#sharing-a-history) or as an animated picture.
+
+There is no AI in it and no account to create. The comparison follows fixed rules, and the pictures stay on your computer.
 
 ![A version of a long page, scrolled to a new part with a title, a text and a button. Each has a red circle around it, and red marks on a bar at the side show where on the page they are.](docs/whole-page.webp)
 
@@ -89,7 +101,7 @@ The same settings exist as options, for those who prefer to type:
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `--build` | Build the versions that need it | off |
-| `--restore` | Allow changes on GitHub: go back, undo one, keep a try-out, save a wish or a draft of a release. Needs write access to the repository | off |
+| `--restore` | Allow changes on GitHub: go back, undo one, keep a try-out, name a version, publish again, save a wish or a draft of a release. Needs write access to the repository | off |
 | `--app` | Folder of the web app, such as `apps/web` | found automatically |
 | `--env` | A file with the public settings the app needs, used as `.env.local` while building | none |
 | `--page` | Page to follow, such as `about/`, or a [screen behind clicks](#screens-behind-clicks). Repeat it to follow several | the home page |
@@ -105,6 +117,8 @@ The same settings exist as options, for those who prefer to type:
 | `--alert` | Open an issue when a button, a field or a page is lost, and close it when it is back | off |
 | `--pull` | Say on the pull request with this number how the app would look with it, and exit. Needs write access | none |
 | `--film` | Save the history as an animated picture in this `.gif` file and exit | off |
+| `--picture` | Save how the app looks today in this `.webp` or `.png` file, for a README, and exit | off |
+| `--readme` | Keep such a picture on GitHub, on a branch called `lookback`, and exit. Needs write access | off |
 | `--share` | Save the history as a web page in this folder and exit | off |
 | `--address` | Where that page will live, so that links to it show a picture | none |
 | `--once` | Print the history and exit | off |
@@ -172,6 +186,10 @@ The engine also finds a thing again in other pictures, for [its life](#the-life-
 | The address of each deployment | GraphQL, `repository.deployments` |
 | Your projects, on the start page | GraphQL, `viewer.repositories`, and `GET …/git/trees` for the one you choose |
 | Try-outs | `GET …/pulls`, and the branches in the copy of the repository |
+| What is online, and what became of the last try to publish it | `GET …/deployments` and their `statuses`, `GET …/actions/runs`, and for a failure `…/actions/runs/{id}/jobs` and the log of that job |
+| Trying to publish again, only with `--restore` | `POST …/actions/runs/{id}/rerun-failed-jobs` |
+| Names of saved versions | `refs/lookback/saved`, and to write there, only with `--restore`, `POST …/git/tags`, `POST` and `DELETE …/git/refs` |
+| The picture for a README, only with `--readme`, in the action, or when you click for it | The branch `lookback`: `GET …/git/ref`, `POST …/git/blobs`, `trees` and `commits`, `PATCH …/git/refs` |
 | Releases, on the film and for what is new | `GET …/releases`, and the tags in the copy of the repository |
 | Wishes | GraphQL, `repository.issues` |
 | Going back, only with `--restore` | `GET …/git/ref`, `POST …/git/commits`, `PATCH …/git/refs`, and a push without force |
@@ -212,6 +230,24 @@ Lookback clicks its way there in every version. It recognizes a button that was 
 Click on anything in a picture. The panel tells its story, with a small picture of every turn: when it appeared, what it said, where it moved, when it looked different and when it was lost. The film strip shows in which versions it exists.
 
 Things with a name, such as buttons and titles, are followed from version to version. Drawings have no name, so they are looked for by eye: the engine traces what is under the pointer and searches every picture for it. That happens inside the page, also on a shared one.
+
+## Finding your way
+
+![The history of an app. Somebody typed “cake” above the film strip. Three versions are lit, the text is circled on the picture, and a list says when it was there. Two versions have a yellow label with a star and a name.](docs/find.webp)
+
+**Find words in any version** looks through everything that ever stood on the pages you follow, and through the titles of the commits. Accents and capitals do not matter. The versions that had the words light up, and a click tells the whole life of a find. It works on a shared history too.
+
+**Save this version** gives it a name of your own, such as “The one my client liked”. The names are kept on GitHub with the project, away from its tags and branches, so everybody who opens it with Lookback finds them, and no workflow takes them for a release. Removing a name leaves the version where it is.
+
+## Online
+
+![A page says that visitors are two versions behind. A box says that the last try to publish failed, at the step “Build”, with the reason and a button to try again. Below, a picture of the website, and a list of what is missing there.](docs/online.webp)
+
+What is on GitHub and what visitors get are not always the same. **Online** opens your website as a visitor would and compares it with your newest version. It says which version people have, how many came after it, and what they are missing.
+
+When publishing failed, you see at which step and why, without reading a log. **Try again** starts it once more, and **Ask for a fix** makes [a wish](#wishes) of it.
+
+Lookback takes the address from the About box of the repository, or from GitHub Pages. If there is none, it asks you for one and remembers it on your computer. Which version is online it learns from the deployments on GitHub, or from the workflow that publishes your app. When your website shows data that the picture of your newest version cannot have, it says so instead of calling that a difference.
 
 ## The map
 
@@ -281,6 +317,12 @@ It tells **since when**, also when the commit that broke something changed nothi
 
 Whether words can be read is measured in the picture, not in the styles. That works on photographs and drawings too, where tools that read styles have to give up, and down to the end of the page. Lookback only speaks up below a contrast of 2.5 to 1, or 1.8 to 1 for large letters. The recommendation of [WCAG](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), 4.5 and 3, is stricter, so this is no accessibility audit. It would rather miss something than raise a false alarm.
 
+### How heavy it is
+
+![A large “1.4 MB”, and a bar for every version. The fourth one is red and says “+1.4 MB”. Below, a sentence names the picture that did it, and a list shows what weighs most.](docs/weight.webp)
+
+Apps get slow one commit at a time. At the end of the check-up, a bar for every version shows what people have to download before they see the first screen. The commits that made it much heavier are red, with the file that did it, also when nothing on the page changed. When a commit before it could not be shown, it says that too, because then nobody knows which of them it was. Text is counted packed, as websites send it. Versions that Lookback builds are somewhat heavier than the real ones, because their code is not made smaller. They are only compared with each other.
+
 ## Wishes
 
 ![A dialog with a picture of the app, where the button “Book” has a red ring around it. Next to it somebody wrote: Make this button much bigger. My mother did not find it.](docs/wish.webp)
@@ -306,10 +348,43 @@ With `--restore`, every earlier version has a **Go back to this version** button
 
 **Undo only this change** is for the times when something broke and good work came after it. Lookback merges the files without that one change, takes a real picture of the result, and shows it next to the app of now. Only then it asks. If later changes built on it, Lookback names the files and does nothing.
 
-- **History only grows.** Lookback never forces a branch, so GitHub refuses any change that would drop a commit.
+- **History only grows.** Lookback never forces your branches, so GitHub refuses any change that would drop a commit. The only one it replaces is its own, `lookback`, with [the picture for the README](#a-picture-for-your-readme).
 - **Other people's work is safe.** If the project changed since you opened it, nothing happens and Lookback tells you.
 - **Undo is one click.** It adds another commit that brings the newer files back.
 - **Files go back, data does not.** All files of the repository return, not only the visible ones. If the database setup is different in that version, Lookback warns you first.
+
+## A picture for your README
+
+<p align="center"><img src="docs/readme.webp" width="760" alt="The app in the frame of a window, with a phone in front of it that shows the same page."></p>
+
+A picture of an app in a README is out of date after a week. Lookback draws one, a window with a phone in front of it, and GitHub keeps it up to date. Add two lines to [the workflow below](#a-history-that-updates-itself), or save this one as `.github/workflows/picture.yml`:
+
+```yaml
+name: Picture
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write  # puts the picture on a branch called lookback
+jobs:
+  picture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: meruw/lookback@v0
+        with:
+          picture: true
+          publish: false
+          max: 1       # only the newest version matters here
+          build: true  # only if the app has to be built
+```
+
+Then write this in the README, with your names in it:
+
+```markdown
+![How my app looks today](https://github.com/you/your-app/blob/lookback/app.webp?raw=true)
+```
+
+The branch holds nothing but the newest picture, so your repository does not grow. When the app looks the same, nothing is written. If you have a branch called `lookback` that Lookback did not make, it is left alone. **Picture for the README**, at the bottom of the history, does the same once and gives you the line to copy. If you [recorded data](#apps-with-a-server-or-a-sign-in) of your app, the picture shows it.
 
 ## Sharing a history
 
@@ -352,13 +427,15 @@ Then open **Settings → Pages** once and choose **GitHub Actions** as the sourc
 - **It never replaces your website.** If the repository already publishes one, Lookback stops and says so. Add `publish: false` to get only a folder with the page, and put it where you like.
 - **Private repositories** need a paid plan for GitHub Pages. With `publish: false` they work on any plan. Remember that the page is public either way.
 - **Alerts.** With `alerts: true` and the permission `issues: write`, Lookback opens an issue when a button, a field or a page is lost, with pictures of before and after. It closes the issue when the thing is back.
+- **A picture for the README.** With `picture: true` and the permission `contents: write`, it also keeps [that picture](#a-picture-for-your-readme) up to date.
 - **More settings:** `phone` (on by default), `pages`, `app`, `language`, `settings`, `answers` and `max`. They are explained in [`action.yml`](action.yml). A file for `answers` becomes part of your repository, so record it with made-up data.
 
 ## Privacy and safety
 
-- Lookback runs on your computer and only answers to your computer. It uploads nothing, except what you confirm: a commit when you change the project, or pictures with an issue, a draft of a release or a comment on a pull request. As a GitHub Action it runs on GitHub instead, and publishes the page if you let it.
+- Lookback runs on your computer and only answers to your computer. It uploads nothing, except what you confirm: a commit when you change the project, a name for a version, or pictures with an issue, a draft of a release, a comment on a pull request or for a README. As a GitHub Action it runs on GitHub instead, and publishes the page if you let it.
 - Without `--restore`, or the same setting on the start page, it cannot change your project, write a wish or save a draft. Without `--alert` it writes no alerts, and without `--pull` or a click no comments.
 - The check-up and the map ask for the pages that the app links to, on the same website only, without signing in and without addresses that look like signing out or deleting.
+- **Online** opens your website as a visitor would. It reads, and never sends or clicks anything. What you recorded is not used there.
 - While it takes pictures, old versions may load fonts, scripts and images from the web, but their background requests to other sites are blocked. Nothing is ever sent, not even to the app itself, so clicking through it cannot change or delete anything. **Open version** runs the old page normally, without that block.
 - Builds get none of your tokens or settings, and install scripts are off. They are not isolated from your computer, though.
 - The interface loads its typeface from Google Fonts.
@@ -414,6 +491,10 @@ The tests need Chrome or Edge and never touch a real repository. On GitHub they 
 | [`src/trouble.ts`](src/trouble.ts) | Explains what went wrong in one sentence |
 | [`src/watch.ts`](src/watch.ts), [`src/alerts.ts`](src/alerts.ts) | Notice new versions, and say what was lost |
 | [`src/checkup.ts`](src/checkup.ts) | Finds what is wrong on a page |
+| [`src/online.ts`](src/online.ts), [`web/online.js`](web/online.js) | What visitors see, and why publishing failed |
+| [`src/saved.ts`](src/saved.ts) | Names for versions, kept on GitHub |
+| [`src/weight.ts`](src/weight.ts), [`web/weight.js`](web/weight.js) | How heavy every version is, and what made it so |
+| [`src/portrait.ts`](src/portrait.ts) | The picture for a README |
 | [`src/atlas.ts`](src/atlas.ts), [`web/map.js`](web/map.js) | Walks through the app and draws the map |
 | [`src/tryouts.ts`](src/tryouts.ts) | Puts each branch together with the app of today |
 | [`src/pull.ts`](src/pull.ts) | Says on a pull request how the app would look with it |
