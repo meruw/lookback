@@ -6,7 +6,7 @@
 
 **See what your app looked like at every commit, spot the moment something went missing, and go back.**
 
-![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) ![Node.js 24 or newer](https://img.shields.io/badge/Node.js-24%2B-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
+![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) [![Tests](https://img.shields.io/github/actions/workflow/status/meruw/lookback/test.yml?branch=main&label=tests&color=121212)](https://github.com/meruw/lookback/actions/workflows/test.yml) ![Windows, macOS and Linux](https://img.shields.io/badge/Windows-macOS%20%7C%20Linux-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
 
 **[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Limits](#limits)
 
@@ -44,18 +44,10 @@ Lookback reads the history of a GitHub repository and shows it the way people sa
 
 ## Quick start
 
-You need [Node.js 24](https://nodejs.org) or newer, [Git](https://git-scm.com), the [GitHub CLI](https://cli.github.com) signed in (`gh auth login`), and Microsoft Edge or Google Chrome. So far Lookback has only been tested on Windows.
+You need [Node.js](https://nodejs.org) 22.18 or newer, [Git](https://git-scm.com), the [GitHub CLI](https://cli.github.com) signed in (`gh auth login`), and Google Chrome or Microsoft Edge. Then try it on a public website:
 
 ```sh
-git clone https://github.com/meruw/lookback.git
-cd lookback
-npm install
-```
-
-Try it on a public website:
-
-```sh
-node src/main.ts meruw/butterfly-effect
+npx github:meruw/lookback meruw/butterfly-effect
 ```
 
 Open http://localhost:4173 and watch the timeline fill up. This one takes about half a minute the first time and a few seconds after that.
@@ -64,9 +56,9 @@ Then try your own project:
 
 | Your project | Command |
 | --- | --- |
-| Is plain HTML, or has a public address for each deployment | `node src/main.ts you/your-app` |
-| Has to be built first (React, Vite, Next.js and similar) | `node src/main.ts you/your-app --build` |
-| Is yours, and you want to be able to go back | `node src/main.ts you/your-app --restore` |
+| Is plain HTML, or has a public address for each deployment | `npx github:meruw/lookback you/your-app` |
+| Has to be built first (React, Vite, Next.js and similar) | `npx github:meruw/lookback you/your-app --build` |
+| Is yours, and you want to be able to go back | `npx github:meruw/lookback you/your-app --restore` |
 
 > [!WARNING]
 > `--build` installs and runs the project's own code on your computer. Use it only with repositories you trust.
@@ -84,7 +76,7 @@ Then try your own project:
 | `--lang` | Language to ask the app for, such as `en-US`, if it speaks several | the one of your computer |
 | `--max` | How many commits to go back, up to 1000 | `100` |
 | `--jobs` | How many versions to prepare at the same time | up to 4 |
-| `--port` | Port of the local app | `4173` |
+| `--port` | Port of the local app | `4173`, or the next one that is free |
 | `--share` | Save the history as a web page in this folder and exit | off |
 | `--address` | Where that page will live, so that links to it show a picture | none |
 | `--once` | Print the history and exit | off |
@@ -119,7 +111,7 @@ flowchart TB
     F --> G["Compared with the version before, and placed on the timeline"]
 ```
 
-**The same version always gives the same picture.** Otherwise a clock or an animation would look like a change. The page believes it is noon on the day of its commit, chance is fixed, and Lookback waits until two pictures in a row are identical.
+**The same version always gives the same picture.** Otherwise a clock or an animation would look like a change. The page believes it is noon on the day of its commit, its clock only moves when Lookback says so, chance is fixed, and Lookback waits until two pictures in a row are identical.
 
 **It compares things first, and pixels second.** From each page it lists the buttons, fields, titles, links, pictures and texts a person could see, with their words, place and colors, and matches them with those of the version before. That is how it can tell a renamed button from one that is gone, or notice a button that is still there but covered by a banner. What has no words is found in the pictures themselves.
 
@@ -147,7 +139,7 @@ It is written in Rust without dependencies and runs as WebAssembly, a single fil
 | The address of each deployment | GraphQL, `repository.deployments` |
 | Going back, only with `--restore` | `GET …/git/ref`, `POST …/git/commits`, `PATCH …/git/refs` |
 
-Requests go through the GitHub CLI, so Lookback never sees your token.
+Requests and the copy of the repository go through the session of the GitHub CLI, so Lookback never sees your token.
 
 ## Going back
 
@@ -161,7 +153,7 @@ With `--restore`, every earlier version has a **Go back to this version** button
 ## Sharing a history
 
 ```sh
-node src/main.ts you/your-app --share my-history
+npx github:meruw/lookback you/your-app --share my-history
 ```
 
 This saves a folder with a web page, the pictures and what changed between any two versions. Put it on GitHub Pages or any other website, or open `index.html` on your computer. Visitors need nothing else. [This is what they see](https://meruw.dev/lookback/).
@@ -196,12 +188,14 @@ Lookback is an early prototype.
 ## Development
 
 ```sh
+git clone https://github.com/meruw/lookback.git && cd lookback && npm install
+node src/main.ts you/your-app   # Node.js runs the TypeScript as it is
 npm test          # build small sites with a known history and check what Lookback says about them
 npm run check     # check the types
 npm run engine    # test and build the picture engine, only if you change it (needs Rust)
 ```
 
-The tests need Edge or Chrome and never touch a real repository.
+The tests need Chrome or Edge and never touch a real repository. On GitHub they run on Windows, macOS and Linux with every change.
 
 | File | What it does |
 | --- | --- |
@@ -215,6 +209,7 @@ The tests need Edge or Chrome and never touch a real repository.
 | [`src/timeline.ts`](src/timeline.ts) | Turns commits into versions |
 | [`src/restore.ts`](src/restore.ts) | Goes back, and undoes it |
 | [`src/share.ts`](src/share.ts) | Saves a history as a web page |
+| [`src/trouble.ts`](src/trouble.ts) | Explains what went wrong in one sentence |
 | [`src/server.ts`](src/server.ts), [`web/index.html`](web/index.html) | The local app |
 
 Found a problem or missing something? [Open an issue](https://github.com/meruw/lookback/issues).
