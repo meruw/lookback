@@ -6,11 +6,15 @@
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/meruw/lookback.git" },
   "type": "module",
-  "engines": { "node": ">=24" },
+  "bin": { "lookback": "dist/main.js" },
+  "files": ["dist", "web", "src/engine.wasm", "engine/LICENSE-pixelmatch"],
+  "engines": { "node": ">=22.18" },
   "scripts": {
     "start": "node src/main.ts",
     "test": "node --test --test-concurrency=4 test/*.test.ts",
     "check": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
     "engine": "node engine/build.ts"
   },
   "dependencies": {

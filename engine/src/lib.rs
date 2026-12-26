@@ -15,27 +15,29 @@ use picture::Picture;
 /// Numbers per region in the answer: kind, x, y, width, height, changed pixels.
 const FIELDS: usize = 6;
 
-/// Room for the unpacked lines of one PNG. `open` takes them over.
+// These names are seen by the whole program, so they must not be those of the C library.
+
+/// Room for the unpacked lines of one PNG. `open_picture` takes them over.
 #[unsafe(no_mangle)]
 pub extern "C" fn reserve(len: usize) -> *mut u8 {
     Box::into_raw(vec![0u8; len].into_boxed_slice()).cast()
 }
 
 /// Turns those lines into a picture, or into nothing when they do not have that size. A picture can
-/// be used many times and stays until `close`.
+/// be used many times and stays until `close_picture`.
 ///
 /// # Safety
 /// `lines` and `len` must come from one call to `reserve`, and must not be used again.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn open(lines: *mut u8, len: usize, width: usize, height: usize) -> *mut Picture {
+pub unsafe extern "C" fn open_picture(lines: *mut u8, len: usize, width: usize, height: usize) -> *mut Picture {
     let mut lines = unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(lines, len)) };
     Picture::unpack(&mut lines, width, height).map_or(std::ptr::null_mut(), |p| Box::into_raw(Box::new(p)))
 }
 
 /// # Safety
-/// `picture` must come from `open` and must not be used again.
+/// `picture` must come from `open_picture` and must not be used again.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn close(picture: *mut Picture) {
+pub unsafe extern "C" fn close_picture(picture: *mut Picture) {
     drop(unsafe { Box::from_raw(picture) });
 }
 
@@ -46,7 +48,7 @@ pub unsafe extern "C" fn close(picture: *mut Picture) {
 /// `forget`.
 ///
 /// # Safety
-/// Both pictures must come from `open`, with the same width and height.
+/// Both pictures must come from `open_picture`, with the same width and height.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn diff(before: *const Picture, after: *const Picture) -> *mut u32 {
     let answer = unsafe { describe(&*before, &*after) };

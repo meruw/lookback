@@ -6,6 +6,8 @@ import { dirname, extname } from 'node:path';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
+/** Lets git use the session of the GitHub CLI, so private repositories need no setup of their own. */
+const SESSION = ['-c', 'credential.https://github.com.helper=', '-c', 'credential.https://github.com.helper=!gh auth git-credential'], silent = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
 
 export type Served = { body: Buffer; type: string };
 
@@ -29,13 +31,13 @@ export class Repo {
     if (existsSync(dir)) await repo.fetch();
     else {
       await mkdir(dirname(dir), { recursive: true });
-      await run('git', ['clone', '--quiet', '--bare', '--', source, dir], { timeout: 300_000 });
+      await run('git', [...SESSION, 'clone', '--quiet', '--bare', '--', source, dir], { timeout: 300_000, env: silent });
     }
     return repo;
   }
 
   /** Brings this local copy up to date. It never sends anything. */
-  fetch() { return run('git', ['-C', this.dir, 'fetch', '--quiet', '--force', 'origin', '+refs/heads/*:refs/heads/*'], { timeout: 120_000 }); }
+  fetch() { return run('git', [...SESSION, '-C', this.dir, 'fetch', '--quiet', '--force', 'origin', '+refs/heads/*:refs/heads/*'], { timeout: 120_000, env: silent }); }
   git(...args: string[]) { return run('git', ['-C', this.dir, ...args], { timeout: 120_000 }); }
   gitIn(dir: string, ...args: string[]) { return run('git', ['-C', dir, ...args], { timeout: 120_000, maxBuffer: 16 * 1024 * 1024 }); }
 

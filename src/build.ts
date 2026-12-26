@@ -10,7 +10,12 @@ import { delimiter, dirname, join } from 'node:path';
 import type { App } from './apps.ts';
 import type { Repo } from './repo.ts';
 
-const NPM = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+/** npm comes with Node.js, but every system keeps it somewhere else. */
+const NPM = (() => {
+  const at = dirname(process.execPath), folders = [join(at, 'node_modules'), join(at, '..', 'lib', 'node_modules'), '/opt/homebrew/lib/node_modules', '/usr/local/lib/node_modules', '/usr/lib/node_modules', '/usr/share/nodejs'];
+  const all = folders.map(f => join(f, 'npm', 'bin', 'npm-cli.js'));
+  return all.find(f => existsSync(f)) ?? all[0]!;
+})();
 const OUTPUTS = ['dist', 'build', 'out', '_site', 'public', '.output/public', 'www'];
 const MINUTE = 60_000, BUILD = 3 * MINUTE;
 const TOO_LONG = 'It took too long.';

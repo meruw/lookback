@@ -10,7 +10,7 @@ import { comparePictures } from './pictures.ts';
 import type { Source } from './source.ts';
 
 /** Raise when a change in capture.ts makes old pictures outdated. */
-const EDITION = 7;
+const EDITION = 8;
 /** Below this share of changed pixels, and with nothing new or gone, nobody would notice. */
 const NOTICEABLE = .002;
 

@@ -1,0 +1,65 @@
+name: Tests
+
+on:
+  push:
+    branches-ignore: [gh-pages]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.system }}, Node.js ${{ matrix.node }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows-latest, macos-latest, ubuntu-latest]
+        node: [24]
+        include:
+          - system: ubuntu-latest
+            node: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      # The way people run it: packed, from another folder, on a real repository.
+      - name: Try the command
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm pack --silent
+          package="$(node -p "require('path').resolve(require('fs').readdirSync('.').find(f => f.endsWith('.tgz')))")"
+          mkdir ../elsewhere && cd ../elsewhere
+          npm exec --yes --package "$package" -- lookback --version
+          npm exec --yes --package "$package" -- lookback meruw/meruw.github.io --max 20 --share history
+          test -s history/index.html && ls history/pictures
+
+  engine:
+    name: Picture engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run engine
+      - run: node --test test/pictures.test.ts

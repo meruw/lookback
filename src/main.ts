@@ -1,3 +1,5 @@
+#!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -6,26 +8,61 @@ import { Camera } from './capture.ts';
 import { GitHubHub, isRepo, readProject } from './github.ts';
 import { Repo } from './repo.ts';
 import { Restorer } from './restore.ts';
-import { serve } from './server.ts';
+import { serve, type Host } from './server.ts';
 import { checkFolder, share } from './share.ts';
 import { Source } from './source.ts';
 import { Album } from './timeline.ts';
+import { explain } from './trouble.ts';
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    page: { type: 'string', default: '/' }, max: { type: 'string', default: '100' }, port: { type: 'string', default: '4173' }, once: { type: 'boolean', default: false },
-    build: { type: 'boolean', default: false }, app: { type: 'string' }, env: { type: 'string' }, restore: { type: 'boolean', default: false }, jobs: { type: 'string' }, lang: { type: 'string' }, share: { type: 'string' }, address: { type: 'string' }
-  }
-});
-const name = positionals[0] ?? '', max = Number(values.max), port = Number(values.port), jobs = Number(values.jobs ?? (values.build ? Math.max(1, Math.min(4, Math.floor(availableParallelism() / 3))) : 4));
-if (!isRepo(name) || !Number.isInteger(max) || max < 1 || max > 1000 || !Number.isInteger(port) || !Number.isInteger(jobs) || jobs < 1 || jobs > 16 || (values.lang && !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i.test(values.lang)) || (values.address && !/^https?:\/\/[^\s"<>]+$/.test(values.address))) {
-  console.error('Usage: node src/main.ts <owner>/<repo> [--build] [--restore] [--app apps/web] [--env .env.local] [--page about/] [--lang en-US] [--max 100] [--jobs 4] [--port 4173] [--share folder] [--address https://example.com/history]');
-  process.exit(1);
-}
+const HELP = `Lookback shows what an app looked like at every commit.
+
+  npx github:meruw/lookback <owner>/<repo> [options]
+
+  --build            Build the versions that need it. Only for repositories you trust
+  --restore          Allow going back to a version. Needs write access
+  --share <folder>   Save the history as a web page and exit
+  --address <url>    Where that page will live, so that links to it show a picture
+  --app <folder>     Folder of the web app, such as apps/web
+  --env <file>       Public settings the app needs while building
+  --page <path>      Page to follow, such as about/
+  --lang <language>  Language to ask the app for, such as en-US
+  --max <number>     How many commits to go back (100, at most 1000)
+  --jobs <number>    How many versions to prepare at the same time (at most 16)
+  --port <number>    Port of the local app (4173, or the next one that is free)
+  --once             Print the history and exit
+  --version, --help`;
+const stop = (text: string): never => { console.error(text); process.exit(1); };
+
+const { values, positionals } = (() => {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        page: { type: 'string', default: '/' }, max: { type: 'string', default: '100' }, port: { type: 'string' }, once: { type: 'boolean', default: false },
+        build: { type: 'boolean', default: false }, app: { type: 'string' }, env: { type: 'string' }, restore: { type: 'boolean', default: false }, jobs: { type: 'string' },
+        lang: { type: 'string' }, share: { type: 'string' }, address: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }
+      }
+    });
+  } catch (e) { return stop(`${(e as Error).message.split('. ')[0]}. See --help.`); }
+})();
+if (values.version) { console.log((JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version); process.exit(0); }
+if (values.help) { console.log(HELP); process.exit(0); }
+
+const whole = (name: 'max' | 'port' | 'jobs', least: number, most: number, usual: number) => {
+  const value = values[name] === undefined ? usual : Number(values[name]);
+  return Number.isInteger(value) && value >= least && value <= most ? value : stop(`--${name} must be a number from ${least} to ${most}.`);
+};
+// People paste addresses, so those work too.
+const name = (positionals[0] ?? '').replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '').replace(/(\.git)?\/?$/, '');
+if (!positionals.length) stop(HELP);
+if (!isRepo(name)) stop(`"${positionals[0]}" is not the name of a repository. It looks like this: owner/repo`);
+const max = whole('max', 1, 1000, 100), port = whole('port', 0, 65535, 4173), jobs = whole('jobs', 1, 16, values.build ? Math.max(1, Math.min(4, Math.floor(availableParallelism() / 3))) : 4);
+if (values.lang && !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i.test(values.lang)) stop('--lang must be a language, such as en-US.');
+if (values.address && !/^https?:\/\/[^\s"<>]+$/.test(values.address)) stop('--address must be a web address, such as https://example.com/history.');
+process.on('uncaughtException', error => { if (process.env.LOOKBACK_DEBUG) console.error(error); stop(explain(error, name)); });
 
 const folder = values.share && resolve(values.share);
-if (folder) await checkFolder(folder).catch((e: Error) => { console.error(e.message); process.exit(1); });
+if (folder) await checkFolder(folder).catch((e: Error) => stop(e.message));
 
 const started = performance.now(), cache = join(process.env.LOOKBACK_CACHE ?? join(tmpdir(), 'lookback'), name.replace('/', '__').toLowerCase());
 const [project, repo, camera] = await Promise.all([readProject(name, max), Repo.open(`https://github.com/${name}.git`, join(cache, 'repo.git')), Camera.open(values.lang)]);
@@ -34,7 +71,11 @@ const source = new Source(project, repo, values.page, builder, values.build, val
 const album = new Album(join(cache, 'shots'), `${values.page} ${values.app ?? ''}${builder.tag && ` ${builder.tag}`}${values.lang ? ` in ${values.lang}` : ''}`);
 if (values.restore && !project.writable) console.log('You cannot add to this repository, so going back is off.');
 const restorer = values.restore && project.writable ? new Restorer(project, repo, new GitHubHub(name, project.branch)) : null;
-const host = await serve(project, source, album, port, restorer);
+const open = async (at: number, tries: number): Promise<Host> => serve(project, source, album, at, restorer).catch((e: NodeJS.ErrnoException) => {
+  if (e.code === 'EADDRINUSE' && tries && values.port === undefined) return open(at + 1, tries - 1);
+  throw e;
+});
+const host = await open(port, 20);
 console.log(`Lookback is open at http://localhost:${host.port}`);
 
 const t = await album.fill(project, source, camera, jobs).finally(() => builder.tidy());

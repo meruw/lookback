@@ -7,7 +7,7 @@ import type { Box } from './diff.ts';
 type Engine = {
   memory: WebAssembly.Memory;
   reserve(length: number): number;
-  open(lines: number, length: number, width: number, height: number): number; close(picture: number): void;
+  open_picture(lines: number, length: number, width: number, height: number): number; close_picture(picture: number): void;
   diff(before: number, after: number): number; forget(answer: number): void;
 };
 export type Region = { kind: 'changed' | 'new' | 'gone'; box: Box; pixels: number };
@@ -20,7 +20,7 @@ export type Differences = {
   moved: { share: number; x: number; y: number };
 };
 
-const engine = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(new URL('./engine.wasm', import.meta.url)))).exports as unknown as Engine;
+const engine = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(new URL('../src/engine.wasm', import.meta.url)))).exports as unknown as Engine;
 const KINDS = ['changed', 'new', 'gone'] as const;
 
 type Picture = { png: Buffer; at: number; width: number; height: number };
@@ -37,7 +37,7 @@ function open(png: Buffer): Picture {
   }
   const lines = inflateSync(Buffer.concat(parts)), width = png.readUInt32BE(16), height = png.readUInt32BE(20), room = engine.reserve(lines.length);
   new Uint8Array(engine.memory.buffer, room, lines.length).set(lines);
-  const at = engine.open(room, lines.length, width, height);
+  const at = engine.open_picture(room, lines.length, width, height);
   if (!at) throw wrong;
   return { png, at, width, height };
 }
@@ -49,14 +49,14 @@ export function comparePictures(before: Buffer, after: Buffer): Differences {
   const still = { share: 0, x: 0, y: 0 };
   if (before.equals(after)) return { share: 0, regions: [], moved: still };
   const a = last?.png === before ? last : open(before);
-  if (last && last !== a) engine.close(last.at);
+  if (last && last !== a) engine.close_picture(last.at);
   last = null;
   let b: Picture;
-  try { b = open(after); } catch (e) { engine.close(a.at); throw e; }
+  try { b = open(after); } catch (e) { engine.close_picture(a.at); throw e; }
   last = b;
-  if (a.width !== b.width || a.height !== b.height) { engine.close(a.at); return { share: 1, regions: [], moved: still }; }
+  if (a.width !== b.width || a.height !== b.height) { engine.close_picture(a.at); return { share: 1, regions: [], moved: still }; }
   const answer = engine.diff(a.at, b.at), said = [...new Int32Array(engine.memory.buffer, answer + 4, new Uint32Array(engine.memory.buffer, answer, 1)[0]!)];
-  engine.forget(answer); engine.close(a.at);
+  engine.forget(answer); engine.close_picture(a.at);
   const [changed, moved, x, y] = said as [number, number, number, number], all = b.width * b.height, regions: Region[] = [];
   for (let i = 5; i < said.length; i += 6) regions.push({ kind: KINDS[said[i]!]!, box: said.slice(i + 1, i + 5) as Box, pixels: said[i + 5]! });
   return { share: changed / all, regions, moved: { share: moved / all, x, y } };

@@ -57,8 +57,10 @@ export class Camera {
       // Always at noon: some apps look different at night, and that is not a change someone made.
       const time = new Date(date);
       time.setHours(12, 0, 0, 0);
-      await context.clock.install({ time });
+      // The real clock of the screen, kept before the page gets its own.
+      await context.addInitScript(() => { const next = requestAnimationFrame.bind(window); Object.defineProperty(window, Symbol.for('lookback'), { value: () => new Promise(done => next(() => next(done))) }); });
       // Stopped from the very first moment, so a busy computer cannot change what the page does.
+      // Without clock.install, which would let a few real milliseconds in before the pause.
       await context.clock.pauseAt(time);
       await context.addInitScript(() => {
         let seed = 0x2f6e2b1;
@@ -76,14 +78,26 @@ export class Camera {
       await page.waitForLoadState('networkidle', { timeout: 4_000 }).catch(() => {});
       // Entrances end at their own pace: wait until the picture stays the same. Pages that never
       // stop moving always get the same number of turns, so their picture is still repeatable.
+      const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
+      const picture = async () => {
+        await page.evaluate(() => (window as unknown as Record<symbol, () => Promise<unknown>>)[Symbol.for('lookback')]!().then(() => true));
+        return page.screenshot({ animations: 'disabled', caret: 'hide', timeout: 20_000 });
+      };
+      /** Looks twice before believing that a page is still. It costs little, and a busy computer has
+       * more ways to go wrong than anyone can list. */
+      const settled = async (first: Buffer) => {
+        for (let look = 0, png = first; look < 8; look++) { await wait(120); const again = await picture(); if (again.equals(png)) return png; png = again; }
+        return picture();
+      };
       let png: Buffer = Buffer.alloc(0);
-      for (let turn = 0; turn < TURNS; turn++) {
+      for (let turn = 1; turn <= TURNS; turn++) {
         await page.clock.runFor(1_500);
-        const next = await page.screenshot({ animations: 'disabled', caret: 'hide', timeout: 20_000 });
+        let next = await picture();
+        if (next.equals(png) || turn === TURNS) next = await settled(next);
         const still = next.equals(png);
         png = next;
         if (still) break;
-        await new Promise(done => setTimeout(done, 250));
+        await wait(250);
       }
       const seen = await page.evaluate(look);
       return { png, page: { ...seen, errors, missing } };
