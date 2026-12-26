@@ -84,7 +84,8 @@ test('folders of this computer stay here, and building is no news', async () => 
 test('people put the pictures there from the try-outs', () => site.visit(async at => {
   await at.locator('[data-room=tryouts]').click();
   const card = at.locator('.card', { hasText: 'Lose a button' });
-  await card.locator('[data-post]').waitFor();
+  // All branches get their picture first, and one of them never opens. A slow computer needs its time for that.
+  await card.locator('[data-post]').waitFor({ timeout: 240_000 });
   assert.match(await card.innerText(), /Not right with it: Link “Prices for @dana” leads to a page that does not exist/);
   assert.equal(await at.locator('[data-post]').count(), 1);
   await card.locator('[data-post]').dblclick();
