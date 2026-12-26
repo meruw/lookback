@@ -3,27 +3,37 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { NoPage, SCREENS, type Camera, type Capture, type Screen } from './capture.ts';
-import { comparePages, type Change, type Page } from './diff.ts';
+import { comparePages, pair, type Change, type Item, type Kind, type Page } from './diff.ts';
 import type { Commit, Project } from './github.ts';
 import { comparePictures } from './pictures.ts';
 import type { Source } from './source.ts';
 
 /** Raise when a change in capture.ts makes old pictures outdated. */
-const EDITION = 8;
+const EDITION = 9;
 /** Below this share of changed pixels, and with nothing new or gone, nobody would notice. */
 const NOTICEABLE = .002;
 
-/** What is followed: one page on one kind of screen. */
-export type View = { name: string; page: string; screen: Screen; width: number; height: number };
+/** What is followed: one page on one kind of screen, and what to click to get to it. */
+export type View = { name: string; page: string; steps: string[]; screen: Screen; width: number; height: number };
 /** How a view looks in a version, and what changed there since the version before. */
 export type Look = { picture: boolean; changes: Change[]; differs: number; alone: boolean; open: string | null };
 /** `looks` has one entry per view, or null when that view could not be seen. */
 export type Version = { sha: string; date: string; title: string; author: string; unseen: string[]; looks: (Look | null)[] };
 export type Timeline = { views: View[]; versions: Version[]; total: number; done: number; failed: { sha: string; title: string; why: string }[]; ready: boolean };
 
+/** One thing through all versions: the name it had first, where it was in each, and its new name
+ * where that changed. */
+export type Thing = { kind: Kind; name: string; seen: [version: number, x: number, y: number, width: number, height: number, name?: string][] };
+
+/** Pages are written as people say them: "about/", or "/ > Start > Settings" for a screen behind clicks. */
 export function viewsOf(pages: string[] = ['/'], phone = false): View[] {
-  const screens: Screen[] = phone ? ['computer', 'phone'] : ['computer'], named = [...new Set(pages.map(p => p === '/' ? p : p.replace(/^\/+/, '')))];
-  return named.flatMap(page => screens.map(screen => ({ name: page === '/' ? 'Home' : `/${page.replace(/\/$/, '')}`, page, screen, width: SCREENS[screen].width, height: SCREENS[screen].height })));
+  const screens: Screen[] = phone ? ['computer', 'phone'] : ['computer'], seen = new Set<string>();
+  return pages.flatMap(text => {
+    const [first = '', ...steps] = text.split(/\s+>\s+/).map(s => s.trim()), page = first.replace(/^\/+/, '') || '/', name = [page === '/' ? 'Home' : `/${page.replace(/\/$/, '')}`, ...steps].join(' > ');
+    if (seen.has(name)) return [];
+    seen.add(name);
+    return screens.map(screen => ({ name, page, steps: steps.filter(Boolean), screen, width: SCREENS[screen].width, height: SCREENS[screen].height }));
+  });
 }
 
 const title = (c: Commit) => c.message.split('\n')[0]!.trim();
@@ -44,11 +54,13 @@ export class Album {
   readonly timeline: Timeline;
   readonly #dir: string; readonly #tag: string;
   readonly #pages = new Map<string, Page>();
-  constructor(dir: string, views: View[] = viewsOf(), tag = '') { this.#dir = dir; this.#tag = tag; this.timeline = { views, versions: [], total: 0, done: 0, failed: [], ready: false }; }
+  /** For every view, the version with its newest picture. Later ones may have failed. */
+  readonly #latest: (string | null)[];
+  constructor(dir: string, views: View[] = viewsOf(), tag = '') { this.#dir = dir; this.#tag = tag; this.#latest = views.map(() => null); this.timeline = { views, versions: [], total: 0, done: 0, failed: [], ready: false }; }
 
   #file(sha: string, view: number, ending: string) {
-    const { page, screen } = this.timeline.views[view]!;
-    return join(this.#dir, `${sha}-${createHash('sha256').update(`${EDITION} ${page} ${this.#tag}${screen === 'phone' ? ' as a phone' : ''}`).digest('hex').slice(0, 8)}.${ending}`);
+    const { page, steps, screen } = this.timeline.views[view]!;
+    return join(this.#dir, `${sha}-${createHash('sha256').update(`${EDITION} ${[page, ...steps].join(' > ')} ${this.#tag}${screen === 'phone' ? ' as a phone' : ''}`).digest('hex').slice(0, 8)}.${ending}`);
   }
   /** Versions that came back look like the version they came from. */
   readonly #same = new Map<string, string>();
@@ -63,15 +75,48 @@ export class Album {
     if (!last || !from) throw new Error('That version has no picture.');
     this.#same.set(commit.sha, origin);
     const looks = await Promise.all(views.map(async (_, i): Promise<Look | null> => {
-      const look = from.looks[i], before = this.#pages.get(`${last.sha} ${i}`), after = this.#pages.get(`${origin} ${i}`);
-      if (after) this.#pages.set(`${commit.sha} ${i}`, after);
+      const look = from.looks[i], known = this.#latest[i], before = known && this.#pages.get(`${known} ${i}`), after = this.#pages.get(`${origin} ${i}`);
       if (!look) return null;
+      if (after) this.#pages.set(`${commit.sha} ${i}`, after);
+      this.#latest[i] = after ? commit.sha : null;
       if (!after) return { ...look, changes: before ? [whole('gone')] : [] };
       if (!before) return { ...look, changes: [whole('new')], differs: 1 };
-      const [a, b] = await Promise.all([this.picture(last.sha, i), this.picture(origin, i)]);
+      const [a, b] = await Promise.all([this.picture(known, i), this.picture(origin, i)]);
       return { ...look, ...between({ png: a, page: before }, { png: b, page: after }) };
     }));
     versions.push({ sha: commit.sha, date: commit.date, title: title(commit), author: commit.author, unseen: [], looks });
+  }
+
+  /** Takes the pictures of a commit that is not on the timeline yet, and says what would change. */
+  readonly #drafts = new Map<string, { shots: Shot[]; looks: (Look | null)[] }>();
+  async sketch(commit: Commit, camera: Camera, source: Source): Promise<(Look | null)[]> {
+    const { versions, views } = this.timeline, last = versions.at(-1), shots = await this.#capture(commit, camera, source, 0, []);
+    if (!shots.some(taken)) throw shots.find(s => s instanceof Error) ?? new Error('There would be no web page.');
+    const looks = await Promise.all(shots.map(async (shot, i): Promise<Look | null> => {
+      const known = this.#latest[i], before = known && this.#pages.get(`${known} ${i}`);
+      if (shot instanceof Error || !shot && !before) return null;
+      if (!shot) return { picture: false, changes: [whole('gone')], differs: 1, alone: false, open: null };
+      const found = before ? between({ png: await this.picture(known, i), page: before }, shot) : { changes: last ? [whole('new')] : [], differs: 1 };
+      return { picture: true, ...found, alone: shot.page.missing > 0, open: await source.open(commit.sha, views[i]!.page).catch(() => null) };
+    }));
+    this.#drafts.set(commit.sha, { shots, looks });
+    return looks;
+  }
+
+  /** Puts a sketched commit at the end of the timeline. With nothing to see it joins the last version. */
+  accept(commit: Commit, always = false): Version | null {
+    const { versions } = this.timeline, last = versions.at(-1), draft = this.#drafts.get(commit.sha);
+    if (!draft) throw new Error('That version was not sketched.');
+    this.#drafts.delete(commit.sha);
+    if (!always && last && !draft.looks.some(l => l && (l.changes.length || l.differs >= NOTICEABLE))) { last.unseen.push(title(commit)); return null; }
+    for (const [i, shot] of draft.shots.entries()) {
+      if (shot instanceof Error) continue;
+      this.#latest[i] = shot && commit.sha;
+      if (shot) this.#pages.set(`${commit.sha} ${i}`, shot.page);
+    }
+    const version = { sha: commit.sha, date: commit.date, title: title(commit), author: commit.author, unseen: [], looks: draft.looks };
+    versions.push(version);
+    return version;
   }
 
   async compare(a: string, b: string, view = 0): Promise<Change[] | null> {
@@ -80,6 +125,34 @@ export class Album {
     if (!x || !y) return x ? [whole('gone')] : y ? [whole('new')] : null;
     const [before, after] = await Promise.all([this.picture(a, view), this.picture(b, view)]);
     return between({ png: before, page: x }, { png: after, page: y }).changes;
+  }
+
+  /** What is on a page in its newest picture, as "kind name". */
+  present(view: number): Set<string> {
+    const known = this.#latest[view], page = known && this.#pages.get(`${known} ${view}`);
+    return new Set(page && !page.blocked ? page.items.map(i => `${i.kind} ${i.name}`) : []);
+  }
+
+  /** Everything that ever was on a page, followed from version to version. */
+  things(view = 0): Thing[] {
+    const all: Thing[] = [], lost = new Map<string, Thing>(), called = new Map<Thing, string>();
+    let now = new Map<Item, Thing>();
+    for (const [version, v] of this.timeline.versions.entries()) {
+      const page = this.#pages.get(`${v.sha} ${view}`), look = v.looks[view], items = look?.picture && page && !page.blocked ? page.items : [];
+      const same = new Map(pair([...now.keys()], items).pairs.map(([before, after]) => [after, now.get(before)!])), still = new Set(same.values()), next = new Map<Item, Thing>();
+      for (const [item, thing] of now) if (!still.has(thing)) lost.set(`${item.kind} ${item.name}`, thing);
+      for (const item of items) {
+        const key = `${item.kind} ${item.name}`;
+        let thing = same.get(item) ?? lost.get(key);
+        if (!thing) { all.push(thing = { kind: item.kind, name: item.name, seen: [] }); called.set(thing, item.name); }
+        lost.delete(key);
+        thing.seen.push([version, ...item.box, ...(item.name === called.get(thing) ? [] : [item.name]) as [string?]]);
+        called.set(thing, item.name);
+        next.set(item, thing);
+      }
+      now = next;
+    }
+    return all;
   }
 
   /** The pictures of one commit, from the album when they are there. */
@@ -97,7 +170,7 @@ export class Album {
       for (const [i, v] of views.entries()) {
         if (shots[i] !== undefined) continue;
         try {
-          const shot = shots[i] = await camera.shoot(place.at(v.page), commit.date, v.screen);
+          const shot = shots[i] = await camera.shoot(place.at(v.page), commit.date, v.screen, v.steps);
           await writeFile(this.#file(commit.sha, i, 'png'), shot.png);
           await writeFile(this.#file(commit.sha, i, 'json'), JSON.stringify(shot.page));
         } catch (e) {
@@ -147,6 +220,7 @@ export class Album {
       for (const [view, shot] of got.entries()) {
         if (shot instanceof Error) continue;
         shown[view] = shot;
+        this.#latest[view] = shot && c.sha;
         if (shot) this.#pages.set(`${c.sha} ${view}`, shot.page);
       }
       t.versions.push({ sha: c.sha, date: c.date, title: title(c), author: c.author, unseen: [], looks });

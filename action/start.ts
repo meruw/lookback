@@ -18,7 +18,7 @@ export function obstacle(repo: string, pages: Pages, page: string | null): strin
 
 export function command(env: NodeJS.ProcessEnv, folder: string, address: string | null, settings: string | null): string[] {
   const get = (name: string) => (env[`LOOKBACK_${name}`] ?? '').trim(), yes = (name: string) => get(name) === 'true', some = (flag: string, value: string | null) => value ? [flag, value] : [];
-  return [get('REPOSITORY'), '--share', folder, ...some('--address', address), ...(yes('BUILD') ? ['--build'] : []), ...(yes('PHONE') ? ['--phone'] : []), ...get('PAGES').split(/\r?\n/).flatMap(p => some('--page', p.trim())),
+  return [get('REPOSITORY'), '--share', folder, ...some('--address', address), ...(yes('BUILD') ? ['--build'] : []), ...(yes('PHONE') ? ['--phone'] : []), ...(yes('ALERTS') ? ['--alert'] : []), ...get('PAGES').split(/\r?\n/).flatMap(p => some('--page', p.trim())),
     ...some('--app', get('APP')), ...some('--lang', get('LANGUAGE')), ...some('--env', settings), ...some('--answers', get('ANSWERS')), ...some('--max', get('MAX'))];
 }
 

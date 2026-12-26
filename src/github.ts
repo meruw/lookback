@@ -2,6 +2,8 @@
 // session of the GitHub CLI, so no token is ever read, stored or printed here.
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
+import type { Desk } from './alerts.ts';
+import type { Repo } from './repo.ts';
 import { Refusal, type Hub } from './restore.ts';
 
 const run = promisify(execFile);
@@ -79,7 +81,15 @@ async function api<T>(path: string): Promise<T> {
   return JSON.parse(stdout) as T;
 }
 
-/** The one way Lookback writes to GitHub. Used only by GitHubHub. */
+/** Answers of GitHub that a person can act on. */
+function refusal(why: string): Refusal | null {
+  if (/protected branch|rule violations|required status/i.test(why)) return new Refusal('This branch is protected on GitHub, so Lookback cannot add to it. Nothing was changed.');
+  if (/not a fast.?forward|non-fast-forward|fetch first|stale info/i.test(why)) return new Refusal('Someone else changed the project at the same moment. Nothing was changed.');
+  if (/HTTP 40[134]|permission denied|error: 40[13]/i.test(why)) return new Refusal('GitHub did not let you change this project. Nothing was changed.');
+  return null;
+}
+
+/** Writes to GitHub. Used only by GitHubHub. */
 function send<T>(method: 'POST' | 'PATCH', path: string, body: object): Promise<T> {
   return new Promise((done, fail) => {
     const child = spawn('gh', ['api', '--method', method, path, '--input', '-'], { windowsHide: true, timeout: 30_000 });
@@ -88,19 +98,15 @@ function send<T>(method: 'POST' | 'PATCH', path: string, body: object): Promise<
     child.on('error', fail);
     child.on('close', code => {
       if (code === 0) return done(JSON.parse(out) as T);
-      const why = `${out} ${err}`;
-      if (/protected branch|rule violations|required status/i.test(why)) return fail(new Refusal('This branch is protected on GitHub, so Lookback cannot add to it. Nothing was changed.'));
-      if (/not a fast.?forward/i.test(why)) return fail(new Refusal('Someone else changed the project at the same moment. Nothing was changed.'));
-      if (/HTTP 40[134]/.test(why)) return fail(new Refusal('GitHub did not let you change this project. Nothing was changed.'));
-      fail(new Error(err.trim() || 'GitHub did not answer.'));
+      fail(refusal(`${out} ${err}`) ?? new Error(err.trim() || 'GitHub did not answer.'));
     });
     child.stdin.end(JSON.stringify(body));
   });
 }
 
 export class GitHubHub implements Hub {
-  readonly #at: string; readonly #ref: string;
-  constructor(repo: string, branch: string) { this.#at = `repos/${repo}/git`; this.#ref = `heads/${branch.split('/').map(encodeURIComponent).join('/')}`; }
+  readonly #at: string; readonly #ref: string; readonly #copy: Repo; readonly #branch: string;
+  constructor(repo: string, branch: string, copy: Repo) { this.#copy = copy; this.#branch = branch; this.#at = `repos/${repo}/git`; this.#ref = `heads/${branch.split('/').map(encodeURIComponent).join('/')}`; }
 
   async head() { return (await api<{ object: { sha: string } }>(`${this.#at}/ref/${this.#ref}`)).object.sha; }
   async commit(tree: string, parent: string, message: string): Promise<Commit> {
@@ -109,6 +115,18 @@ export class GitHubHub implements Hub {
   }
   // Without force, GitHub itself refuses anything that would drop a commit.
   async advance(sha: string) { await send('PATCH', `${this.#at}/refs/${this.#ref}`, { sha, force: false }); }
+  async publish(sha: string) { await this.#copy.push(sha, this.#branch).catch((e: { stderr?: string }) => { throw refusal(e.stderr ?? '') ?? e; }); }
+  // The address GitHub gives to people who keep theirs private.
+  async me() { const { login, id } = await api<{ login: string; id: number }>('user'); return { name: login, email: `${id}+${login}@users.noreply.github.com` }; }
+}
+
+/** Writes and closes issues. */
+export class GitHubDesk implements Desk {
+  readonly #at: string;
+  constructor(repo: string) { this.#at = `repos/${repo}/issues`; }
+  async find(sha: string) { return (await api<{ number: number; body: string | null }[]>(`${this.#at}?state=all&per_page=100`)).find(i => i.body?.includes(sha) && i.body.includes('Written by [Lookback]'))?.number ?? null; }
+  async open(title: string, body: string) { return (await send<{ number: number }>('POST', this.#at, { title, body })).number; }
+  async close(issue: number, comment: string) { await send('POST', `${this.#at}/${issue}/comments`, { body: comment }); await send('PATCH', `${this.#at}/${issue}`, { state: 'closed', state_reason: 'completed' }); }
 }
 
 /** For things a repository may not have, or that this session may not see. */

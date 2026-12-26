@@ -2,12 +2,12 @@
 // page needs goes in: no names of people, no reasons of failed builds, no code.
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Camera } from './capture.ts';
 import type { Change } from './diff.ts';
 import type { Project } from './github.ts';
-import type { Album } from './timeline.ts';
+import type { Album, Version } from './timeline.ts';
 
 const DATA = 'history.js', PICTURES = 'pictures';
 const clean = (text: string) => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -18,7 +18,7 @@ export async function checkFolder(folder: string): Promise<void> {
 }
 
 /** `address` is where the page will live. Link previews need it to find their picture. */
-export async function share(project: Project, album: Album, camera: Camera, folder: string, address?: string): Promise<number> {
+export async function share(project: Project, album: Album, camera: Camera, folder: string, address?: string): Promise<{ count: number; picture: (v: Version, view: number) => string | null }> {
   await checkFolder(folder);
   const { versions, views } = album.timeline;
   if (!versions.length) throw new Error('There are no pictures to share.');
@@ -45,7 +45,7 @@ export async function share(project: Project, album: Album, camera: Camera, fold
 
   const order = project.commits.map(c => c.sha), liveAt = project.live ? order.indexOf(project.live) : -1;
   const data = {
-    repo: project.repo, branch: project.branch, link: project.hidden ? null : `https://github.com/${project.repo}`, count: order.length, ready: true, failed: [], views, between,
+    repo: project.repo, branch: project.branch, link: project.hidden ? null : `https://github.com/${project.repo}`, count: order.length, ready: true, failed: [], views, between, things: views.map((_, view) => album.things(view)),
     commits: versions.map(v => v.sha), live: liveAt < 0 ? null : versions.findLast(v => order.indexOf(v.sha) <= liveAt)?.sha ?? null,
     versions: versions.map((v, i) => ({ sha: v.sha, date: v.date, title: v.title, unseen: v.unseen.map(() => ''), looks: looks[i]! }))
   };
@@ -65,5 +65,7 @@ export async function share(project: Project, album: Album, camera: Camera, fold
   const page = await readFile(new URL('../web/index.html', import.meta.url), 'utf8');
   if (!/<title>[^<]*<\/title>/.test(page)) throw new Error('The page of Lookback has no title.');
   await writeFile(join(folder, 'index.html'), page.replace(/<title>[^<]*<\/title>/, () => head));
-  return names.size;
+  await copyFile(new URL('../src/engine.wasm', import.meta.url), join(folder, 'engine.wasm'));
+  const at = new Map(versions.map((v, i) => [v.sha, looks[i]!]));
+  return { count: names.size, picture: (v, view) => { const name = at.get(v.sha)?.[view]?.picture; return address && name ? new URL(`${PICTURES}/${name}`, address.replace(/\/?$/, '/')).href : null; } };
 }

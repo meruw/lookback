@@ -6,11 +6,15 @@
 
 mod color;
 mod compare;
+mod film;
 mod motion;
 mod picture;
 mod regions;
+mod seek;
 
+use film::Film;
 use picture::Picture;
+use seek::Area;
 
 /// Numbers per region in the answer: kind, x, y, width, height, changed pixels.
 const FIELDS: usize = 6;
@@ -51,17 +55,93 @@ pub unsafe extern "C" fn close_picture(picture: *mut Picture) {
 /// Both pictures must come from `open_picture`, with the same width and height.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn diff(before: *const Picture, after: *const Picture) -> *mut u32 {
-    let answer = unsafe { describe(&*before, &*after) };
+    give(unsafe { describe(&*before, &*after) })
+}
+
+fn give(answer: Vec<u32>) -> *mut u32 {
     let mut out = Vec::with_capacity(answer.len() + 1);
     out.push(answer.len() as u32);
     out.extend(answer);
     Box::into_raw(out.into_boxed_slice()).cast()
 }
 
-/// Gives back the answer of `diff`.
+/// The same as `open_picture`, for pixels as a web page has them: red, green, blue and alpha.
 ///
 /// # Safety
-/// `at` must come from `diff` and must not be used again.
+/// `pixels` and `len` must come from one call to `reserve`, and must not be used again.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn open_pixels(pixels: *mut u8, len: usize, width: usize, height: usize) -> *mut Picture {
+    let bytes = unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(pixels, len)) };
+    if width == 0 || height == 0 || len != width * height * 4 { return std::ptr::null_mut(); }
+    let pixels = bytes.as_chunks::<4>().0.iter().map(|p| u32::from_le_bytes([p[0], p[1], p[2], 255])).collect();
+    Box::into_raw(Box::new(Picture { pixels, width, height }))
+}
+
+/// The box of the thing at a point: x, y, width, height. Empty when there is only background.
+///
+/// # Safety
+/// `picture` must come from `open_picture` or `open_pixels`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn trace(picture: *const Picture, x: usize, y: usize) -> *mut u32 {
+    give(seek::trace(unsafe { &*picture }, x, y).map_or(Vec::new(), |a| [a.x, a.y, a.width, a.height].map(|n| n as u32).to_vec()))
+}
+
+/// Where a part of one picture is in another: x, y, distance in hundredths, and 1 when it is really
+/// there. Empty when there is nothing to recognize.
+///
+/// # Safety
+/// Both pictures must come from `open_picture` or `open_pixels`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn seek(from: *const Picture, x: usize, y: usize, width: usize, height: usize, to: *const Picture) -> *mut u32 {
+    let found = seek::seek(unsafe { &*from }, Area { x, y, width, height }, unsafe { &*to });
+    give(found.map_or(Vec::new(), |m| vec![m.x as u32, m.y as u32, (m.distance * 100.0) as u32, u32::from(m.found)]))
+}
+
+/// How different two parts look, in hundredths, from 0 to 25500.
+///
+/// # Safety
+/// Both pictures must come from `open_picture` or `open_pixels`.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn unlike(a: *const Picture, ax: usize, ay: usize, aw: usize, ah: usize, b: *const Picture, bx: usize, by: usize, bw: usize, bh: usize) -> u32 {
+    let (from, to) = (Area { x: ax, y: ay, width: aw, height: ah }, Area { x: bx, y: by, width: bw, height: bh });
+    (unsafe { seek::unlike(&*a, from, &*b, to) } * 100.0) as u32
+}
+
+/// A new film. It stays until `film_close`.
+#[unsafe(no_mangle)]
+pub extern "C" fn film_new(width: usize, height: usize) -> *mut Film { Box::into_raw(Box::new(Film::new(width, height))) }
+
+/// Adds a picture for some hundredths of a second. 0 when it does not have the size of the film.
+///
+/// # Safety
+/// `film` must come from `film_new`, and `picture` from `open_picture` or `open_pixels`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn film_frame(film: *mut Film, picture: *const Picture, time: u32) -> u32 {
+    u32::from(unsafe { (*film).frame(&*picture, time.min(u16::MAX as u32) as u16) })
+}
+
+/// Ends the film and tells how long the file is. `film_bytes` tells where it is.
+///
+/// # Safety
+/// `film` must come from `film_new`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn film_end(film: *mut Film) -> usize { unsafe { (*film).end().len() } }
+
+/// # Safety
+/// `film` must come from `film_new`, after `film_end`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn film_bytes(film: *mut Film) -> *const u8 { unsafe { (*film).end().as_ptr() } }
+
+/// # Safety
+/// `film` must come from `film_new` and must not be used again.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn film_close(film: *mut Film) { drop(unsafe { Box::from_raw(film) }); }
+
+/// Gives back an answer.
+///
+/// # Safety
+/// `at` must come from `diff`, `trace` or `seek` and must not be used again.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn forget(at: *mut u32) {
     unsafe {

@@ -82,6 +82,13 @@ test('builds do not see the environment of this computer', async () => {
   const page = await source.read(project.commits[0]!.sha, '/');
   assert.match(page!.body.toString(), /Secret: hidden/);
 });
+test('a version can still be built after everything was tidied up', async () => {
+  const sha = project.commits[0]!.sha, site = builder.site(sha), app = await findApp(repo, sha);
+  rmSync(site, { recursive: true });
+  await builder.build(sha, app!, 0);
+  assert.ok(existsSync(join(site, 'index.html')));
+  await builder.tidy();
+});
 test('working copies are removed and finished sites stay', () => {
   assert.equal(existsSync(join(dir, 'w0')), false);
   assert.equal(builder.has(project.commits[0]!.sha), true);

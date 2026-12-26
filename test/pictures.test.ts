@@ -18,6 +18,7 @@ const pages = {
   pushed: page(`<div style="height:60px"></div>${words}`), nudged: page(words, 'body{position:relative;top:10px}'), button: page(words, '#go{background:#e2582b;border-color:#e2582b}'),
   dark: page(words, 'body{background:#10182c;color:#fff}'), more: page(words + court('#2f7d5b') + '<h2>Your next game</h2>'),
   polyglot: page('<h1 id="hi"></h1><script>hi.textContent = navigator.language</script>'),
+  choice: page('<label>Hour <select><option>18:00<option>19:00</select></label><label for="d">Day</label><input id="d" value="Monday">'),
   watch: page('<h1 id="now"></h1><script>now.textContent = performance.now() + " ms after " + new Date().toString().slice(0, 24)</script>')
 };
 type Name = keyof typeof pages;
@@ -60,6 +61,7 @@ test('what only moved is not a change of its own', () => {
 test('words that explain a change are enough', () => { assert.deepEqual(said('drawn', 'more'), ['new: Title “Your next game”']); });
 test('a whole new look is said once', () => { assert.deepEqual(said('plain', 'dark'), ['changed: New background']); });
 test('the clock of a page stands still from its first moment', () => { assert.equal(shots.watch.page.items[0]?.name, '0 ms after Sun Nov 01 2026 12:00:00'); });
+test('a field is called like its label, without what is chosen in it', () => { assert.deepEqual(shots.choice.page.items.filter(i => i.kind === 'field').map(i => i.name), ['Hour', 'Day']); });
 test('an app that speaks several languages is asked for one', async () => {
   const seen = await Promise.all(['fr-FR', 'en-US'].map(async language => {
     const other = await Camera.open(language);

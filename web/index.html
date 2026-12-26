@@ -28,8 +28,22 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template
 #left{grid-area:stage;padding-left:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:6px;align-items:center}
 #stage{position:relative;width:min(100%,calc(max(100vh - 372px,288px)*var(--r,1.6)));aspect-ratio:var(--r,1.6);border-radius:4px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--line),0 14px 34px #0003}
 #stage>img,#stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hover{position:absolute;pointer-events:none;border:2px solid #e0301a;border-radius:4px;box-shadow:0 0 0 2px #fff9;opacity:0;transition:opacity .1s}
+#stage.point{cursor:pointer}#stage.point:hover #hover.on{opacity:1}
+#hover span{position:absolute;left:-2px;bottom:calc(100% + 4px);max-width:260px;padding:2px 8px;border-radius:3px;background:#121212;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hover.low span{bottom:auto;top:calc(100% + 4px)}#hover.right span{left:auto;right:-2px}
+#tip{font-size:14px;color:var(--mute)}
+#events{overflow-y:auto;border-block:1px solid var(--line);flex:0 1 auto;scrollbar-width:thin}
+#events button{display:grid;grid-template-columns:62px 1fr;gap:2px 10px;width:100%;min-height:0;padding:8px 4px;border:0;border-radius:0;text-align:left;font-weight:400;justify-content:stretch;align-items:start;font-size:15px;line-height:1.35}
+#events li+li{border-top:1px solid var(--line)}#events b{font-weight:600}#events .loud b{color:var(--red)}
+#events [aria-current=true]{background:var(--soft)}
+#events .mute{font-size:13px}#events canvas{grid-column:2;max-width:100%;max-height:84px;border-radius:3px;box-shadow:0 0 0 1px var(--line);justify-self:start}
+#film.life button img{opacity:.28}#film.life .has img{opacity:.95}#film.life .has>span{box-shadow:inset 0 2px #ff4a31}
+#chg li[data-i]{cursor:pointer}
 #none{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
 #views{display:flex;gap:8px;align-items:center}#views select{width:auto;max-width:240px}
+#eye{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600}#eye::before{content:"";width:9px;height:9px;border-radius:50%;background:#e0301a;animation:beat 2s infinite}#eye.off{color:var(--mute)}#eye.off::before{animation:none;background:var(--mute)}
+@keyframes beat{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){#eye::before{animation:none}}
 .seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0;border-left:0}
 .seg [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .link{display:inline;min-height:0;padding:0;border:0;background:none;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}.link:hover{background:none}.link.loud{color:var(--red);font-weight:700}
@@ -88,6 +102,9 @@ dialog h2{margin:0 0 10px;font-size:23px;line-height:1.15;font-stretch:90%}
 dialog p{margin:0 0 12px}
 dialog .warn{color:var(--red);font-weight:600}
 dialog form{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#sure{width:min(860px,calc(100vw - 32px))}#pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:4px 0 12px}
+#pair figure{margin:0}#pair img{display:block;width:100%;max-height:46vh;object-fit:contain;object-position:top left;border-radius:4px;box-shadow:0 0 0 1px var(--line)}#pair figcaption{padding-top:4px;font-size:14px;color:var(--mute)}
+#surel{max-height:22vh;overflow-y:auto;margin-bottom:12px;border-block:1px solid var(--line)}#surel:empty{display:none}#surel li{display:flex;gap:10px;padding:5px 4px;font-size:15px;line-height:1.35}#surel li+li{border-top:1px solid var(--line)}#surel b{width:66px;flex:none;font-weight:600;color:var(--mute)}#surel .loud,#surel .loud b{color:var(--red);font-weight:700}
 #toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:8px 10px 8px 18px;background:#121212;color:#fff;border:1px solid #666;border-radius:8px;box-shadow:0 10px 30px #0008;z-index:9}
 #toast button{background:#fff;color:#121212;border:0;flex:none}
 #wait{grid-column:1/-1;align-self:center;justify-self:center;max-width:560px;padding:24px;text-align:center;display:grid;gap:10px}
@@ -100,12 +117,12 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
 </head>
 <body>
 <div id="app">
-<header><b>Lookback</b><a id="repo" target="_blank" rel="noopener"></a><div id="views" hidden></div><span class="mute" id="state" role="status"></span></header>
+<header><b>Lookback</b><a id="repo" target="_blank" rel="noopener"></a><div id="views" hidden></div><span class="mute" id="state" role="status"></span><span id="eye" hidden>Watching</span></header>
 <main>
   <div id="wait"><h1>Reading the project</h1><p id="why">The first pictures take a few seconds.</p></div>
   <div id="left" hidden>
     <div id="stage">
-      <p id="none" hidden></p><img id="base" alt=""><img id="over" alt=""><svg id="marks" viewBox="0 0 1280 800" aria-hidden="true"></svg>
+      <p id="none" hidden></p><img id="base" alt=""><img id="over" alt=""><div id="hover"><span></span></div><svg id="marks" viewBox="0 0 1280 800" aria-hidden="true"></svg>
       <input id="split" type="range" min="0" max="100" value="50" aria-label="Slide between the two versions">
       <div id="bar"></div><span class="tag" id="ta"></span><span class="tag" id="tb"></span>
     </div>
@@ -115,6 +132,8 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
     <p class="mute" id="when"></p>
     <h1 id="title"></h1>
     <ul id="chg"></ul>
+    <ul id="events" hidden></ul>
+    <p id="tip"></p>
     <p class="mute" id="alone">This app asked for data from a server that is not running here, so it may look emptier than it was.</p>
     <p class="mute" id="also"></p>
     <p class="mute" id="unseen"></p>
@@ -122,7 +141,7 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
   </div>
   <div id="film" hidden><ol></ol></div>
 </main>
-<footer><span id="where">On GitHub: <b id="gh"></b></span><details id="lost" hidden><summary></summary><ul></ul></details><span id="mode">Prototype. It only reads; nothing on GitHub is changed.</span></footer>
+<footer><span id="where">On GitHub: <b id="gh"></b></span><details id="lost" hidden><summary></summary><ul></ul></details><button id="reel" class="link" hidden>Save as a film</button><span id="mode">Prototype. It only reads; nothing on GitHub is changed.</span></footer>
 </div>
 <dialog id="ask" aria-labelledby="askt">
   <h2 id="askt"></h2>
@@ -131,6 +150,15 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
   <p class="warn" id="askd">The database setup is different in that version. Going back brings back old files, not old data, so check with whoever takes care of the data first.</p>
   <p class="mute">If the project publishes itself from GitHub, visitors will see the change in a few minutes.</p>
   <form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Go back</button></form>
+</dialog>
+<dialog id="sure" aria-labelledby="suret">
+  <h2 id="suret"></h2>
+  <p id="suren"></p>
+  <div id="pair"><figure><img id="suna" alt=""><figcaption>Now</figcaption></figure><figure><img id="sunb" alt=""><figcaption>Afterwards</figcaption></figure></div>
+  <ul id="surel"></ul>
+  <p class="warn" id="sured">This also takes out a change to the database setup. Files change, saved data does not, so check with whoever takes care of the data first.</p>
+  <p class="mute">Everything that came later stays. It is added as a new version on GitHub, and you can take it back.</p>
+  <form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Undo this change</button></form>
 </dialog>
 <div id="toast" role="status" hidden><span></span><button data-act="undo">Undo</button></div>
 <script>
@@ -152,7 +180,7 @@ let view = 0;
 const lk = (v, i = view) => v.looks[i], shot = v => saved ? `pictures/${lk(v).picture}` : `/shots/${view}/${v.sha}.png`;
 const kinds = key => [...new Set(D.views.map(v => v[key]))], moved = l => !!l && (l.changes.length > 0 || l.differs >= .002);
 const viewName = v => [kinds('name').length > 1 && v.name, kinds('screen').length > 1 && (v.screen === 'phone' ? 'phone' : 'computer')].filter(Boolean).join(' on a ');
-function choose(i) { view = i; between = null; only = null; views(); film(); cmp ? compare() : look(); }
+function choose(i) { view = i; things = null; life = null; seek.turn = null; $('toast').hidden = true; between = null; only = null; views(); film(); cmp ? compare() : look(); }
 function views() {
   const v = D.views[view], names = kinds('name'), screens = kinds('screen');
   $('views').hidden = D.views.length < 2;
@@ -192,17 +220,18 @@ function look() {
   $('when').textContent = two ? `${when(first)} to ${when(second)}` : [`${day(a, 1)}, ${clock(a)}`, a === live() && 'live for everyone'].filter(Boolean).join(', ');
   $('title').textContent = two ? 'Everything that changed in between' : a.title;
   const label = {gone: 'Gone', new: 'New', changed: 'Changed'};
-  $('chg').innerHTML = list.map((c, n) => `<li class="${c.loud ? 'loud' : ''}"${c.boxes?.length ? ` data-i="${n}"` : ''}><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`).join('');
+  $('chg').innerHTML = list.map((c, n) => `<li class="${c.loud ? 'loud' : ''}"${c.boxes?.length ? ` data-i="${n}"${cmp ? '' : ' tabindex="0" role="button"'}` : ''}><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`).join('');
   const rest = two || i === 0 ? [] : D.views.map((w, n) => [w, n]).filter(([, n]) => n !== view && moved(lk(a, n)));
   $('also').hidden = !rest.length; $('also').innerHTML = 'Also changed: ' + rest.map(([w, n]) => `<button class="link${lk(a, n).changes.some(c => c.loud) ? ' loud' : ''}" data-view="${n}">${esc(viewName(w))}</button>`).join(', ');
   $('unseen').textContent = two ? '' : i === 0 ? 'The first version with a page to show.' : [l && !l.changes.length && (moved(l) ? `Same content, but ${Math.max(1, Math.round(l.differs * 100))}% of the picture looks different.` : 'Nothing changed here.'), a.unseen.length && `${count(a.unseen.length, 'later commit', 'later commits')} changed nothing you can see.`].filter(Boolean).join(' ');
   $('mk').hidden = two; $('alone').hidden = !(two ? l.alone || lk(b).alone : l?.alone);
+  lifeLook(a, i, two);
   const keep = document.activeElement?.id || document.activeElement?.dataset?.act;
-  const canGoBack = D.key && D.ready && a !== last();
-  $('acts').innerHTML = (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (cmp && a !== b ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
+  const canGoBack = D.restores && D.ready && a !== last();
+  $('acts').innerHTML = (life && !cmp ? '<button data-act="life">Back to the versions</button>' : '') + (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>` : '') + (cmp && a !== b ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
     + `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${cmp ? 'Stop comparing' : 'Compare'}</button>${l?.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a>` : ''}</div>`;
   if (keep === 'cmp') document.querySelector('[data-act=cmp]').focus(); else if (keep === 'to') $('to')?.focus();
-  two ? $('marks').replaceChildren() : marks(list);
+  two ? $('marks').replaceChildren() : life ? marks(life.at[i] ? [{type: 'new', boxes: [life.at[i]]}] : []) : marks(list);
   for (const el of document.querySelectorAll('#film button')) {
     const on = el.dataset.v === a.sha; el.setAttribute('aria-current', on);
     if (on) { const box = $('film'), li = el.parentNode; if (li.offsetLeft < box.scrollLeft || li.offsetLeft + li.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = li.offsetLeft - box.clientWidth / 2 + li.offsetWidth / 2; }
@@ -227,53 +256,233 @@ function play() {
   walk = setInterval(() => { const next = vs()[vs().indexOf(at(sel)) + 1]; if (next) pick(next.sha); if (!next || next === last()) halt(); }, Math.max(450, Math.min(1000, 18000 / vs().length)));
   $('play').setAttribute('aria-pressed', 'true');
 }
+/* ---- The life of one thing: point at it, and see when it came, changed and went. ---- */
+let things = null, life = null, over = null;
+const WORDS = {button: 'Button', field: 'Field', heading: 'Title', link: 'Link', picture: 'Picture', text: 'Text'};
+const called = (t, name = t.name) => name ? `${WORDS[t.kind]} “${name.length > 60 ? name.slice(0, 59).trimEnd() + '…' : name}”` : WORDS[t.kind];
+async function known() { return things ??= saved ? saved.things?.[view] ?? [] : await fetch(`/api/things?view=${view}`).then(r => r.json()).catch(() => []); }
+function spot(e) { const r = $('stage').getBoundingClientRect(), v = D.views[view]; return [(e.clientX - r.left) / r.width * v.width, (e.clientY - r.top) / r.height * v.height]; }
+/* The smallest thing under a point is the one a person means. */
+function under([x, y], version) {
+  let best = null;
+  for (const t of things ?? []) for (const s of t.seen) if (s[0] === version && x >= s[1] && y >= s[2] && x <= s[1] + s[3] && y <= s[2] + s[4] && (!best || s[3] * s[4] < best.s[3] * best.s[4])) best = {t, s};
+  return best && best.s[3] * best.s[4] < D.views[view].width * D.views[view].height * .5 ? best : null;
+}
+const index = () => vs().indexOf(at(sel) ?? last()), image = v => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = shot(v); });
+
+$('stage').addEventListener('pointermove', async e => {
+  if (cmp || !D?.ready || e.pointerType === 'touch') return;
+  if (!things) await known();
+  const p = spot(e), hit = under(p, index()), box = $('hover'), v = D.views[view], t = hit?.t; over = hit;
+  box.classList.toggle('on', !!hit);
+  if (!hit) return;
+  const [, x, y, w, h] = hit.s, pc = (n, all) => n / all * 100 + '%';
+  Object.assign(box.style, {left: pc(x, v.width), top: pc(y, v.height), width: pc(w, v.width), height: pc(h, v.height)});
+  box.classList.toggle('low', y < v.height * .08); box.classList.toggle('right', x > v.width * .7);
+  box.firstElementChild.textContent = called(t, nameAt(t, index()));
+});
+$('stage').addEventListener('click', async e => {
+  if (cmp || !D?.ready || !lk(at(sel) ?? last())?.picture) return;
+  halt(); await known();
+  const p = spot(e), hit = under(p, index());
+  hit ? trail(hit.t) : seek(p);
+});
+const nameAt = (t, version) => t.seen.filter(s => s[0] <= version && s[5] !== undefined).at(-1)?.[5] ?? t.name;
+
+function tell(title, places, note) {
+  const events = [], all = vs(), first = places.findIndex(Boolean);
+  let before = null;
+  for (let i = Math.max(0, first); i < all.length; i++) {
+    const box = places[i], say = (word, text = '', loud = false) => events.push({i, word, text, loud, box: box ?? before});
+    if (!all[i].looks[view]?.picture && !box) { if (before && places[i - 1]) say('Gone', 'with the whole page', true); if (box) before = box; continue; }
+    if (box && !before) say(i ? 'Appears' : 'Here from the start');
+    else if (box && !places[i - 1]) say('Comes back');
+    else if (!box && places[i - 1]) say('Gone', '', true);
+    else if (box) {
+      const v = D.views[view], dx = box[0] + box[2] / 2 - before[0] - before[2] / 2, dy = box[1] + box[3] / 2 - before[1] - before[3] / 2;
+      if (box.name !== undefined) say('Now says', `“${box.name}”`);
+      else if (Math.max(Math.abs(dx) / v.width, Math.abs(dy) / v.height) > .12) say('Moves', Math.abs(dy) / v.height >= Math.abs(dx) / v.width ? dy > 0 ? 'down' : 'up' : dx > 0 ? 'right' : 'left');
+    }
+    if (box) before = box;
+  }
+  const count = places.filter(Boolean).length, end = places.findLastIndex(Boolean);
+  life = {id: ++tell.id, title, at: places, events, note: note ?? `In ${count} of ${all.length} versions. ${end === all.length - 1 ? 'Still here now.' : `Not seen since ${when(all[end + 1])}.`}`};
+  drawn = ''; film(); look(); faces(life); looks(life);
+}
+tell.id = 0;
+function trail(t) { const places = Array(vs().length).fill(null); for (const s of t.seen) places[s[0]] = Object.assign(s.slice(1, 5), s[5] === undefined ? {} : {name: s[5]}); tell(called(t), places); }
+
+/* A small picture of the thing at every turn of its life. */
+async function faces(of) {
+  for (const [n, e] of of.events.entries()) {
+    const i = await image(vs()[e.i]).catch(() => null), c = document.querySelector(`#events [data-n="${n}"] canvas`);
+    if (life !== of) return; if (!i || !c) continue;
+    const k = i.naturalWidth / D.views[view].width, pad = 6, [x, y, w, h] = e.box, W = w + pad * 2, H = Math.min(h + pad * 2, D.views[view].height - y + pad);
+    c.width = W * k; c.height = H * k; c.style.width = Math.min(W, 250, W * 84 / H) + 'px'; c.hidden = y > D.views[view].height;
+    c.getContext('2d').drawImage(i, (x - pad) * k, (y - pad) * k, W * k, H * k, 0, 0, W * k, H * k);
+  }
+}
+
+/* The engine, written in Rust, works in the page too. It needs the pixels of the pictures, which a
+   page opened from a file may not read. */
+let engine = null;
+const wasm = () => engine ??= WebAssembly.instantiateStreaming(fetch(saved ? 'engine.wasm' : '/engine.wasm')).then(r => r.instance.exports);
+async function pixels(e, v) {
+  const i = await image(v), c = new OffscreenCanvas(i.naturalWidth, i.naturalHeight), g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(i, 0, 0);
+  const {data, width, height} = g.getImageData(0, 0, c.width, c.height), room = e.reserve(data.length); new Uint8Array(e.memory.buffer, room, data.length).set(data);
+  return {at: e.open_pixels(room, data.length, width, height), k: width / D.views[view].width};
+}
+const answer = (e, at) => { const n = new Uint32Array(e.memory.buffer, at, 1)[0], a = [...new Uint32Array(e.memory.buffer, at + 4, n)]; e.forget(at); return a; };
+
+/* Things whose name stays may still look different. */
+async function looks(of) {
+  try {
+    const e = await wasm(); let before = null, box = null;
+    for (const [i, now] of of.at.entries()) {
+      if (life !== of) break;
+      if (!now || now[0] < 0 || now[1] < 0 || now[0] + now[2] > D.views[view].width || now[1] + now[3] > D.views[view].height) continue;
+      const p = await pixels(e, vs()[i]), k = p.k, r = b => b.map(n => Math.round(n * k));
+      if (before && !of.events.some(x => x.i === i) && e.unlike(before.at, ...r(box), p.at, ...r(now)) > 700) { of.events.push({i, word: 'Looks different', text: '', box: now}); of.events.sort((a, b) => a.i - b.i); look(); faces(of); }
+      if (before) e.close_picture(before.at); before = p; box = now;
+    }
+    if (before) e.close_picture(before.at);
+  } catch { /* Without the pixels the rest of the story still stands. */ }
+}
+
+/* Something without a name, such as a drawing: look for it in every version, by eye. */
+async function seek([x, y]) {
+  const start = index(), places = Array(vs().length).fill(null), mine = seek.turn = {}, held = new Set();
+  let e = null;
+  const hold = async v => { const p = await pixels(e, v); held.add(p.at); return p; }, drop = p => { if (held.delete(p.at)) e.close_picture(p.at); };
+  try {
+    e = await wasm();
+    const first = await hold(vs()[start]), k = first.k, area = answer(e, e.trace(first.at, Math.round(x * k), Math.round(y * k)));
+    if (seek.turn !== mine) return;
+    if (!area.length) { return say('There is only background here. Point at something.'); }
+    const box = a => a.map(n => Math.round(n / k)); places[start] = box(area);
+    for (const step of [1, -1]) {
+      let from = {...first}, part = area;
+      for (let i = start + step, n = 1; i >= 0 && i < vs().length; i += step, n++) {
+        if (!lk(vs()[i])?.picture) continue;
+        say(`Looking for it in every version: ${places.filter(Boolean).length} found`);
+        const next = await hold(vs()[i]);
+        if (seek.turn !== mine) return;
+        const found = answer(e, e.seek(from.at, ...part, next.at));
+        if (found[3]) { places[i] = box([found[0], found[1], part[2], part[3]]); if (from.at !== first.at) drop(from); from = next; part = [found[0], found[1], part[2], Math.min(part[3], Math.floor(D.views[view].height * k) - found[1])]; } else drop(next);
+      }
+    }
+    $('toast').hidden = true;
+    tell('What you pointed at', places);
+  } catch { say(location.protocol === 'file:' ? 'Put this page on a website to follow drawings. Things with a name work here too.' : 'This picture could not be searched.'); }
+  finally { for (const p of held) e.close_picture(p); }
+}
+
+function lifeLook(a, i, two) {
+  const on = !!life && !cmp;
+  $('stage').classList.toggle('point', !cmp && D.ready && !!lk(a)?.picture); $('events').hidden = !on; $('chg').hidden = on; $('film').classList.toggle('life', on);
+  $('tip').textContent = on ? life.note : !cmp && D.ready && vs().length > 1 ? 'Click on anything in the picture to see its whole life.' : '';
+  if (!on) return;
+  $('when').textContent = 'The life of'; $('title').textContent = life.title; $('also').hidden = $('alone').hidden = true; $('unseen').textContent = '';
+  const now = life.events.findLast(e => e.i <= i);
+  if ($('events').dataset.of !== `${life.id} ${life.events.length}`) {
+    $('events').dataset.of = `${life.id} ${life.events.length}`;
+    $('events').innerHTML = life.events.map((e, n) => `<li><button data-n="${n}" data-go="${e.i}" class="${e.loud ? 'loud' : ''}"><span class="mute">${day(vs()[e.i])}</span><span><b>${e.word}</b> ${esc(e.text)}</span><canvas height="0"></canvas></button></li>`).join('');
+  }
+  for (const b of document.querySelectorAll('#events button')) b.setAttribute('aria-current', life.events[b.dataset.n] === now);
+  for (const [n, el] of document.querySelectorAll('#film button').entries()) el.classList.toggle('has', !!life.at[n]);
+}
 function pick(sha) { sel = sha; follow = false; only = null; if (to === sha) to = null; cmp ? compare() : look(); }
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.act === 'play') return play();
   halt();
+  if (b.dataset.go) return pick(vs()[b.dataset.go].sha);
+  if (b.dataset.act === 'life') { life = null; drawn = ''; film(); return look(); }
   if (b.dataset.view) return choose(+b.dataset.view);
   if (b.dataset.screen) return choose(D.views.findIndex(v => v.name === D.views[view].name && v.screen === b.dataset.screen));
   if (b.dataset.v) pick(b.dataset.v);
   else if (b.dataset.act === 'back') askBack();
+  else if (b.dataset.act === 'only') askOnly();
   else if (b.dataset.act === 'undo') change({undo: true, head: D.commits.at(-1)});
-  else if (b.dataset.act === 'cmp') { cmp = !cmp; x = 50; only = null; compare(); }
+  else if (b.dataset.act === 'cmp') { life = null; cmp = !cmp; x = 50; only = null; compare(); }
 });
 $('chg').addEventListener('mouseover', e => { const li = e.target.closest('[data-i]'); if (li && !cmp) { only = +li.dataset.i; marks(lk(at(sel) ?? last())?.changes ?? []); } });
+$('chg').addEventListener('click', async e => {
+  const li = e.target.closest('[data-i]'); if (!li || cmp || !D.ready) return;
+  const [x, y, w, h] = lk(at(sel) ?? last()).changes[li.dataset.i].boxes[0], gone = lk(at(sel) ?? last()).changes[li.dataset.i].type === 'gone', i = index() - (gone ? 1 : 0);
+  await known(); const t = things.find(t => t.seen.some(s => s[0] === i && s[1] === x && s[2] === y && s[3] === w && s[4] === h));
+  if (t) trail(t); else if (!gone) seek([x + w / 2, y + h / 2]);
+});
+$('chg').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.closest('[data-i]')?.click(); } });
 $('chg').addEventListener('mouseleave', () => { if (!cmp && only !== null) { only = null; marks(lk(at(sel) ?? last())?.changes ?? []); } });
 $('scrub').addEventListener('input', e => { halt(); pick(vs()[e.target.value].sha); });
 $('split').addEventListener('input', e => { x = +e.target.value; $('stage').style.setProperty('--x', x + '%'); });
 document.addEventListener('change', e => { if (e.target.id === 'show') look(); if (e.target.id === 'pg') choose(D.views.findIndex(v => v.name === e.target.value && v.screen === D.views[view].screen)); if (e.target.id === 'to') { to = e.target.value; compare(); } });
 
-function say(text, undo) {
+function say(text, undo, stay) {
   $('toast').firstElementChild.textContent = text; $('toast').lastElementChild.hidden = !undo; $('toast').hidden = false;
-  clearTimeout(say.timer); if (!undo) say.timer = setTimeout(() => { $('toast').hidden = true; }, 9000);
+  clearTimeout(say.timer); if (!undo && !stay) say.timer = setTimeout(() => { $('toast').hidden = true; }, 9000);
 }
 async function askBack() {
-  const a = at(sel) ?? last(), plan = await fetch(`/api/plan?sha=${a.sha}`).then(r => r.json()).catch(() => ({why: 'Lookback did not answer.'}));
+  const a = at(sel) ?? last(), head = D.commits.at(-1), plan = await fetch(`/api/plan?sha=${a.sha}&head=${head}`).then(r => r.json()).catch(() => ({why: 'Lookback did not answer.'}));
   if (plan.why) return say(plan.why);
   $('askt').textContent = `Go back to ${when(a)}?`;
   $('askn').textContent = `The version is “${a.title}”. ${count(plan.files, 'file changes', 'files change')} in ${D.repo}.`;
   $('askd').hidden = !plan.database;
   $('ask').returnValue = 'no'; $('ask').showModal();
-  $('ask').onclose = () => { if ($('ask').returnValue === 'yes') change({sha: a.sha, head: plan.head}, `Your app is back to ${when(a)}. Nothing was deleted.`); };
+  $('ask').onclose = () => { if ($('ask').returnValue === 'yes') change({sha: a.sha, head}, `Your app is back to ${when(a)}. Nothing was deleted.`); };
+}
+/* Undoing one change: first a real picture of how the app would look, then the question. */
+async function post(path, what) { return fetch(path, {method: 'POST', headers: {'content-type': 'application/json', 'x-lookback-key': D.key}, body: JSON.stringify(what)}).then(r => r.json()).catch(() => ({why: 'Lookback did not answer. Look at the project on GitHub before trying again.'})); }
+async function askOnly() {
+  if (busy) return; busy = true; look(); say('Preparing a picture of the app without this change…', false, true);
+  const a = at(sel) ?? last(), head = D.commits.at(-1), got = await post('/api/draft', {sha: a.sha, head});
+  busy = false; look(); if (got.why) return say(got.why); $('toast').hidden = true;
+  const l = got.looks[view], label = {gone: 'Gone', new: 'New', changed: 'Changed'}, others = D.views.map((w, n) => [w, n]).filter(([, n]) => n !== view && moved(got.looks[n]));
+  $('suret').textContent = `Undo “${a.title}”?`;
+  $('suren').textContent = `${count(got.files, 'file changes', 'files change')} in ${D.repo}.`;
+  $('suna').src = shot(last()); $('suna').alt = 'The app now'; $('sunb').src = l?.picture ? `/shots/${view}/${got.sha}.png` : ''; $('sunb').alt = 'The app without this change';
+  $('surel').innerHTML = (l?.changes ?? []).map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`).join('') + others.map(([w]) => `<li><b>Also</b><span>${esc(viewName(w))} changes too</span></li>`).join('') || '<li>Nothing you can see changes on this page.</li>';
+  $('sured').hidden = !got.database;
+  $('sure').returnValue = 'no'; $('sure').showModal();
+  $('sure').onclose = () => { if ($('sure').returnValue === 'yes') change({draft: got.sha, head}, `“${a.title}” is undone. Everything after it is still there.`); };
 }
 async function change(what, text = 'Undone. Your app is as it was before.') {
   if (busy) return; busy = true; $('toast').hidden = true; look();
-  const got = await fetch('/api/restore', {method: 'POST', headers: {'content-type': 'application/json', 'x-lookback-key': D.key}, body: JSON.stringify(what)}).then(r => r.json()).catch(() => ({why: 'Lookback did not answer. Look at the project on GitHub before trying again.'}));
+  const got = await post('/api/restore', what);
   busy = false;
-  if (got.sha) { cmp = false; to = null; only = null; follow = true; await refresh(); say(text, D.undo); } else { look(); say(got.why); }
+  if (got.sha) { cmp = false; to = null; only = null; follow = true; await refresh(); say(got.note ?? text, !got.note && D.undo); } else { look(); say(got.why); }
 }
+/* While watching: say what is new, also when the person looks at something else. */
+function arrived(list) {
+  things = null; life = null;
+  const lost = list.flatMap(v => v.looks.flatMap(l => (l?.changes ?? []).filter(c => c.loud))), v = list.at(-1), text = lost.length ? `${lost[0].text}${lost[0].type === 'gone' ? ' is gone' : ''} since “${v.title}”` : `New version: “${v.title}”`;
+  say(text, false, lost.length > 0);
+  if (document.hidden) { document.title = `${lost.length ? '⚠ ' : '● '}${D.repo.split('/')[1]}`; if (window.Notification?.permission === 'granted') new Notification('Lookback', {body: text}); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !saved) document.title = 'Lookback'; });
+$('reel').addEventListener('click', async () => {
+  if (busy) return; busy = true; say('Filming… This takes about half a minute.', false, true);
+  const r = await fetch('/api/film', {headers: {'x-lookback-key': D.key}}).catch(() => null); busy = false;
+  if (!r?.ok) return say((await r?.json().catch(() => null))?.why ?? 'The film could not be made.');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = D.repo.split('/')[1] + '.gif'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  say('The film is in your downloads.');
+});
+$('eye').addEventListener('click', () => { window.Notification?.requestPermission(); });
 async function refresh() {
   try {
+    const was = D?.ready ? vs().length : null;
     D = saved ?? await fetch('/api/timeline').then(r => r.json());
+    if (was !== null && vs().length > was && !busy) arrived(vs().slice(was));
+    $('reel').hidden = !D.films || !D.ready || vs().length < 2;
+    $('eye').hidden = D.watching === undefined; $('eye').classList.toggle('off', !D.watching); $('eye').textContent = D.stopped ? 'Stopped' : 'Watching'; $('eye').title = D.stopped ?? 'New versions appear here by themselves.';
     $('repo').textContent = D.repo;
     if (!saved || saved.link) $('repo').href = `https://github.com/${D.repo}`;
     $('where').hidden = !!saved && !saved.link;
     if (saved) $('mode').innerHTML = 'Made with <a href="https://github.com/meruw/lookback" target="_blank" rel="noopener">Lookback</a>';
     const some = vs().length > 0;
-    if (D.key) $('mode').textContent = 'Going back is on. It adds a version on GitHub when you confirm.';
+    if (D.restores) $('mode').textContent = 'Going back is on. It adds a version on GitHub when you confirm.';
     for (const id of ['left', 'panel', 'film']) $(id).hidden = !some; $('wait').hidden = some;
     $('lost').hidden = !some || !D.failed.length;
     if (!$('lost').open) { $('lost').firstElementChild.textContent = `${count(D.failed.length, 'version', 'versions')} without a picture`; $('lost').lastElementChild.innerHTML = D.failed.map(f => `<li>${esc(f.title)}<span>${esc(f.why)}</span></li>`).join(''); }
@@ -281,7 +490,7 @@ async function refresh() {
     if (some) { if (follow) sel = last().sha; if (!$('views').firstChild) views(); film(); look(); }
     else if (D.ready) { $('wait').firstElementChild.textContent = 'No pictures to show'; $('why').textContent = D.failed[0]?.why ?? 'This project has no web page to open.'; }
   } catch { $('state').textContent = 'Lookback has stopped. Start it again to continue.'; }
-  if (!D?.ready) setTimeout(refresh, 600);
+  if (!D?.ready || D.watching) setTimeout(refresh, D?.ready ? 3000 : 600);
 }
 refresh();
 }

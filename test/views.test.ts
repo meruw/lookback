@@ -122,6 +122,13 @@ async function visit(address: string) {
 test('every view can be looked at', () => visit(`http://localhost:${host.port}`));
 test('and also on a shared page', async () => {
   const out = join(dir, 'out');
-  assert.equal(await share(project, album, camera, out), 7);
+  assert.equal((await share(project, album, camera, out)).count, 7);
   await visit(`file:///${out.replaceAll('\\', '/').replace(/^\//, '')}/index.html`);
+});
+test('things are followed through all versions', () => {
+  const things = album.things(1), find = (name: string) => things.find(t => t.name === name)!;
+  assert.deepEqual(find('Book').seen.map(s => s[0]), [0]);
+  assert.deepEqual(find('Book a court').seen.map(s => s[0]), [0, 1, 2, 3, 4]);
+  const about = album.things(2).find(t => t.name === 'Two brothers and four courts.')!;
+  assert.deepEqual(about.seen.map(s => [s[0], s[5]]), [[2, undefined], [3, 'A family and five courts.']]);
 });

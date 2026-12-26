@@ -46,7 +46,7 @@ before(async () => {
 after(async () => { await camera?.close(); site?.close(); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
 
 test('only what the page needs is saved', () => {
-  assert.deepEqual(readdirSync(out).sort(), ['history.js', 'index.html', 'pictures']);
+  assert.deepEqual(readdirSync(out).sort(), ['engine.wasm', 'history.js', 'index.html', 'pictures']);
   assert.equal(readdirSync(join(out, 'pictures')).length, 3);
   const all = readFileSync(join(out, 'history.js'), 'utf8') + readFileSync(join(out, 'index.html'), 'utf8');
   for (const secret of ['Private Person', 'secret note', 'Tidy up', 'Oops', 'localhost', tmpdir()]) assert.ok(!all.includes(secret), secret);
@@ -91,6 +91,6 @@ test('a folder with other things is left alone, and an old history is replaced',
   assert.deepEqual(readdirSync(mine), ['thesis.txt']);
   writeFileSync(join(out, 'pictures', 'old.webp'), 'old');
   await checkFolder(out);
-  assert.equal(await share(project, album, camera, out), 3);
+  assert.equal((await share(project, album, camera, out)).count, 3);
   assert.ok(!existsSync(join(out, 'pictures', 'old.webp')));
 });

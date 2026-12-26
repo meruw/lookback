@@ -7,7 +7,7 @@ import type { BrowserContext, Page } from 'playwright-core';
 import { launch, TRACKERS } from './capture.ts';
 
 type Answer = { method: string; url: string; body: string; status: number; type: string; base64: string };
-type Kept = { address: string; date: string; last: string; answers: Answer[]; local: Record<string, string>; session: Record<string, string>; cookies: Record<string, string> };
+type Kept = { address: string; date: string; last: string; steps?: string[]; answers: Answer[]; local: Record<string, string>; session: Record<string, string>; cookies: Record<string, string> };
 
 const LARGEST = 8 * 1024 * 1024;
 const REMOVED = 'removed-by-lookback';
@@ -46,8 +46,8 @@ export class Answers {
   }
 
   get count() { return this.#kept.answers.length; }
-  /** The page that was on the screen at the end, which is the one worth following. */
-  get last() { return this.#kept.last; }
+  /** The screen at the end, which is the one worth following: its page, and what was clicked there. */
+  get last() { return [this.#kept.last, ...this.#kept.steps ?? []].join(' > '); }
   /** Every version believes it is this moment: then the data is as fresh as it was. */
   get date() { return this.#kept.date; }
 
@@ -89,12 +89,37 @@ export async function record(address: string, file: string, options: { language?
       }, () => { /* The page went away before the answer arrived. */ }).finally(() => { reading.delete(job); });
       reading.add(job);
     });
+    // An address leads to its page by itself. Only what was clicked after arriving there has to be
+    // done again, and signing in has not: every version starts signed in.
+    let steps: string[] = [];
+    await context.exposeBinding('lookbackClick', (_, name: string) => { steps.push(safe(name)); });
+    await context.addInitScript(() => {
+      document.addEventListener('click', e => {
+        const el = (e.target as Element | null)?.closest<HTMLElement>('button,a,summary,label,input,select,[role=button],[role=tab],[role=menuitem],[onclick]') ?? e.target as HTMLElement | null;
+        const button = !!el?.matches('input[type=button],input[type=submit],input[type=reset]');
+        // What people type or choose is theirs. Only what they press is part of the way.
+        if (!el || document.querySelector('input[type=password]') || !button && el.matches('input:not([type=checkbox]):not([type=radio]),select,textarea,option,[contenteditable]')) return;
+        const name = [el.getAttribute('aria-label'), el.innerText, button ? (el as HTMLInputElement).value : '', el.getAttribute('title')].map(s => String(s ?? '').replace(/\s+/g, ' ').trim()).find(Boolean);
+        if (name) void (window as unknown as { lookbackClick: (name: string) => void }).lookbackClick(name.slice(0, 80));
+      }, true);
+    });
+    const follow = (p: Page) => {
+      let was = '';
+      p.on('framenavigated', frame => {
+        if (frame !== p.mainFrame()) return;
+        // Jumping within a page, as links to "#" do, leads nowhere new.
+        const now = frame.url(), bare = (u: string) => u.replace(/#(?!\/).*$/, '');
+        if (now === was || bare(now) !== bare(was)) steps = [];
+        was = now;
+      });
+    };
+    context.on('page', follow);
     const look = async () => {
       for (const page of context.pages()) {
         if (page.isClosed() || !page.url().startsWith(origin)) continue;
         const seen = await page.evaluate(() => ({ local: { ...localStorage } as Record<string, string>, session: { ...sessionStorage } as Record<string, string> })).catch(() => null);
         if (!seen) continue;
-        kept.local = safeAll(seen.local); kept.session = safeAll(seen.session); kept.last = (({ pathname, hash }) => pathname + (hash.startsWith('#/') ? hash : ''))(new URL(page.url())); kept.date = new Date().toISOString();
+        kept.local = safeAll(seen.local); kept.session = safeAll(seen.session); kept.last = (({ pathname, hash }) => pathname + (hash.startsWith('#/') ? hash : ''))(new URL(page.url())); kept.steps = [...steps]; kept.date = new Date().toISOString();
         // Cookies that scripts cannot read never leave the browser.
         for (const c of await context.cookies(address).catch(() => [])) if (!c.httpOnly) kept.cookies[c.name] = c.value.length > 24 ? REMOVED : safe(c.value, c.name);
       }

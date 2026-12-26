@@ -30,6 +30,9 @@ inputs:
   max:
     description: How many commits to go back, at most 1000.
     default: '100'
+  alerts:
+    description: Open an issue when a button, a field or a page is lost. Needs the permission issues, write.
+    default: 'false'
   publish:
     description: Put the history on GitHub Pages. With false it is only saved in a folder.
     default: 'true'
@@ -66,6 +69,7 @@ runs:
         path: |
           ${{ runner.temp }}/lookback/*/shots
           ${{ runner.temp }}/lookback/*/repo.git
+          ${{ runner.temp }}/lookback/*/alerts.json
           ${{ runner.temp }}/lookback/*/sites*/*.txt
         key: lookback-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: lookback-${{ runner.os }}-
@@ -84,6 +88,7 @@ runs:
         LOOKBACK_SETTINGS: ${{ inputs.settings }}
         LOOKBACK_ANSWERS: ${{ inputs.answers }}
         LOOKBACK_MAX: ${{ inputs.max }}
+        LOOKBACK_ALERTS: ${{ inputs.alerts }}
         LOOKBACK_PUBLISH: ${{ inputs.publish }}
         LOOKBACK_FOLDER: ${{ inputs.folder }}
     - if: inputs.publish == 'true'

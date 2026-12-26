@@ -169,6 +169,7 @@ export class Builder {
   /** Finished sites stay; working copies and their packages, which are large, do not. */
   async tidy(): Promise<void> {
     const trees = await Promise.all([...this.#trees.values()].map(t => t.catch(() => null)));
+    this.#trees.clear();
     await Promise.all(trees.filter(t => t !== null).map(t => rm(t, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {})));
     await this.#repo.git('worktree', 'prune').catch(() => {});
   }

@@ -38,6 +38,9 @@ export class Repo {
 
   /** Brings this local copy up to date. It never sends anything. */
   fetch() { return run('git', [...SESSION, '-C', this.dir, 'fetch', '--quiet', '--force', 'origin', '+refs/heads/*:refs/heads/*'], { timeout: 120_000, env: silent }); }
+  /** Sends one commit, and what it needs, to the end of a branch. Without force: when the branch has
+   * moved on, the other side refuses. */
+  push(sha: string, branch: string) { return run('git', [...SESSION, '-C', this.dir, 'push', '--quiet', '--no-follow-tags', '--recurse-submodules=no', 'origin', `${sha}:refs/heads/${branch}`], { timeout: 300_000, env: silent }); }
   git(...args: string[]) { return run('git', ['-C', this.dir, ...args], { timeout: 120_000 }); }
   gitIn(dir: string, ...args: string[]) { return run('git', ['-C', dir, ...args], { timeout: 120_000, maxBuffer: 16 * 1024 * 1024 }); }
 

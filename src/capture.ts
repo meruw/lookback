@@ -1,5 +1,5 @@
 // Takes the picture of one version, and the list of things a person could see on it.
-import { chromium, type Browser, type LaunchOptions } from 'playwright-core';
+import { chromium, type Browser, type LaunchOptions, type Page as BrowserPage } from 'playwright-core';
 import type { Answers } from './answers.ts';
 import type { Item, Kind, Page } from './diff.ts';
 
@@ -35,6 +35,9 @@ export class Camera {
 
   close() { return this.#browser.close(); }
 
+  /** An empty page of the same browser, to draw on. */
+  stage(): Promise<BrowserPage> { return this.#browser.newPage({ viewport: { width: 1000, height: 660 }, deviceScaleFactor: 1 }); }
+
   /** The same picture as WebP, several times smaller. The browser already knows how. */
   async shrink(png: Buffer): Promise<Buffer> {
     const page = await this.#browser.newPage();
@@ -50,19 +53,21 @@ export class Camera {
     } finally { await page.close(); }
   }
 
-  async shoot(url: string, date: string, screen: Screen = 'computer'): Promise<Capture> {
+  async shoot(url: string, date: string, screen: Screen = 'computer', steps: string[] = []): Promise<Capture> {
     const { host: home, origin } = new URL(url), answers = this.answers, { width, height, scale } = SCREENS[screen], phone = screen === 'phone';
     const context = await this.#browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block', acceptDownloads: false, ...(this.#language && { locale: this.#language }) });
     let errors = 0, missing = 0;
     try {
-      // Old versions may load fonts and libraries, but never send anything anywhere.
+      // Old versions may load fonts and libraries, but never send anything anywhere, home included.
       await context.route('**/*', route => {
         const request = route.request(), host = new URL(request.url()).host, type = request.resourceType(), data = type === 'fetch' || type === 'xhr';
         const said = data && !TRACKERS.test(host) ? answers?.find(request.method(), request.url(), request.postData() ?? '', origin) : null;
         if (said) return route.fulfill({ status: said.status, contentType: said.type, body: Buffer.from(said.base64, 'base64'), headers: { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' } });
-        const fine = host === home || (request.method() === 'GET' && ['stylesheet', 'font', 'script', 'image', 'media'].includes(type) && !TRACKERS.test(host));
+        // Clicking through an app must never change anything, neither on a server nor in a database.
+        const reads = /^(GET|HEAD)$/.test(request.method()), fine = reads && host === home || (request.method() === 'GET' && ['stylesheet', 'font', 'script', 'image', 'media'].includes(type) && !TRACKERS.test(host));
         if (!fine && data && !TRACKERS.test(host)) missing++;
-        return fine ? route.continue() : route.abort();
+        // "aborted" keeps the page where it is. Any other reason would show an error page instead.
+        return fine ? route.continue() : route.abort(type === 'document' ? 'aborted' : 'failed');
       });
       // The page believes it is the day of its commit, and chance always rolls the same dice,
       // so two pictures of the same version come out the same.
@@ -91,11 +96,12 @@ export class Camera {
       // Let the page start, then finish what it asked for, then show it.
       await page.clock.runFor(1_500);
       await page.waitForLoadState('networkidle', { timeout: 4_000 }).catch(() => {});
+      const blocked = steps.length ? await walk(page, steps) : null;
       // Entrances end at their own pace: wait until the picture stays the same. Pages that never
       // stop moving always get the same number of turns, so their picture is still repeatable.
       const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
       const picture = async () => {
-        await page.evaluate(() => (window as unknown as Record<symbol, () => Promise<unknown>>)[Symbol.for('lookback')]!().then(() => true));
+        await calm(page, () => page.evaluate(() => (window as unknown as Record<symbol, () => Promise<unknown>>)[Symbol.for('lookback')]!().then(() => true)));
         return page.screenshot({ animations: 'disabled', caret: 'hide', timeout: 20_000 });
       };
       /** Looks twice before believing that a page is still. It costs little, and a busy computer has
@@ -114,19 +120,71 @@ export class Camera {
         if (still) break;
         await wait(250);
       }
-      const seen = await page.evaluate(look), shrunk = width / seen.width;
+      const seen = await calm(page, () => page.evaluate(look)), shrunk = width / seen.width;
       // Phones draw a page that was not made for them on a wider sheet, and shrink it to fit.
       if (shrunk !== 1) {
         for (const i of seen.items) i.box = i.box.map(n => Math.round(n * shrunk)) as typeof i.box;
         seen.width = width; seen.height = Math.round(seen.height * shrunk);
       }
-      return { png, page: { ...seen, fold: height, errors, missing } };
+      return { png, page: { ...seen, fold: height, errors, missing, ...(blocked && { blocked }) } };
     } finally { await context.close(); }
   }
 }
 
+/** Asks a page again when it was just leaving for another one. */
+async function calm<T>(page: BrowserPage, ask: () => Promise<T>): Promise<T> {
+  for (let turn = 0; ; turn++) {
+    try { return await ask(); }
+    catch (e) {
+      if (turn === 4 || !/context was destroyed|because of a navigation|frame was detached/i.test(String(e))) throw e;
+      await page.waitForLoadState('load', { timeout: 10_000 }).catch(() => {});
+    }
+  }
+}
+
+/** Does what a person would do to reach a screen that has no address: click on one thing after the
+ * other. Answers with the name of what could not be found, or with nothing. */
+async function walk(page: BrowserPage, steps: string[]): Promise<string | null> {
+  for (let i = 0; i < steps.length;) {
+    // Something that was closed once, such as a welcome, may be missing. What comes after it counts.
+    let spot: { x: number; y: number } | null = null, next = i;
+    for (; next < steps.length && !spot; next++) spot = await calm(page, () => page.evaluate(spotOf, steps[next]!));
+    if (!spot) return steps[i]!;
+    await page.mouse.click(spot.x, spot.y);
+    await calm(page, () => page.clock.runFor(1_500));
+    await page.waitForLoadState('load', { timeout: 10_000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 4_000 }).catch(() => {});
+    i = next;
+  }
+  // Boxes are counted from the top of the page, so pictures start there too.
+  await calm(page, () => page.evaluate(() => { scrollTo({ top: 0, left: 0, behavior: 'instant' }); }));
+  return null;
+}
+
+/** Runs inside the page. Where to click for something with this name, or one that is almost the same. */
+function spotOf(name: string): { x: number; y: number } | null {
+  // Some buttons are only a sign, such as × or ☰.
+  const plain = (s: unknown) => { const text = String(s ?? '').toLowerCase().trim(); return text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || text; }, wanted = plain(name);
+  // "Start demo" is "Start the demo". But "Delete it" is not "Create it", so what to do comes first.
+  const like = (a: string, b: string) => { const x = a.split(' '), y = b.split(' '); return x[0] === y[0] ? 2 * x.filter(w => y.includes(w)).length / (x.length + y.length) : 0; };
+  let best: Element | null = null, score = .6;
+  for (const el of document.querySelectorAll<HTMLElement>('button,a,summary,label,input,select,[role],[onclick],[tabindex],li,div,span,img')) {
+    const handy = el.matches('button,a,summary,label,input,select,[role=button],[role=tab],[role=menuitem],[role=link],[onclick]');
+    if (!handy && getComputedStyle(el).cursor !== 'pointer') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const names = [el.getAttribute('aria-label'), el.innerText, el.matches('input[type=button],input[type=submit],input[type=reset]') ? (el as HTMLInputElement).value : '', el.getAttribute('title'), el.getAttribute('alt')].map(plain).filter(Boolean);
+    // Between equals the innermost one wins, because it comes last.
+    for (const n of names) { const s = n === wanted ? 2 : like(n, wanted); if (s >= score) { score = s; best = el; } }
+  }
+  if (!best) return null;
+  best.scrollIntoView({ block: 'center', behavior: 'instant' });
+  const r = best.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 /** Runs inside the page. */
-function look(): Omit<Page, 'fold' | 'errors' | 'missing'> {
+function look(): Omit<Page, 'fold' | 'errors' | 'missing' | 'blocked'> {
   const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
   const items: Item[] = [], solid = (c: string) => c !== 'transparent' && !/, 0\)$/.test(c);
   const all = 'button,[role=button],input,select,textarea,h1,h2,h3,[role=heading],a[href],img,svg[role=img],canvas,video,p,li,blockquote,figcaption';
@@ -149,7 +207,9 @@ function look(): Omit<Page, 'fold' | 'errors' | 'missing'> {
       if ([...el.querySelectorAll('a')].some(a => clean(a.innerText) === clean(el.innerText))) continue;
       kind = 'text'; }
     if (kind === 'link' && el.querySelector('h1,h2,h3')) continue;
-    const label = 'labels' in el ? clean((el as HTMLInputElement).labels?.[0]?.innerText) : '';
+    // A label may hold its own field, and what is chosen there is not part of the name.
+    const tagged = 'labels' in el ? (el as HTMLInputElement).labels?.[0] : null;
+    const label = clean(tagged?.contains(el) ? [...tagged.childNodes].filter(n => !n.contains(el)).map(n => n.textContent).join(' ') : tagged?.innerText);
     const name = clean(el.getAttribute('aria-label')) || label || (press && tag === 'input' ? clean((el as HTMLInputElement).value) : '')
       || clean(el.getAttribute('alt')) || clean(el.innerText) || clean(el.getAttribute('placeholder')) || clean(el.getAttribute('title'));
     if (!name && kind !== 'picture' && kind !== 'button' && kind !== 'field') continue;

@@ -10,8 +10,12 @@ export type Page = { items: Item[]; back: string; font: string; width: number; h
   /** Height of the first screen: what people see before they scroll. */
   fold: number;
   /** Requests for data that nobody answered, because the app's server is not here. */
-  missing: number };
-export type Change = { type: 'gone' | 'new' | 'changed'; text: string; loud: boolean; boxes: Box[] };
+  missing: number;
+  /** The thing to click that was not there, so this is another screen than the one asked for. */
+  blocked?: string };
+export type Change = { type: 'gone' | 'new' | 'changed'; text: string; loud: boolean; boxes: Box[];
+  /** What was lost, as "kind name", so that it can be recognized when it comes back. */
+  who?: string[] };
 
 const WORD: Record<Kind, [one: string, many: string]> = {
   button: ['Button', 'buttons'], field: ['Field', 'fields'], heading: ['Title', 'titles'],
@@ -60,7 +64,7 @@ function overlap([ax, ay, aw, ah]: Box, [bx, by, bw, bh]: Box): number {
 }
 
 /** Finds which thing on the new page is which thing on the old one, surest matches first. */
-function pair(before: Item[], after: Item[]) {
+export function pair(before: Item[], after: Item[]) {
   const old = new Set(before), now = new Set(after), pairs: [Item, Item][] = [];
   const take = (score: (a: Item, b: Item) => number, least: number) => {
     const found: [number, Item, Item][] = [];
@@ -72,6 +76,8 @@ function pair(before: Item[], after: Item[]) {
   take((a, b) => a.kind === b.kind && a.key && a.key === b.key ? 1 : 0, 1);
   take((a, b) => a.kind === b.kind ? likeness(a.name, b.name) : 0, .6);
   take((a, b) => a.kind === b.kind && a.kind !== 'link' ? overlap(a.box, b.box) : 0, .5);
+  // A button grows with its words. In the same place, the longer one is still the same button.
+  take((a, b) => a.kind === b.kind && (a.kind === 'button' || a.kind === 'field') ? shared(a.box, b.box) / Math.max(1, Math.min(area(a.box), area(b.box))) : 0, .9);
   return { pairs, gone: [...old], fresh: [...now] };
 }
 
@@ -79,9 +85,10 @@ function group(type: 'gone' | 'new', items: Item[], on: Page): Change[] {
   return KINDS.flatMap(kind => {
     const some = items.filter(i => i.kind === kind), [one, many] = WORD[kind], loud = type === 'gone' && (kind === 'button' || kind === 'field');
     if (!some.length) return [];
-    if (some.length <= (kind === 'text' ? 1 : 3)) return some.map(i => ({ type, text: `${one} ${quote(i, on)}`, loud, boxes: [i.box] }));
+    const who = (lost: Item[]) => loud ? { who: lost.map(i => `${i.kind} ${i.name}`) } : {};
+    if (some.length <= (kind === 'text' ? 1 : 3)) return some.map(i => ({ type, text: `${one} ${quote(i, on)}`, loud, boxes: [i.box], ...who([i]) }));
     const named = some.filter(i => i.name).slice(0, 2).map(i => quote(i, on)), rest = some.length - named.length;
-    return [{ type, loud, boxes: some.map(i => i.box), text: kind === 'text' || !named.length ? `${some.length} ${many}` : `${some.length} ${many}: ${named.join(', ')}${rest ? ` and ${rest} more` : ''}` }];
+    return [{ type, loud, boxes: some.map(i => i.box), ...who(some), text: kind === 'text' || !named.length ? `${some.length} ${many}` : `${some.length} ${many}: ${named.join(', ')}${rest ? ` and ${rest} more` : ''}` }];
   });
 }
 
@@ -112,6 +119,8 @@ function onlySeen(look: Differences, before: Page, after: Page, told: Box[], tra
 
 /** `look` is what the pictures say, when they differ enough to matter. */
 export function comparePages(before: Page, after: Page, look: Differences | null = null): Change[] {
+  // Two different screens have nothing to compare. That one of them cannot be reached is the news.
+  if (after.blocked !== before.blocked) return [after.blocked ? { type: 'changed', text: `The way to this screen is blocked: “${clip(after.blocked)}” is not there`, loud: true, boxes: [] } : { type: 'changed', text: `The way to this screen is open: “${clip(before.blocked!)}” is there`, loud: false, boxes: [] }];
   const { pairs, gone, fresh } = pair(before.items, after.items), out: Change[] = [];
   const changed = (text: string, boxes: Box[] = [], loud = false) => out.push({ type: 'changed', text, loud, boxes });
 

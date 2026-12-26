@@ -36,6 +36,8 @@ class FolderHub implements Hub {
     try { git(origin, 'merge-base', '--is-ancestor', 'main', sha); } catch { throw new Refusal('Someone else changed the project at the same moment. Nothing was changed.'); }
     git(origin, 'update-ref', 'refs/heads/main', sha);
   }
+  async publish() { throw new Error('Not used here, see undo.test.ts.'); }
+  async me() { return { name: 'Test', email: 'test@example.com' }; }
 }
 
 before(async () => { camera = await Camera.open(); });
@@ -112,7 +114,7 @@ test('unknown and identical versions are refused', async () => {
 });
 
 test('the plan counts files and notices the database', async () => {
-  assert.deepEqual(await restorer.plan(commits[1]!.sha), { sha: commits[1]!.sha, head: commits[2]!.sha, files: 2, database: true });
+  assert.deepEqual(await restorer.plan(commits[1]!.sha, commits[2]!.sha), { sha: commits[1]!.sha, head: commits[2]!.sha, files: 2, database: true });
 });
 
 const ask = (headers: Record<string, string>, body: object, method = 'POST', path = '/api/restore') => new Promise<{ status: number; text: string }>((done, fail) => {

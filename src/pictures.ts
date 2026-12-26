@@ -9,6 +9,8 @@ type Engine = {
   reserve(length: number): number;
   open_picture(lines: number, length: number, width: number, height: number): number; close_picture(picture: number): void;
   diff(before: number, after: number): number; forget(answer: number): void;
+  film_new(width: number, height: number): number; film_frame(film: number, picture: number, time: number): number;
+  film_end(film: number): number; film_bytes(film: number): number; film_close(film: number): void;
 };
 export type Region = { kind: 'changed' | 'new' | 'gone'; box: Box; pixels: number };
 export type Differences = {
@@ -42,6 +44,23 @@ function open(png: Buffer): Picture {
   const at = engine.open_picture(room, lines.length, width, height);
   if (!at) throw wrong;
   return { png, at, width, height };
+}
+
+/** Writes pictures of the same size one after the other into an animated GIF. */
+export class FilmWriter {
+  readonly #film: number;
+  /** Films count in hundredths of a second. What is lost by rounding goes to the next frame. */
+  #rest = 0;
+  constructor(width: number, height: number) { this.#film = engine.film_new(width, height); }
+  add(png: Buffer, milliseconds: number): void {
+    const { at } = open(png), exact = milliseconds / 10 + this.#rest, time = Math.max(2, Math.round(exact));
+    this.#rest = exact - time;
+    const fits = engine.film_frame(this.#film, at, time);
+    engine.close_picture(at);
+    if (!fits) throw new Error('This picture does not have the size of the film.');
+  }
+  end(): Buffer { const length = engine.film_end(this.#film); return Buffer.from(new Uint8Array(engine.memory.buffer, engine.film_bytes(this.#film), length)); }
+  close(): void { engine.film_close(this.#film); }
 }
 
 /** The newer picture of the last comparison. On a timeline it is the older one of the next. */

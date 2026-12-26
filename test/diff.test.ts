@@ -27,6 +27,10 @@ test('things without a name are called by their place', () => {
   assert.deepEqual(say(page([]), page([picture([440, 280, 400, 240]), picture([900, 40, 200, 100]), picture([0, 900, 300, 200])])), ['new: Picture in the middle', 'new: Picture at the top right', 'new: Picture further down']);
 });
 
+test('a button that got longer words in the same place is not lost', () => {
+  assert.deepEqual(say(page([item('button', 'Pay', { box: [40, 100, 60, 40] })]), page([item('button', 'Go to the checkout', { box: [40, 100, 190, 40] })])), ['changed: Button “Pay” now says “Go to the checkout”']);
+});
+
 test('moving something is not a change', () => {
   assert.deepEqual(say(page([item('button', 'Book')]), page([item('button', 'Book', { box: [600, 500, 100, 40] })])), []);
 });

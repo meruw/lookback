@@ -24,9 +24,12 @@ Lookback reads the history of a GitHub repository and shows it the way people sa
 
 - **One picture per version.** Commits that changed nothing visible are folded away, so the 247 commits of the app above become 28 versions worth looking at.
 - **Changes in plain words.** You read *Title "It starts with a song." now says "Choose the song"* instead of `+12 −40`, and see it circled on the picture. A new drawing or another color counts too, even when no word changed.
-- **Phones and inner pages.** Follow several pages, on a computer and on a phone. If a button is lost only on phones, you see it.
+- **The life of anything.** Click on a button, a title or a drawing, and see when it appeared, how it changed and when it was lost.
+- **Phones and inner screens.** Follow several pages, on a computer and on a phone, also the ones behind a few clicks. If the way there breaks, you see it.
 - **Old versions that still run.** Open most of them in your browser and click around.
-- **A way back.** Return to any version with one new commit. Nothing is deleted, and you can undo it.
+- **A way back.** Return to any version, or take out a single change and keep everything after it. You see a picture of the result first, nothing is deleted, and you can undo it.
+- **Eyes on your project.** Watch new versions arrive while you or your agents work, and get an issue on GitHub when a button is lost.
+- **A film.** Save the whole story as an animated picture for a README or a chat.
 - **A link to show it.** Save the whole history as a web page and share it with anyone, or let GitHub keep it up to date.
 - **No AI and no account to create.** The comparison follows fixed rules, and the pictures stay on your computer.
 
@@ -45,7 +48,7 @@ Lookback reads the history of a GitHub repository and shows it the way people sa
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 22.18 or newer, [Git](https://git-scm.com), the [GitHub CLI](https://cli.github.com) signed in (`gh auth login`), and Google Chrome or Microsoft Edge. Then try it on a public website:
+You need [Node.js](https://nodejs.org) 22.18 or newer, [Git](https://git-scm.com) (2.38 or newer to undo a single change), the [GitHub CLI](https://cli.github.com) signed in (`gh auth login`), and Google Chrome or Microsoft Edge. Then try it on a public website:
 
 ```sh
 npx github:meruw/lookback meruw/butterfly-effect
@@ -61,6 +64,7 @@ Then try your own project:
 | Has to be built first (React, Vite, Next.js and similar) | `npx github:meruw/lookback you/your-app --build` |
 | Is yours, and you want to be able to go back | `npx github:meruw/lookback you/your-app --restore` |
 | Is used on phones | `npx github:meruw/lookback you/your-app --phone` |
+| Is being worked on right now | `npx github:meruw/lookback you/your-app --watch` |
 | Is empty without its server, or needs a sign-in | `npx github:meruw/lookback you/your-app --record https://your-app.com` |
 
 > [!WARNING]
@@ -75,7 +79,7 @@ Then try your own project:
 | `--restore` | Allow going back to a version. Needs write access to the repository | off |
 | `--app` | Folder of the web app, such as `apps/web` | found automatically |
 | `--env` | A file with the public settings the app needs, used as `.env.local` while building | none |
-| `--page` | Page to follow, such as `about/`. Repeat it to follow several | the home page |
+| `--page` | Page to follow, such as `about/`, or a [screen behind clicks](#screens-behind-clicks). Repeat it to follow several | the home page |
 | `--phone` | Follow how the app looks on a phone too | off |
 | `--record` | Address of your app. Show it once, so that old versions have data | none |
 | `--answers` | File to keep what was recorded in | a temporary folder |
@@ -84,6 +88,9 @@ Then try your own project:
 | `--max` | How many commits to go back, up to 1000 | `100` |
 | `--jobs` | How many versions to prepare at the same time | up to 4 |
 | `--port` | Port of the local app | `4173`, or the next one that is free |
+| `--watch` | Keep looking, and add new versions while you work | off |
+| `--alert` | Open an issue when a button, a field or a page is lost, and close it when it is back | off |
+| `--film` | Save the history as an animated picture in this `.gif` file and exit | off |
 | `--share` | Save the history as a web page in this folder and exit | off |
 | `--address` | Where that page will live, so that links to it show a picture | none |
 | `--once` | Print the history and exit | off |
@@ -135,7 +142,7 @@ A plain comparison of two pictures says that everything below a new banner chang
 2. **Follow what moved.** Every piece of the new picture looks for itself in the old one and votes for how far it traveled.
 3. **Gather the rest** into places where something appeared, went away or changed. Lookback then drops the ones that the page's words already explain.
 
-It is written in Rust without dependencies and runs as WebAssembly, a single file of 78 KB. You do not need Rust to use Lookback. On 133 pairs of real pictures it took 24 ms per pair, against 64 ms for the JavaScript libraries it replaced, which only did the first step.
+The engine also finds a thing again in other pictures, for [its life](#the-life-of-a-thing), and writes the films. It is written in Rust without dependencies and runs as WebAssembly, a single file of 129 KB that works in Node.js and inside the page. You do not need Rust to use Lookback. On 133 pairs of real pictures it took 24 ms per pair, against 64 ms for the JavaScript libraries it replaced, which only did the first step.
 
 ### What it asks GitHub for
 
@@ -145,7 +152,8 @@ It is written in Rust without dependencies and runs as WebAssembly, a single fil
 | The commits | `GET /repos/{owner}/{repo}/commits` |
 | Where the site is published, and which commit is live | `GET …/pages` and `GET …/deployments` |
 | The address of each deployment | GraphQL, `repository.deployments` |
-| Going back, only with `--restore` | `GET …/git/ref`, `POST …/git/commits`, `PATCH …/git/refs` |
+| Going back, only with `--restore` | `GET …/git/ref`, `POST …/git/commits`, `PATCH …/git/refs`, and a push without force |
+| Telling you what was lost, only with `--alert` | `POST …/issues`, `POST …/issues/{number}/comments`, `PATCH …/issues/{number}` |
 
 Requests and the copy of the repository go through the session of the GitHub CLI, so Lookback never sees your token.
 
@@ -163,9 +171,27 @@ The data stays on your computer. Before it is saved, Lookback takes out the sign
 
 A version that asks for something nobody recorded still shows a gap, and Lookback marks it.
 
+## Screens behind clicks
+
+Many screens have no address: people get there by clicking. Write down the way as you would say it:
+
+```sh
+npx github:meruw/lookback you/your-app --page "/ > Start the demo > Settings"
+```
+
+Lookback clicks its way there in every version. It recognizes a button that was reworded, and skips a welcome message that no longer shows up. When the way is blocked, the history says which button is missing. With `--record` you do not have to write anything: Lookback watches how you get there.
+
+## The life of a thing
+
+Click on anything in a picture. The panel tells its story, with a small picture of every turn: when it appeared, what it said, where it moved, when it looked different and when it was lost. The film strip shows in which versions it exists.
+
+Things with a name, such as buttons and titles, are followed from version to version. Drawings have no name, so they are looked for by eye: the engine traces what is under the pointer and searches every picture for it. That happens inside the page, also on a shared one.
+
 ## Going back
 
 With `--restore`, every earlier version has a **Go back to this version** button. After you confirm, Lookback adds one commit to the default branch with the files of that version.
+
+**Undo only this change** is for the times when something broke and good work came after it. Lookback merges the files without that one change, takes a real picture of the result, and shows it next to the app of now. Only then it asks. If later changes built on it, Lookback names the files and does nothing.
 
 - **History only grows.** Lookback never forces a branch, so GitHub refuses any change that would drop a commit.
 - **Other people's work is safe.** If the project changed since you opened it, nothing happens and Lookback tells you.
@@ -212,13 +238,14 @@ Then open **Settings → Pages** once and choose **GitHub Actions** as the sourc
 
 - **It never replaces your website.** If the repository already publishes one, Lookback stops and says so. Add `publish: false` to get only a folder with the page, and put it where you like.
 - **Private repositories** need a paid plan for GitHub Pages. With `publish: false` they work on any plan. Remember that the page is public either way.
+- **Alerts.** With `alerts: true` and the permission `issues: write`, Lookback opens an issue when a button, a field or a page is lost, with pictures of before and after. It closes the issue when the thing is back.
 - **More settings:** `phone` (on by default), `pages`, `app`, `language`, `settings`, `answers` and `max`. They are explained in [`action.yml`](action.yml). A file for `answers` becomes part of your repository, so record it with made-up data.
 
 ## Privacy and safety
 
 - Lookback runs on your computer and only answers to your computer. It uploads nothing, except the commit you ask for when you go back. As a GitHub Action it runs on GitHub instead, and publishes the page if you let it.
-- Without `--restore` it cannot write to GitHub.
-- While it takes pictures, old versions may load fonts, scripts and images from the web, but their background requests to other sites are blocked. **Open version** runs the old page normally, without that block.
+- Without `--restore` it cannot change your project, and without `--alert` it cannot write issues.
+- While it takes pictures, old versions may load fonts, scripts and images from the web, but their background requests to other sites are blocked. Nothing is ever sent, not even to the app itself, so clicking through it cannot change or delete anything. **Open version** runs the old page normally, without that block.
 - Builds get none of your tokens or settings, and install scripts are off. They are not isolated from your computer, though.
 - The interface loads its typeface from Google Fonts.
 
@@ -226,7 +253,8 @@ Then open **Settings → Pages** once and choose **GitHub Actions** as the sourc
 
 Lookback is an early prototype.
 
-- It follows pages that have an address. A screen that only appears after a click is not followed.
+- It clicks, but it does not type. A screen behind a form cannot be followed, except a sign-in that you [showed it](#apps-with-a-server-or-a-sign-in).
+- A drawing that is redrawn from scratch counts as another drawing.
 - Its pictures show the first screen of a page once it has settled. Further down it only notices words, buttons and links. Animations are not followed.
 - It follows the main line of the default branch. Work on other branches appears when it is merged.
 - Many published copies ask for a sign-in or have been deleted. Those versions need `--build`.
@@ -262,11 +290,13 @@ The tests need Chrome or Edge and never touch a real repository. On GitHub they 
 | [`engine/`](engine), [`src/pictures.ts`](src/pictures.ts) | Find where two pictures differ, in Rust, and the bridge to it |
 | [`src/diff.ts`](src/diff.ts) | Says what changed, in plain words |
 | [`src/timeline.ts`](src/timeline.ts) | Turns commits into versions |
-| [`src/restore.ts`](src/restore.ts) | Goes back, and undoes it |
+| [`src/restore.ts`](src/restore.ts) | Goes back, takes out one change, and undoes both |
 | [`src/answers.ts`](src/answers.ts) | Writes down what a server answers, and gives it to old versions |
 | [`src/share.ts`](src/share.ts) | Saves a history as a web page |
 | [`action.yml`](action.yml), [`action/start.ts`](action/start.ts) | Lookback as a GitHub Action |
 | [`src/trouble.ts`](src/trouble.ts) | Explains what went wrong in one sentence |
+| [`src/watch.ts`](src/watch.ts), [`src/alerts.ts`](src/alerts.ts) | Notice new versions, and say what was lost |
+| [`src/film.ts`](src/film.ts), [`web/film.html`](web/film.html) | Turn a history into a film |
 | [`src/server.ts`](src/server.ts), [`web/index.html`](web/index.html) | The local app |
 
 Found a problem or missing something? [Open an issue](https://github.com/meruw/lookback/issues).
