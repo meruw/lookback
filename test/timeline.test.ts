@@ -12,7 +12,8 @@ import type { Project } from '../src/github.ts';
 import { Repo } from '../src/repo.ts';
 import { serve, type Host } from '../src/server.ts';
 import { Source } from '../src/source.ts';
-import { Album, share, type Timeline } from '../src/timeline.ts';
+import { comparePictures } from '../src/pictures.ts';
+import { Album, type Timeline } from '../src/timeline.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'lb-')), work = join(dir, 'work');
 let camera: Camera, host: Host, project: Project, timeline: Timeline, album: Album, source: Source;
@@ -68,13 +69,13 @@ test('its return is noticed', () => { assert.deepEqual(said('Bring the button ba
 test('a button that can no longer be pressed is noticed', () => { assert.ok(said('Add a banner')!.includes('changed: Button “Book court 3” is covered by something else')); });
 test('a version without a page is listed apart', () => { assert.deepEqual(timeline.failed.map(f => f.title), ['Oops']); });
 test('an app that misses its server is marked', () => { assert.deepEqual(timeline.versions.filter(v => v.alone).map(v => v.title), ['Ask a server']); });
-test('any two versions can be compared', () => {
+test('any two versions can be compared', async () => {
   const [first, , , next] = timeline.versions;
-  assert.ok(album.compare(first!.sha, next!.sha)!.some(c => c.type === 'gone' && c.text === 'Button “Submit”'));
+  assert.ok((await album.compare(first!.sha, next!.sha))!.some(c => c.type === 'gone' && c.text === 'Button “Submit”'));
 });
 test('moving pages give the same picture every time', async () => {
   const stars = project.commits[8]!, [first, ...others] = await Promise.all(Array.from({ length: 8 }, () => camera.shoot(source.local(stars.sha), stars.date)));
-  for (const other of others) assert.equal(share(first!.png, other.png), 0);
+  for (const other of others) assert.equal(comparePictures(first!.png, other.png).share, 0);
 });
 
 const ask = (path: string, hostName: string, method = 'GET') => new Promise<number>((done, fail) => {

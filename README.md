@@ -6,7 +6,7 @@
 
 **See what your app looked like at every commit, spot the moment something went missing, and go back.**
 
-![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) ![Node.js 24 or newer](https://img.shields.io/badge/Node.js-24%2B-121212) ![TypeScript](https://img.shields.io/badge/TypeScript-no%20build%20step-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
+![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) ![Node.js 24 or newer](https://img.shields.io/badge/Node.js-24%2B-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
 
 [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Going back](#going-back) · [Limits](#limits)
 
@@ -23,7 +23,7 @@ When an agent writes your code, you stop checking diffs. You open the app and se
 Lookback reads the history of a GitHub repository and shows it the way people saw it. It is made for people who direct an app and do not read its code.
 
 - **One picture per version.** Commits that changed nothing visible are folded away, so 26 commits can become 11 versions worth looking at.
-- **Changes in plain words.** You read *Gone: Button "Book court 3"* instead of `+12 −40`, and see it circled on the picture.
+- **Changes in plain words.** You read *Gone: Button "Book court 3"* instead of `+12 −40`, and see it circled on the picture. A new drawing or another color counts too, even when no word changed.
 - **Old versions that still run.** Open most of them in your browser and click around.
 - **A way back.** Return to any version with one new commit. Nothing is deleted, and you can undo it.
 - **No AI and no account to create.** The comparison follows fixed rules, and the pictures stay on your computer.
@@ -115,11 +115,21 @@ flowchart TB
 
 **The same version always gives the same picture.** Otherwise a clock or an animation would look like a change. The page believes it is noon on the day of its commit, chance is fixed, and Lookback waits until two pictures in a row are identical.
 
-**It compares things, not pixels.** From each page it lists the buttons, fields, titles, links, pictures and texts a person could see, with their words, place and colors, and matches them with those of the version before. That is how it can tell a renamed button from one that is gone, or notice a button that is still there but covered by a banner. Pixels only decide whether a commit without any of those changes is still worth showing.
+**It compares things first, and pixels second.** From each page it lists the buttons, fields, titles, links, pictures and texts a person could see, with their words, place and colors, and matches them with those of the version before. That is how it can tell a renamed button from one that is gone, or notice a button that is still there but covered by a banner. What has no words is found in the pictures themselves.
 
 **It does not check out old commits to show them.** Finished files are read straight from a bare clone. Each version gets an address of its own, `v<commit>.localhost`, so versions cannot see each other's data.
 
 **It avoids work.** Commits that left the app's files alone need no picture and no build, and everything is remembered for the next time.
+
+### The picture engine
+
+A plain comparison of two pictures says that everything below a new banner changed. The engine in [`engine/`](engine) works it out in three steps:
+
+1. **Count** the pixels an eye could tell apart, leaving out the soft edges around letters. It gives exactly the same count as [pixelmatch](https://github.com/mapbox/pixelmatch), and the tests check that.
+2. **Follow what moved.** Every piece of the new picture looks for itself in the old one and votes for how far it traveled.
+3. **Gather the rest** into places where something appeared, went away or changed. Lookback then drops the ones that the page's words already explain.
+
+It is written in Rust without dependencies and runs as WebAssembly, a single file of 78 KB. You do not need Rust to use Lookback. On 133 pairs of real pictures it took 24 ms per pair, against 64 ms for the JavaScript libraries it replaced, which only did the first step.
 
 ### What it asks GitHub for
 
@@ -158,11 +168,12 @@ Lookback is an early prototype.
 - It follows the main line of the default branch. Work on other branches appears when it is merged.
 - Many published copies ask for a sign-in or have been deleted. Those versions need `--build`.
 - A build is stopped after three minutes. Versions that did not build are listed with the reason and not tried again.
+- Something that moves down and sideways at the same time is told as a change, not as a move.
 - Content that changes on its own, such as an image that another site replaces, can still look like a change.
 
 ## Design choices
 
-**Why TypeScript and not Rust?** Because most of the time goes into waiting. In a run over 10 commits that took 8.6 seconds, Lookback was idle for 79% of it while the browser, git and GitHub worked. Comparing the pictures, its heaviest calculation, took 0.65 seconds. A faster language would barely change how long you wait. The part that inspects each page has to be JavaScript in any case, because it runs inside the page. And Node.js runs TypeScript as it is, so there is nothing to compile.
+**Why TypeScript, and Rust for one part?** Most of the time goes into waiting. In a first run over 10 commits, Lookback was idle for 79% of it while the browser, git and GitHub worked, so another language would hardly be noticed there. The part that inspects each page has to be JavaScript in any case, because it runs inside the page. Pictures are different. They are compared again every time a project is opened, and finding out what moved means searching through a million pixels many times. That part is in Rust. Opening a project with 26 commits again went from 3.2 to 2.4 seconds, but the better reason is what it can now tell you.
 
 **Why no AI?** The question is what changed, and that has an exact answer. Fixed rules give the same one every time, cost nothing, and never invent a button.
 
@@ -171,6 +182,7 @@ Lookback is an early prototype.
 ```sh
 npm test          # build small sites with a known history and check what Lookback says about them
 npm run check     # check the types
+npm run engine    # test and build the picture engine, only if you change it (needs Rust)
 ```
 
 The tests need Edge or Chrome and never touch a real repository.
@@ -182,6 +194,7 @@ The tests need Edge or Chrome and never touch a real repository.
 | [`src/source.ts`](src/source.ts) | Decides where each version can be seen |
 | [`src/apps.ts`](src/apps.ts), [`src/build.ts`](src/build.ts) | Find the app inside a commit and build it |
 | [`src/capture.ts`](src/capture.ts) | Takes repeatable pictures and lists what is visible |
+| [`engine/`](engine), [`src/pictures.ts`](src/pictures.ts) | Find where two pictures differ, in Rust, and the bridge to it |
 | [`src/diff.ts`](src/diff.ts) | Says what changed, in plain words |
 | [`src/timeline.ts`](src/timeline.ts) | Turns commits into versions |
 | [`src/restore.ts`](src/restore.ts) | Goes back, and undoes it |

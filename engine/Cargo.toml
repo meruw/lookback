@@ -1,0 +1,20 @@
+[package]
+name = "lookback-engine"
+version = "0.1.0"
+edition = "2024"
+description = "Finds where two pictures of the same page differ."
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+# On purpose: no dependencies.
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

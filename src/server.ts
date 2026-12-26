@@ -43,7 +43,7 @@ export async function serve(project: Project, source: Source, album: Album, port
       catch (e) { if (!(e instanceof Refusal)) throw e; return send(409, 'application/json', JSON.stringify({ why: e.message })); }
     }
     if (url.pathname === '/api/compare') {
-      const changes = album.compare(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '');
+      const changes = await album.compare(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '');
       return changes ? send(200, 'application/json', JSON.stringify(changes)) : send(404, 'application/json', '[]');
     }
     const shot = /^\/shots\/([0-9a-f]{40})\.png$/.exec(url.pathname)?.[1];

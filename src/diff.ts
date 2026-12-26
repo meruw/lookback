@@ -1,5 +1,7 @@
 // Compares what a person could see on two versions of a page and says it in plain words.
-// It never looks at code: only at the visible things each page was made of.
+// It never looks at code: only at the visible things each page was made of, and at the pictures for
+// what has no words.
+import type { Differences, Region } from './pictures.ts';
 
 export type Kind = 'button' | 'field' | 'heading' | 'link' | 'picture' | 'text';
 export type Box = [x: number, y: number, width: number, height: number];
@@ -75,7 +77,40 @@ function group(type: 'gone' | 'new', items: Item[]): Change[] {
   });
 }
 
-export function comparePages(before: Page, after: Page): Change[] {
+const area = (b: Box) => b[2] * b[3];
+function shared([ax, ay, aw, ah]: Box, [bx, by, bw, bh]: Box): number {
+  return Math.max(0, Math.min(ax + aw, bx + bw) - Math.max(ax, bx)) * Math.max(0, Math.min(ay + ah, by + bh) - Math.max(ay, by));
+}
+/** Part of a box that the others cover, from 0 to 1. */
+const covered = (box: Box, by: Box[]) => by.reduce((sum, b) => sum + shared(box, b), 0) / Math.max(1, area(box));
+
+/** Where something is, as a person would point at it. */
+function place([x, y, w, h]: Box, width: number): string {
+  const third = (at: number, all: number) => at < all / 3 ? 0 : at < all * 2 / 3 ? 1 : 2, column = third(x + w / 2, width), row = third(y + h / 2, FOLD);
+  if (row === 1) return ['on the left', 'in the middle', 'on the right'][column]!;
+  return `at the ${row ? 'bottom' : 'top'}${[' left', '', ' right'][column]!}`;
+}
+
+/** What only the pictures can tell: places that look different although no word says why. */
+function onlySeen(look: Differences, before: Page, after: Page, told: Box[], traveled: Box[]): Change[] {
+  const whole = after.width * FOLD;
+  if (look.regions.some(r => area(r.box) > whole * .6)) return [];
+  const left = look.regions.filter(r => covered(r.box, told) < .1 && covered(r.box, traveled) < .4);
+  if (left.length > 3) return [{ type: 'changed', text: `${left.length} places look different`, loud: false, boxes: left.map(r => r.box) }];
+  const name = (r: Region): Change => {
+    const inside = (r.kind === 'gone' ? before : after).items.filter(i => shared(r.box, i.box) >= area(r.box) * .8).sort((a, b) => area(a.box) - area(b.box))[0];
+    if (inside) return { type: 'changed', text: `${WORD[inside.kind][0]} ${quote(inside)} looks different`, loud: false, boxes: [r.box] };
+    const where = `Something ${place(r.box, after.width)}`;
+    return { type: r.kind, text: r.kind === 'changed' ? `${where} looks different` : where, loud: false, boxes: [r.box] };
+  };
+  // Several places inside one thing, or side by side, are told once.
+  const out: Change[] = [];
+  for (const c of left.map(name)) { const same = out.find(o => o.type === c.type && o.text === c.text); if (same) same.boxes.push(...c.boxes); else out.push(c); }
+  return out;
+}
+
+/** `look` is what the pictures say, when they differ enough to matter. */
+export function comparePages(before: Page, after: Page, look: Differences | null = null): Change[] {
   const { pairs, gone, fresh } = pair(before.items, after.items), out: Change[] = [];
   const changed = (text: string, boxes: Box[] = [], loud = false) => out.push({ type: 'changed', text, loud, boxes });
 
@@ -99,6 +134,7 @@ export function comparePages(before: Page, after: Page): Change[] {
   };
   sized(bigger, 'bigger'); sized(smaller, 'smaller');
   if (reworded.length) changed(reworded.length === 1 ? `Text now reads ${quoteChange(reworded[0]![0].name, reworded[0]![1].name)}` : `${reworded.length} paragraphs reworded`, reworded.map(([, b]) => b.box));
+  const small = out.length;
   if (!sameColor(before.back, after.back)) changed('New background');
   else if (pairs.length && recolored / pairs.length > .4) changed('New colors');
   if (before.font !== after.font) changed('New lettering');
@@ -107,7 +143,17 @@ export function comparePages(before: Page, after: Page): Change[] {
   const was = pairs.filter(([a]) => top(a)), is = pairs.filter(([, b]) => top(b));
   if (was.length >= 3 && was.filter(([, b]) => !top(b)).length > was.length / 2) changed('Most of the first screen moved out of view', [], true);
   else if (is.length >= 3 && is.filter(([a]) => !top(a)).length > is.length / 2) changed('Most of the first screen came into view');
+  const everywhere = out.length > small;
   if (after.errors && !before.errors) changed('The page reports an error', [], true);
 
-  return [...group('gone', gone), ...group('new', fresh), ...out].sort((a, b) => Number(b.loud) - Number(a.loud));
+  const all = [...group('gone', gone), ...group('new', fresh), ...out];
+  // When the whole page looks new, pointing at every place says nothing.
+  if (look && !everywhere) {
+    const traveled = pairs.filter(([a, b]) => Math.abs(a.box[0] - b.box[0]) > 1 || Math.abs(a.box[1] - b.box[1]) > 1).flatMap(([a, b]) => [a.box, b.box]);
+    all.push(...onlySeen(look, before, after, all.flatMap(c => c.boxes), traveled));
+    const { x, y } = look.moved, far = Math.abs(x || y);
+    if (!all.length && !look.regions.length && far) all.push({ type: 'changed', text: `Part of the page moved ${y ? y > 0 ? 'down' : 'up' : x > 0 ? 'right' : 'left'}${far < 24 ? ' a little' : ''}`, loud: false, boxes: [] });
+  }
+  const order = ['gone', 'new', 'changed'];
+  return all.sort((a, b) => Number(b.loud) - Number(a.loud) || order.indexOf(a.type) - order.indexOf(b.type));
 }

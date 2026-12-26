@@ -2,12 +2,11 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import pixelmatch from 'pixelmatch';
-import { PNG } from 'pngjs';
 import { BuildError } from './build.ts';
 import type { Camera, Capture } from './capture.ts';
 import { comparePages, type Change, type Page } from './diff.ts';
 import type { Commit, Project } from './github.ts';
+import { comparePictures } from './pictures.ts';
 import type { Source } from './source.ts';
 
 /** Raise when a change in capture.ts makes old pictures outdated. */
@@ -20,10 +19,9 @@ export type Timeline = { versions: Version[]; total: number; done: number; faile
 
 const title = (c: Commit) => c.message.split('\n')[0]!.trim();
 
-export function share(before: Buffer, after: Buffer): number {
-  const a = PNG.sync.read(before), b = PNG.sync.read(after);
-  if (a.width !== b.width || a.height !== b.height) return 1;
-  return pixelmatch(a.data, b.data, undefined, a.width, a.height, { threshold: .1 }) / (a.width * a.height);
+function between(before: Capture, after: Capture): { changes: Change[]; differs: number } {
+  const look = comparePictures(before.png, after.png);
+  return { changes: comparePages(before.page, after.page, look.share < NOTICEABLE ? null : look), differs: look.share };
 }
 
 export class Album {
@@ -45,12 +43,14 @@ export class Album {
     if (!last || !from || !page) throw new Error('That version has no picture.');
     const before = this.#pages.get(last.sha)!, [a, b] = await Promise.all([this.picture(last.sha), this.picture(origin)]);
     this.#same.set(commit.sha, origin); this.#pages.set(commit.sha, page);
-    this.timeline.versions.push({ sha: commit.sha, date: commit.date, title: title(commit), author: commit.author, changes: comparePages(before, page), differs: share(a, b), unseen: [], open: from.open, alone: from.alone });
+    this.timeline.versions.push({ sha: commit.sha, date: commit.date, title: title(commit), author: commit.author, ...between({ png: a, page: before }, { png: b, page }), unseen: [], open: from.open, alone: from.alone });
   }
 
-  compare(a: string, b: string): Change[] | null {
+  async compare(a: string, b: string): Promise<Change[] | null> {
     const x = this.#pages.get(a), y = this.#pages.get(b);
-    return x && y ? comparePages(x, y) : null;
+    if (!x || !y) return null;
+    const [before, after] = await Promise.all([this.picture(a), this.picture(b)]);
+    return between({ png: before, page: x }, { png: after, page: y }).changes;
   }
 
   async #capture(commit: Commit, camera: Camera, source: Source, worker: number, twins: string[]): Promise<Capture> {
@@ -96,7 +96,7 @@ export class Album {
       if (shot instanceof Error) { t.failed.push({ sha: c.sha, title: title(c), why: shot.message.split('\n')[0]! }); continue; }
       if (!shot) { last?.unseen.push(title(c)); continue; }
       this.#pages.set(c.sha, shot.page);
-      const changes = shown ? comparePages(shown.page, shot.page) : [], differs = shown ? share(shown.png, shot.png) : 1;
+      const { changes, differs } = shown ? between(shown, shot) : { changes: [], differs: 1 };
       if (last && !changes.length && differs < NOTICEABLE) { last.unseen.push(title(c)); continue; }
       t.versions.push({ sha: c.sha, date: c.date, title: title(c), author: c.author, changes, differs, unseen: [], alone: shot.page.missing > 0, open: await source.open(c.sha, twins.get(c.sha)).catch(() => null) });
       shown = shot;
