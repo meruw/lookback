@@ -36,6 +36,8 @@ export class Builder {
   readonly #repo: Repo; readonly #dir: string; readonly #envFile: string | undefined;
   readonly #trees = new Map<number, Promise<string>>();
 
+  /** Workers whose folder is in use, because the app of that version is running in it. */
+  readonly #serving = new Set<number>();
   /** Programs that are building right now. */
   readonly #running = new Set<number>();
   #stopped = false;
@@ -156,7 +158,7 @@ export class Builder {
     if (!existsSync(join(part, 'index.html'))) {
       const out = OUTPUTS.map(o => join(here, o)).find(o => existsSync(join(o, 'index.html')));
       if (out) await cp(out, part, { recursive: true });
-      else if (next) return this.#start(next, here, env);
+      else if (next) return await this.#start(next, here, env, worker);
       else throw new Error('It built, but there is no page in the result.');
     }
     await rm(this.site(sha), { recursive: true, force: true });
@@ -164,10 +166,11 @@ export class Builder {
     return null;
   }
 
-  async #start(next: string, cwd: string, env: NodeJS.ProcessEnv): Promise<Running> {
+  async #start(next: string, cwd: string, env: NodeJS.ProcessEnv, worker: number): Promise<Running> {
+    this.#serving.add(worker);
     const port = await new Promise<number>((done, fail) => { const s = createServer().once('error', fail).listen(0, '127.0.0.1', () => { const { port } = s.address() as { port: number }; s.close(() => done(port)); }); });
     const child = spawn(process.execPath, [next, 'start', '--hostname', '127.0.0.1', '--port', String(port)], { cwd, env, stdio: 'ignore', windowsHide: true, detached: process.platform !== 'win32' });
-    const url = `http://127.0.0.1:${port}`, stop = () => end(child.pid), until = Date.now() + 30_000;
+    const url = `http://127.0.0.1:${port}`, stop = async () => { await end(child.pid); this.#serving.delete(worker); }, until = Date.now() + 30_000;
     while (Date.now() < until && child.exitCode === null) {
       if (await fetch(url, { redirect: 'manual' }).then(r => { void r.body?.cancel(); return true; }, () => false)) return { url, stop };
       await new Promise(r => setTimeout(r, 150));
@@ -178,8 +181,8 @@ export class Builder {
 
   /** Finished sites stay; working copies and their packages, which are large, do not. */
   async tidy(): Promise<void> {
-    const trees = await Promise.all([...this.#trees.values()].map(t => t.catch(() => null)));
-    this.#trees.clear();
+    const free = [...this.#trees].filter(([worker]) => !this.#serving.has(worker)), trees = await Promise.all(free.map(([, t]) => t.catch(() => null)));
+    for (const [worker] of free) this.#trees.delete(worker);
     await Promise.all(trees.filter(t => t !== null).map(t => rm(t, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {})));
     await this.#repo.git('worktree', 'prune').catch(() => {});
   }

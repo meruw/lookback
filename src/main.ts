@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Answers, record } from './answers.ts';
@@ -36,6 +36,7 @@ const HELP = `Lookback shows what an app looked like at every commit.
   --port <number>    Port of the local app (4173, or the next one that is free)
   --watch            Keep looking, and add new versions while you work
   --alert            Open an issue on GitHub when a button, a field or a page is lost
+  --pull <number>    Say on this pull request how the app would look with it, and exit
   --once             Print the history and exit
   --version, --help`;
 const stop = (text: string): never => { console.error(text); process.exit(1); };
@@ -47,7 +48,7 @@ const { values, positionals } = (() => {
       options: {
         page: { type: 'string', multiple: true }, phone: { type: 'boolean', default: false }, max: { type: 'string', default: '100' }, port: { type: 'string' }, once: { type: 'boolean', default: false },
         build: { type: 'boolean', default: false }, app: { type: 'string' }, env: { type: 'string' }, restore: { type: 'boolean', default: false }, jobs: { type: 'string' },
-        lang: { type: 'string' }, share: { type: 'string' }, film: { type: 'string' }, address: { type: 'string' }, record: { type: 'string' }, answers: { type: 'string' }, forget: { type: 'boolean' }, watch: { type: 'boolean', default: false }, alert: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }
+        lang: { type: 'string' }, share: { type: 'string' }, film: { type: 'string' }, address: { type: 'string' }, record: { type: 'string' }, answers: { type: 'string' }, forget: { type: 'boolean' }, watch: { type: 'boolean', default: false }, alert: { type: 'boolean', default: false }, pull: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }
       }
     });
   } catch (e) { return stop(`${(e as Error).message.split('. ')[0]}. See --help.`); }
@@ -66,11 +67,13 @@ const max = whole('max', 1, 1000, 100), port = whole('port', 0, 65535, 4173), jo
 if (values.lang && !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i.test(values.lang)) stop('--lang must be a language, such as en-US.');
 if (values.record && !/^https?:\/\/[^\s"<>]+$/.test(values.record)) stop('--record must be the web address of your app, such as https://example.com.');
 if (values.address && !/^https?:\/\/[^\s"<>]+$/.test(values.address)) stop('--address must be a web address, such as https://example.com/history.');
+const pull = values.pull === undefined ? null : Number(values.pull);
+if (pull !== null && !(Number.isInteger(pull) && pull > 0)) stop('--pull must be the number of a pull request, such as 12.');
 process.on('uncaughtException', error => { if (process.env.LOOKBACK_DEBUG) console.error(error); stop(explain(error, name)); });
 
 const chosen: Settings = { build: values.build, restore: values.restore, phone: values.phone, watch: values.watch, alert: values.alert, pages: values.page, app: values.app, env: values.env, language: values.lang, answers: values.answers, max, jobs, port: values.port === undefined ? undefined : port };
 if (!positionals.length) {
-  if (values.once || values.share || values.film || values.record || values.forget || values.answers || values.alert) stop('Say which project, such as owner/repo. See --help.');
+  if (values.once || values.share || values.film || values.record || values.forget || values.answers || values.alert || pull) stop('Say which project, such as owner/repo. See --help.');
   const host = await home(chosen, {
     mine: readMine, peek, shortcut,
     record: async (name, address, language) => { const book = bookOf(name); await mkdir(dirname(book), { recursive: true }); return record(address, book, { language }); },
@@ -84,7 +87,18 @@ if (!positionals.length) {
   console.log(`Lookback is open at http://localhost:${host.port}\nChoose a project there. Press Ctrl+C to stop.`);
   // Not when a program started it, because nobody would see the window.
   if (process.stdout.isTTY) show(`http://localhost:${host.port}`);
-} else await project();
+} else await (pull ? picture(pull) : project());
+
+/** Only the newest version matters here, so the rest of the history stays closed. */
+async function picture(pull: number): Promise<void> {
+  const session = await Session.open(name, { ...chosen, max: 1, restore: false, watch: false });
+  try {
+    await session.filled;
+    const { url, text } = await session.pull(pull), summary = process.env.GITHUB_STEP_SUMMARY;
+    console.log(url ? `${text}\n\nWritten on GitHub: ${url}` : text);
+    if (summary) await appendFile(summary, `${text}\n`);
+  } finally { await session.close(); }
+}
 
 async function project(): Promise<void> {
   const folder = values.share && resolve(values.share), reel = values.film && resolve(values.film);

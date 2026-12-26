@@ -44,14 +44,14 @@ export class Wishes {
     if (shot !== undefined && !this.#project.commits.some(c => c.sha === shot)) throw new Refusal('Lookback does not know that version.');
     if (!wish) throw new Refusal('Say what should be different.');
     if (wish.length > LONGEST) throw new Refusal('That is too long for one wish. Make several of it.');
-    const inside = box && box.every(n => Number.isInteger(n)) && box[0] < v.width && box[1] < v.height && box[2] > 0 && box[3] > 0 ? box : null, word = kind && WORD[kind]?.[0];
-    const thing = inside ? `${word ? `${word}${name ? ` “${clip(name.replace(/\s+/g, ' '), 80)}”` : ''}` : 'What is inside the red ring'}, ${place(inside, { width: v.width, fold: v.height })}` : null;
+    const page = this.#album.page(sha, view), inside = box && box.every(n => Number.isInteger(n)) && box[0] < v.width && box[1] < (page?.tall ?? v.height) && box[2] > 0 && box[3] > 0 ? box : null, word = kind && WORD[kind]?.[0];
+    const thing = inside ? `${word ? `${word}${name ? ` “${clip(name.replace(/\s+/g, ' '), 80)}”` : ''}` : 'What is inside the red ring'}, ${place(inside, { width: v.width, fold: v.height, items: page?.items.filter(i => i.name !== name) })}` : null;
     return { wish, v, version, box: inside, thing, item: inside && this.#album.itemAt(sha, view, inside) };
   }
 
   async #picture(asked: Asked, box: Box | null, v: View, type: 'image/png' | 'image/webp'): Promise<Buffer> {
     const camera = await this.#studio();
-    try { return await camera.circle(await this.#album.picture(asked.shot ?? asked.sha, asked.view), box, v.width, type); } finally { await camera.close(); }
+    try { return await camera.circle(await this.#album.whole(asked.shot ?? asked.sha, asked.view), box ? [box] : [], v.width, type); } finally { await camera.close(); }
   }
 
   /** The wish as a message for an agent on this computer, with a picture it can open. */

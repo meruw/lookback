@@ -167,7 +167,7 @@ test('a problem is followed from the commit where it began to the one that ended
 });
 
 test('a page that stays too wide has one problem, whatever sticks out', () => {
-  const thing = (name: string) => ({ kind: 'button' as const, name, box: [0, 0, 600, 40] as [number, number, number, number], size: 16, color: '', back: '', key: '', covered: false }), wide = (name: string): Page => ({ items: [thing('Start'), thing(name)], back: '', font: '', width: 390, height: 800, fold: 844, errors: 0, missing: 0, problems: [{ kind: 'wide', item: 1 }] });
+  const thing = (name: string) => ({ kind: 'button' as const, name, box: [0, 0, 600, 40] as [number, number, number, number], size: 16, color: '', back: '', key: '', covered: false }), wide = (name: string): Page => ({ items: [thing('Start'), thing(name)], back: '', font: '', width: 390, height: 800, fold: 844, tall: 844, errors: 0, missing: 0, problems: [{ kind: 'wide', item: 1 }] });
   const trail = [wide('Book'), wide('Something else entirely')].map((page, version) => ({ version, page, from: { sha: String(version), date: `2026-11-0${version + 1}T12:00:00Z`, title: `Version ${version}` } }));
   assert.deepEqual(troubles(trail).map(t => [t.began.title, t.until, t.text]), [['Version 0', null, 'The page is wider than the screen, so it does not fit. Button “Something else entirely” sticks out the most']]);
 });

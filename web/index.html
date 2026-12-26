@@ -27,7 +27,13 @@ header a{color:var(--mute);margin-right:auto;overflow-wrap:anywhere}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template-areas:"stage panel" "film film";grid-template-rows:1fr auto;gap:20px clamp(20px,2.4vw,36px);padding-top:20px}
 #left{grid-area:stage;padding-left:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:6px;align-items:center}
 #stage{position:relative;width:min(100%,calc(max(100vh - 372px,288px)*var(--r,1.6)));aspect-ratio:var(--r,1.6);border-radius:4px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--line),0 14px 34px #0003}
-#stage>img,#stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sheet{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:auto}#sheet:focus-visible{outline-offset:-3px}
+#paper{position:relative;width:100%;aspect-ratio:var(--p,1.6)}
+#paper>img,#paper>svg{position:absolute;left:0;top:0;width:100%;display:block}#paper>svg{height:100%}#paper>.rest{top:var(--f,100%)}
+#hand{position:sticky;top:0;width:100%;aspect-ratio:var(--r,1.6)}
+#rail{position:absolute;right:5px;top:5px;bottom:5px;width:14px;border-radius:7px;background:#0005;cursor:pointer;opacity:.75;transition:opacity .15s;touch-action:none}#stage:hover #rail{opacity:1}
+#rail b{position:absolute;left:2px;right:2px;border-radius:5px;background:#fff;box-shadow:0 0 0 1px #0006}#rail i{position:absolute;left:0;right:0;height:4px;margin-top:-2px;background:#ff3b20;box-shadow:0 0 0 1px #fff}
+#more{position:absolute;bottom:12px;left:50%;translate:-50% 0;min-height:36px;padding:0 14px;border:0;border-radius:18px;background:#d42a14;color:#fff;font-size:14px;box-shadow:0 4px 16px #0006;white-space:nowrap}#more:hover{background:#b3210e}
 #hover{position:absolute;pointer-events:none;border:2px solid #e0301a;border-radius:4px;box-shadow:0 0 0 2px #fff9;opacity:0;transition:opacity .1s}
 #stage.point{cursor:pointer}#stage.point:hover #hover.on{opacity:1}
 #hover span{position:absolute;left:-2px;bottom:calc(100% + 4px);max-width:260px;padding:2px 8px;border-radius:3px;background:#121212;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -47,7 +53,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template
 .seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0;border-left:0}
 .seg [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .link{display:inline;min-height:0;padding:0;border:0;background:none;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}.link:hover{background:none}.link.loud{color:var(--red);font-weight:700}
-#over{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+#over,#overr{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
 #marks{pointer-events:none}
 #marks path{fill:none;stroke:#e0301a;stroke-width:5;stroke-linecap:round}
 #marks .gone{stroke-dasharray:14 12}
@@ -88,6 +94,7 @@ select{min-height:44px;width:100%;padding:0 10px;border:1px solid var(--line);bo
 #film button:hover img,#film [aria-current=true] img{opacity:1}
 #film button>span{display:flex;justify-content:space-between;gap:6px;padding-top:5px;font-size:13px;line-height:1.3;font-weight:500;font-stretch:85%;white-space:nowrap}
 #film em{position:absolute;top:5px;right:5px;padding:0 6px;border-radius:2px;background:#d42a14;color:#fff;font-style:normal;font-weight:700}#film em:empty{display:none}
+#film button>i{position:absolute;top:5px;left:5px;max-width:70px;padding:0 6px;border-radius:2px;background:#fff;color:#121212;font-size:12px;line-height:1.5;font-style:normal;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #film .ring{display:none;position:absolute;inset:-7px -5px auto;width:calc(100% + 10px);height:calc(100% - 10px)}
 #film [aria-current=true] .ring{display:block}
 .ring path{fill:none;stroke:#ff4a31;stroke-width:3.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
@@ -103,7 +110,7 @@ dialog p{margin:0 0 12px}
 dialog .warn{color:var(--red);font-weight:600}
 dialog form{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 #sure{width:min(860px,calc(100vw - 32px))}#pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:4px 0 12px}
-#pair figure{margin:0}#pair img{display:block;width:100%;max-height:46vh;object-fit:contain;object-position:top left;border-radius:4px;box-shadow:0 0 0 1px var(--line)}#pair figcaption{padding-top:4px;font-size:14px;color:var(--mute)}
+#pair figure{margin:0}#pair .two{max-height:46vh;overflow:hidden auto;scrollbar-width:thin;border-radius:4px;box-shadow:0 0 0 1px var(--line)}#pair img{display:block;width:100%}#pair figcaption{padding-top:4px;font-size:14px;color:var(--mute)}
 #surel{max-height:22vh;overflow-y:auto;margin-bottom:12px;border-block:1px solid var(--line)}#surel:empty{display:none}#surel li{display:flex;gap:10px;padding:5px 4px;font-size:15px;line-height:1.35}#surel li+li{border-top:1px solid var(--line)}#surel b{width:66px;flex:none;font-weight:600;color:var(--mute)}#surel .loud,#surel .loud b{color:var(--red);font-weight:700}
 #toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:8px 10px 8px 18px;background:#121212;color:#fff;border:1px solid #666;border-radius:8px;box-shadow:0 10px 30px #0008;z-index:9}
 #toast button{background:#fff;color:#121212;border:0;flex:none}
@@ -122,9 +129,11 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
   <div id="wait"><h1>Reading the project</h1><p id="why">The first pictures take a few seconds.</p></div>
   <div id="left" hidden>
     <div id="stage">
-      <p id="none" hidden></p><img id="base" alt=""><img id="over" alt=""><div id="hover"><span></span></div><svg id="marks" viewBox="0 0 1280 800" aria-hidden="true"></svg>
-      <input id="split" type="range" min="0" max="100" value="50" aria-label="Slide between the two versions">
-      <div id="bar"></div><span class="tag" id="ta"></span><span class="tag" id="tb"></span>
+      <div id="sheet"><div id="paper">
+        <img id="base" alt=""><img id="baser" class="rest" alt=""><img id="over" alt=""><img id="overr" class="rest" alt=""><div id="hover"><span></span></div><svg id="marks" viewBox="0 0 1280 800" aria-hidden="true"></svg>
+        <div id="hand"><p id="none" hidden></p><input id="split" type="range" min="0" max="100" value="50" aria-label="Slide between the two versions"><div id="bar"></div></div>
+      </div></div>
+      <span class="tag" id="ta"></span><span class="tag" id="tb"></span><div id="rail" aria-hidden="true" hidden></div><button id="more" data-act="more" hidden></button>
     </div>
     <div id="under"><button id="play" data-act="play" aria-pressed="false" aria-label="Play the history"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="go" d="M4 1.500v15l12.500-7.500z"/><path class="halt" d="M3 2h4.500v14H3zM10.500 2H15v14h-4.500z"/></svg></button><input id="scrub" type="range" min="0" step="1" aria-label="Move through time"><label id="mk"><input type="checkbox" id="show" checked>Circle what changed</label></div>
   </div>
@@ -154,7 +163,7 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
 <dialog id="sure" aria-labelledby="suret">
   <h2 id="suret"></h2>
   <p id="suren"></p>
-  <div id="pair"><figure><img id="suna" alt=""><figcaption>Now</figcaption></figure><figure><img id="sunb" alt=""><figcaption>Afterwards</figcaption></figure></div>
+  <div id="pair"><figure><div class="two"><img id="suna" alt=""><img id="sunar" alt=""></div><figcaption>Now</figcaption></figure><figure><div class="two"><img id="sunb" alt=""><img id="sunbr" alt=""></div><figcaption>Afterwards</figcaption></figure></div>
   <ul id="surel"></ul>
   <p class="warn" id="sured">This also takes out a change to the database setup. Files change, saved data does not, so check with whoever takes care of the data first.</p>
   <p class="mute">Everything that came later stays. It is added as a new version on GitHub, and you can take it back.</p>
@@ -178,11 +187,13 @@ const saved = window.LOOKBACK ?? null, short = v => v.sha.slice(0, 12);
 /* What is looked at: one page on one kind of screen. A version may lack a page. */
 let view = 0;
 const lk = (v, i = view) => v.looks[i], shot = (v, i = view) => saved ? `pictures/${lk(v, i).picture}` : `/shots/${i}/${v.sha}.png`;
+/* What comes below the first screen of a page, and how far down it goes. */
+const restOf = (v, i = view) => !lk(v, i)?.tall ? null : saved ? `pictures/${lk(v, i).rest}` : `/shots/${i}/${v.sha}.rest.png`, tallOf = (v, i = view) => lk(v, i)?.tall ?? D.views[i].height;
 /* What another room asked to point at: these places, as long as that version is on screen. */
 let pinned = null;
 const kinds = key => [...new Set(D.views.map(v => v[key]))], moved = l => !!l && (l.changes.length > 0 || l.differs >= .002);
 const viewName = v => [kinds('name').length > 1 && v.name, kinds('screen').length > 1 && (v.screen === 'phone' ? 'phone' : 'computer')].filter(Boolean).join(' on a ');
-function choose(i) { view = i; things = null; life = null; seek.turn = null; $('toast').hidden = true; between = null; only = null; views(); film(); cmp ? compare() : look(); }
+function choose(i) { view = i; paper.mine = paper.own = false; $('sheet').scrollTop = 0; things = null; life = null; seek.turn = null; $('toast').hidden = true; between = null; only = null; views(); film(); cmp ? compare() : look(); }
 function views() {
   const v = D.views[view], names = kinds('name'), screens = kinds('screen');
   $('views').hidden = D.views.length < 2;
@@ -196,25 +207,64 @@ function ring([bx, by, bw, bh], gone) {
   const p = 12, X = k => (bx - p + (bw + 2 * p) * k).toFixed(0), Y = k => (by - p + (bh + 2 * p) * k).toFixed(0);
   return `<path class="${gone ? 'gone' : ''}" d="M${X(.12)} ${Y(.04)}C${X(.4)} ${Y(-.09)} ${X(.95)} ${Y(-.07)} ${X(1.01)} ${Y(.34)}C${X(1.06)} ${Y(.8)} ${X(.86)} ${Y(1.05)} ${X(.5)} ${Y(1.05)}C${X(.1)} ${Y(1.05)} ${X(-.04)} ${Y(.86)} ${X(-.02)} ${Y(.46)}C${X(0)} ${Y(.12)} ${X(.14)} ${Y(-.03)} ${X(.36)} ${Y(-.06)}"/>`;
 }
+/* The places of a change that can be seen on this picture, which is `end` points high. */
+const spots = (c, end) => (c.now ?? c.boxes ?? []).filter(b => b[1] < end - 20 && b[2] * b[3] < D.views[view].width * D.views[view].height * .6);
 function marks(list) {
-  const seen = c => c.boxes.filter(b => b[1] < D.views[view].height - 20 && b[2] * b[3] < D.views[view].width * D.views[view].height * .6).map(b => ring(b, c.type === 'gone'));
+  const end = paper.high, seen = c => spots(c, end).map(b => ring(b, c.type === 'gone'));
   const chosen = only !== null ? [list[only]] : $('show').checked ? list : [];
-  $('marks').innerHTML = chosen.flatMap(seen).slice(0, only !== null ? 30 : 8).join('');
+  $('marks').innerHTML = chosen.flatMap(seen).slice(0, only !== null ? 30 : 24).join('');
 }
+/* ---- The page behind the screen: people scroll in the picture as they do in the app. ---- */
+const paper = {high: 800, places: [], own: false};
+function lay(high) {
+  const v = D.views[view]; paper.high = high;
+  $('paper').style.setProperty('--p', v.width / high); $('paper').style.setProperty('--f', v.height / high * 100 + '%'); $('marks').setAttribute('viewBox', `0 0 ${v.width} ${high}`);
+  const deep = high > v.height; $('stage').classList.toggle('deep', deep); $('rail').hidden = !deep;
+  if (deep) { $('sheet').tabIndex = 0; $('sheet').setAttribute('role', 'region'); $('sheet').setAttribute('aria-label', 'The whole page. Scroll to see more of it.'); } else { $('sheet').removeAttribute('tabindex'); $('sheet').removeAttribute('role'); $('sheet').removeAttribute('aria-label'); }
+}
+const top = () => $('sheet').scrollTop / $('sheet').clientHeight * D.views[view].height;
+function rail() {
+  const V = D.views[view], below = paper.places.filter(b => b[1] + b[3] / 2 > top() + V.height), rows = [...new Set(below.map(b => Math.round(b[1] / 40)))].length;
+  if (!$('rail').hidden) $('rail').innerHTML = `<b style="top:${top() / paper.high * 100}%;height:${V.height / paper.high * 100}%"></b>` + paper.places.map(b => `<i style="top:${(b[1] + b[3] / 2) / paper.high * 100}%"></i>`).join('');
+  $('more').hidden = !rows; $('more').textContent = `↓ ${count(rows, 'change', 'changes')} further down`;
+}
+/* Goes to the first of these places, unless one of them is already in view. */
+function aim(boxes, smooth = true) {
+  const V = D.views[view], at = top(); if (!boxes.length || boxes.some(b => b[1] + Math.min(b[3], V.height / 2) <= at + V.height && b[1] >= at - 4)) return false;
+  const y = Math.min(...boxes.map(b => b[1])), to = Math.max(0, y - V.height * .22) / V.height * $('sheet').clientHeight;
+  paper.own = true; $('sheet').scrollTo({top: to, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant'}); return true;
+}
+/* When something else is shown: a version whose changes are all further down is shown there, and the next
+   one from the top again. Whoever scrolled on their own stays where they are, unless they `asked` for
+   a certain place. */
+function find(places, what, asked) {
+  paper.places = places;
+  if (paper.what !== what) {
+    paper.what = what;
+    if (asked) aim(places);
+    else if (!paper.mine) { if (places.length && !places.some(b => b[1] < D.views[view].height)) aim(places, false); else if (paper.own) { $('sheet').scrollTo({top: 0, behavior: 'instant'}); paper.own = false; } }
+  }
+  rail();
+}
+$('sheet').addEventListener('scroll', () => { if ($('sheet').scrollTop < 2) paper.mine = false; rail(); }, {passive: true});
+for (const kind of ['wheel', 'touchmove', 'keydown']) $('sheet').addEventListener(kind, e => { if (kind !== 'keydown' || /^(Arrow(Up|Down)|Page|Home|End| )/.test(e.key)) paper.mine = kind !== 'keydown' || e.target === $('sheet'); }, {passive: true});
+const drag = e => { const r = $('rail').getBoundingClientRect(), V = D.views[view]; paper.mine = true; $('sheet').scrollTop = ((e.clientY - r.top) / r.height * paper.high - V.height / 2) / V.height * $('sheet').clientHeight; };
+$('rail').addEventListener('pointerdown', e => { $('rail').setPointerCapture(e.pointerId); drag(e); }); $('rail').addEventListener('pointermove', e => { if (e.buttons) drag(e); });
 function film() {
-  const l = live(), key = vs().map(v => v.sha).join() + (l?.sha ?? '') + D.ready + view;
+  const l = live(), key = vs().map(v => v.sha).join() + (l?.sha ?? '') + D.ready + view + [...rooms.flags].join();
   if (key === drawn) return; drawn = key;
   for (const id of ['film', 'stage']) $(id).classList.toggle('tall', D.views[view].screen === 'phone');
-  $('film').firstElementChild.innerHTML = vs().map(v => `<li><button data-v="${v.sha}" aria-label="${esc(when(v) + ': ' + v.title)}">${lk(v)?.picture ? `<img src="${shot(v)}" alt="">` : '<span class="no">No picture</span>'}${RING}<span>${when(v)}</span><em>${[v === l && 'Live', D.ready && v === last() && 'Now'].filter(Boolean).join(', ')}</em></button></li>`).join('');
+  $('film').firstElementChild.innerHTML = vs().map(v => `<li><button data-v="${v.sha}" aria-label="${esc(when(v) + ': ' + v.title)}">${lk(v)?.picture ? `<img src="${shot(v)}" alt="">` : '<span class="no">No picture</span>'}${RING}<span>${when(v)}</span>${rooms.flags.has(v.sha) ? `<i>${esc(rooms.flags.get(v.sha))}</i>` : ''}<em>${[v === l && 'Live', D.ready && v === last() && 'Now'].filter(Boolean).join(', ')}</em></button></li>`).join('');
 }
 function look() {
   const a = at(sel) ?? last(), other = at(to) ?? last(), b = other === a ? vs()[vs().length - 2] ?? a : other, l = lk(a), v = D.views[view], two = cmp && a !== b && !!l?.picture && !!lk(b)?.picture, i = vs().indexOf(a);
   const [first, second] = i <= vs().indexOf(b) ? [a, b] : [b, a];
   const list = two ? between ?? [] : l?.changes ?? [];
-  $('stage').style.setProperty('--r', v.width / v.height); $('marks').setAttribute('viewBox', `0 0 ${v.width} ${v.height}`);
+  $('stage').style.setProperty('--r', v.width / v.height); lay(l?.picture ? Math.max(tallOf(a), two ? tallOf(b) : 0) : v.height);
   $('base').hidden = !l?.picture; $('none').hidden = !!l?.picture; $('none').textContent = l ? 'This page is gone in this version.' : 'This version has no picture of this page.';
   if (l?.picture) { $('base').src = shot(two ? second : a); $('base').alt = `The app on ${when(two ? second : a)}`; }
   if (two) { $('over').src = shot(first); $('over').alt = `The app on ${when(first)}`; }
+  for (const [id, src] of [['baser', l?.picture && restOf(two ? second : a)], ['overr', two && restOf(first)]]) { $(id).hidden = !src; if (src) $(id).src = src; else $(id).removeAttribute('src'); }
   for (const id of ['over', 'split', 'bar', 'ta', 'tb']) $(id).hidden = !two;
   $('ta').textContent = when(first); $('tb').textContent = when(second);
   $('split').value = x; $('stage').style.setProperty('--x', x + '%');
@@ -233,7 +283,9 @@ function look() {
   $('acts').innerHTML = (life && !cmp ? '<button data-act="life">Back to the versions</button>' : '') + (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>` : '') + (cmp && a !== b ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
     + `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${cmp ? 'Stop comparing' : 'Compare'}</button>${l?.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a>` : ''}</div>` + (D.wishes && D.ready && !cmp && l?.picture ? '<button data-act="wish">Ask for a change</button>' : '');
   if (keep === 'cmp') document.querySelector('[data-act=cmp]').focus(); else if (keep === 'to') $('to')?.focus();
-  two ? $('marks').replaceChildren() : pinned?.sha === a.sha && pinned.view === view ? $('marks').innerHTML = pinned.boxes.map(b => ring(b)).join('') : life ? marks(life.at[i] ? [{type: 'new', boxes: [life.at[i]]}] : []) : marks(list);
+  const there = pinned?.sha === a.sha && pinned.view === view ? [{type: 'new', boxes: pinned.boxes}] : life && !two ? life.at[i] ? [{type: 'new', boxes: [life.at[i]]}] : [] : list;
+  two ? $('marks').replaceChildren() : there !== list && !life ? $('marks').innerHTML = pinned.boxes.map(b => ring(b)).join('') : marks(there);
+  find(there.flatMap(c => spots(c, paper.high)), [a.sha, view, two && b.sha, life?.id, there === list ? '' : JSON.stringify(there)].join(), there !== list);
   for (const el of document.querySelectorAll('#film button')) {
     const on = el.dataset.v === a.sha; el.setAttribute('aria-current', on);
     if (on) { const box = $('film'), li = el.parentNode; if (li.offsetLeft < box.scrollLeft || li.offsetLeft + li.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = li.offsetLeft - box.clientWidth / 2 + li.offsetWidth / 2; }
@@ -264,28 +316,37 @@ let things = null, life = null, over = null;
 const WORDS = {button: 'Button', field: 'Field', heading: 'Title', link: 'Link', picture: 'Picture', text: 'Text'};
 const called = (t, name = t.name) => name ? `${WORDS[t.kind]} “${name.length > 60 ? name.slice(0, 59).trimEnd() + '…' : name}”` : WORDS[t.kind];
 async function known() { return things ??= saved ? saved.things?.[view] ?? [] : await fetch(`/api/things?view=${view}`).then(r => r.json()).catch(() => []); }
-function spot(e) { const r = $('stage').getBoundingClientRect(), v = D.views[view]; return [(e.clientX - r.left) / r.width * v.width, (e.clientY - r.top) / r.height * v.height]; }
+function spot(e) { const r = $('paper').getBoundingClientRect(), v = D.views[view]; return [(e.clientX - r.left) / r.width * v.width, (e.clientY - r.top) / r.height * paper.high]; }
 /* The smallest thing under a point is the one a person means. */
 function under([x, y], version) {
   let best = null;
   for (const t of things ?? []) for (const s of t.seen) if (s[0] === version && x >= s[1] && y >= s[2] && x <= s[1] + s[3] && y <= s[2] + s[4] && (!best || s[3] * s[4] < best.s[3] * best.s[4])) best = {t, s};
   return best && best.s[3] * best.s[4] < D.views[view].width * D.views[view].height * .5 ? best : null;
 }
-const index = () => vs().indexOf(at(sel) ?? last()), load = src => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = src; }), image = v => load(shot(v));
+const index = () => vs().indexOf(at(sel) ?? last()), load = src => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = src; });
+/* Draws a part of a page, which may begin on its first screen and end below it. */
+async function paint(g, first, below, V, [x, y, w, h], W) {
+  const k = W / w, parts = await Promise.all([y < V.height ? first : null, y + h > V.height ? below : null].map(src => src && load(src).catch(() => null)));
+  for (const [n, i] of parts.entries()) {
+    if (!i) continue; const s = i.naturalWidth / V.width, from = n * V.height, start = Math.max(y, from), end = Math.min(y + h, from + i.naturalHeight / s);
+    if (end > start) g.drawImage(i, x * s, (start - from) * s, w * s, (end - start) * s, 0, (start - y) * k, w * k, (end - start) * k);
+  }
+  return parts.some(Boolean);
+}
 
 $('stage').addEventListener('pointermove', async e => {
-  if (cmp || !D?.ready || e.pointerType === 'touch') return;
+  if (cmp || !D?.ready || e.pointerType === 'touch' || e.target.closest('#rail,#more')) return;
   if (!things) await known();
   const p = spot(e), hit = under(p, index()), box = $('hover'), v = D.views[view], t = hit?.t; over = hit;
   box.classList.toggle('on', !!hit);
   if (!hit) return;
   const [, x, y, w, h] = hit.s, pc = (n, all) => n / all * 100 + '%';
-  Object.assign(box.style, {left: pc(x, v.width), top: pc(y, v.height), width: pc(w, v.width), height: pc(h, v.height)});
-  box.classList.toggle('low', y < v.height * .08); box.classList.toggle('right', x > v.width * .7);
+  Object.assign(box.style, {left: pc(x, v.width), top: pc(y, paper.high), width: pc(w, v.width), height: pc(h, paper.high)});
+  box.classList.toggle('low', y - top() < v.height * .08); box.classList.toggle('right', x > v.width * .7);
   box.firstElementChild.textContent = called(t, nameAt(t, index()));
 });
 $('stage').addEventListener('click', async e => {
-  if (cmp || !D?.ready || !lk(at(sel) ?? last())?.picture) return;
+  if (cmp || !D?.ready || !lk(at(sel) ?? last())?.picture || e.target.closest('#rail,#more')) return;
   halt(); await known();
   const p = spot(e), hit = under(p, index());
   hit ? trail(hit.t) : seek(p);
@@ -318,11 +379,12 @@ function trail(t) { const places = Array(vs().length).fill(null); for (const s o
 /* A small picture of the thing at every turn of its life. */
 async function faces(of) {
   for (const [n, e] of of.events.entries()) {
-    const i = await image(vs()[e.i]).catch(() => null), c = document.querySelector(`#events [data-n="${n}"] canvas`);
-    if (life !== of) return; if (!i || !c) continue;
-    const k = i.naturalWidth / D.views[view].width, pad = 6, [x, y, w, h] = e.box, W = w + pad * 2, H = Math.min(h + pad * 2, D.views[view].height - y + pad);
-    c.width = W * k; c.height = H * k; c.style.width = Math.min(W, 250, W * 84 / H) + 'px'; c.hidden = y > D.views[view].height;
-    c.getContext('2d').drawImage(i, (x - pad) * k, (y - pad) * k, W * k, H * k, 0, 0, W * k, H * k);
+    const c = document.querySelector(`#events [data-n="${n}"] canvas`); if (!c || !e.box) continue;
+    const v = vs()[e.i], V = D.views[view], pad = 6, [x, y, w, h] = e.box, end = tallOf(v), from = [x - pad, y - pad, w + pad * 2, Math.min(h + pad * 2, end - y + pad)], k = Math.min(2, 760 / from[2]);
+    c.hidden = y > end || !lk(v)?.picture; if (c.hidden) continue;
+    const off = new OffscreenCanvas(Math.max(1, from[2] * k), Math.max(1, from[3] * k)); await paint(off.getContext('2d'), shot(v), restOf(v), V, from, from[2] * k);
+    if (life !== of) return; if (!c.isConnected) continue;
+    c.width = off.width; c.height = off.height; c.style.width = Math.min(from[2], 250, from[2] * 84 / from[3]) + 'px'; c.getContext('2d').drawImage(off, 0, 0);
   }
 }
 
@@ -331,7 +393,7 @@ async function faces(of) {
 let engine = null;
 const wasm = () => engine ??= WebAssembly.instantiateStreaming(fetch(saved ? 'engine.wasm' : '/engine.wasm')).then(r => r.instance.exports);
 async function pixels(e, v) {
-  const i = await image(v), c = new OffscreenCanvas(i.naturalWidth, i.naturalHeight), g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(i, 0, 0);
+  const [i, more] = await Promise.all([load(shot(v)), restOf(v) && load(restOf(v))]), c = new OffscreenCanvas(i.naturalWidth, i.naturalHeight + (more?.naturalHeight ?? 0)), g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(i, 0, 0); if (more) g.drawImage(more, 0, i.naturalHeight);
   const {data, width, height} = g.getImageData(0, 0, c.width, c.height), room = e.reserve(data.length); new Uint8Array(e.memory.buffer, room, data.length).set(data);
   return {at: e.open_pixels(room, data.length, width, height), k: width / D.views[view].width};
 }
@@ -343,7 +405,7 @@ async function looks(of) {
     const e = await wasm(); let before = null, box = null;
     for (const [i, now] of of.at.entries()) {
       if (life !== of) break;
-      if (!now || now[0] < 0 || now[1] < 0 || now[0] + now[2] > D.views[view].width || now[1] + now[3] > D.views[view].height) continue;
+      if (!now || now[0] < 0 || now[1] < 0 || now[0] + now[2] > D.views[view].width || now[1] + now[3] > tallOf(vs()[i])) continue;
       const p = await pixels(e, vs()[i]), k = p.k, r = b => b.map(n => Math.round(n * k));
       if (before && !of.events.some(x => x.i === i) && e.unlike(before.at, ...r(box), p.at, ...r(now)) > 700) { of.events.push({i, word: 'Looks different', text: '', box: now}); of.events.sort((a, b) => a.i - b.i); look(); faces(of); }
       if (before) e.close_picture(before.at); before = p; box = now;
@@ -371,7 +433,7 @@ async function seek([x, y]) {
         const next = await hold(vs()[i]);
         if (seek.turn !== mine) return;
         const found = answer(e, e.seek(from.at, ...part, next.at));
-        if (found[3]) { places[i] = box([found[0], found[1], part[2], part[3]]); if (from.at !== first.at) drop(from); from = next; part = [found[0], found[1], part[2], Math.min(part[3], Math.floor(D.views[view].height * k) - found[1])]; } else drop(next);
+        if (found[3]) { places[i] = box([found[0], found[1], part[2], part[3]]); if (from.at !== first.at) drop(from); from = next; part = [found[0], found[1], part[2], Math.min(part[3], Math.floor(tallOf(vs()[i]) * k) - found[1])]; } else drop(next);
       }
     }
     $('toast').hidden = true;
@@ -399,6 +461,7 @@ function pick(sha) { sel = sha; follow = false; only = null; pinned = null; if (
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.act === 'play') return play();
+  if (b.dataset.act === 'more') { const V = D.views[view], next = paper.places.filter(b => b[1] + b[3] / 2 > top() + V.height).sort((a, b) => a[1] - b[1])[0]; if (next) { paper.mine = true; aim([next]); } return; }
   halt();
   if (b.dataset.go) return pick(vs()[b.dataset.go].sha);
   if (b.dataset.act === 'life') { life = null; drawn = ''; film(); return look(); }
@@ -411,7 +474,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.act === 'undo') change({undo: true, head: D.commits.at(-1)});
   else if (b.dataset.act === 'cmp') { life = null; cmp = !cmp; x = 50; only = null; compare(); }
 });
-$('chg').addEventListener('mouseover', e => { const li = e.target.closest('[data-i]'); if (li && !cmp) { only = +li.dataset.i; marks(lk(at(sel) ?? last())?.changes ?? []); } });
+$('chg').addEventListener('mouseover', e => { const li = e.target.closest('[data-i]'); if (li && !cmp) { only = +li.dataset.i; const list = lk(at(sel) ?? last())?.changes ?? []; marks(list); clearTimeout(marks.wait); marks.wait = setTimeout(() => { if (only === +li.dataset.i) aim(spots(list[only], paper.high)); }, 260); } });
 $('chg').addEventListener('click', async e => {
   const li = e.target.closest('[data-i]'); if (!li || cmp || !D.ready) return;
   const [x, y, w, h] = lk(at(sel) ?? last()).changes[li.dataset.i].boxes[0], gone = lk(at(sel) ?? last()).changes[li.dataset.i].type === 'gone', i = index() - (gone ? 1 : 0);
@@ -447,9 +510,13 @@ async function askOnly() {
   $('suret').textContent = `Undo “${a.title}”?`;
   $('suren').textContent = `${count(got.files, 'file changes', 'files change')} in ${D.repo}.`;
   $('suna').src = shot(last()); $('suna').alt = 'The app now'; $('sunb').src = l?.picture ? `/shots/${view}/${got.sha}.png` : ''; $('sunb').alt = 'The app without this change';
+  for (const [id, src] of [['sunar', restOf(last())], ['sunbr', l?.tall ? `/shots/${view}/${got.sha}.rest.png` : null]]) { $(id).hidden = !src; if (src) $(id).src = src; }
   $('surel').innerHTML = (l?.changes ?? []).map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`).join('') + others.map(([w]) => `<li><b>Also</b><span>${esc(viewName(w))} changes too</span></li>`).join('') || '<li>Nothing you can see changes on this page.</li>';
   $('sured').hidden = !got.database;
   $('sure').returnValue = 'no'; $('sure').showModal();
+  /* Both sides begin where the first change is. */
+  const V = D.views[view], first = (l?.changes ?? []).flatMap(c => spots(c, 1e6)).sort((a, b) => a[1] - b[1])[0];
+  for (const box of document.querySelectorAll('#pair .two')) { box.style.aspectRatio = V.width / V.height; box.scrollTop = first && first[1] + first[3] > V.height ? (first[1] - V.height * .2) / V.width * box.clientWidth : 0; }
   $('sure').onclose = () => { if ($('sure').returnValue === 'yes') change({draft: got.sha, head}, `“${a.title}” is undone. Everything after it is still there.`); };
 }
 async function change(what, text = 'Undone. Your app is as it was before.') {
@@ -500,12 +567,18 @@ async function refresh() {
 /* The other rooms of the local app: what is wrong, what could be, and what people want. A shared
    history has only this one. */
 const rooms = window.lookback = {
-  $, esc, post, say, count, change, ring, viewName, when, day, moved, load,
+  /* Versions that were released, and the name each release has on GitHub. */
+  flags: new Map(), film,
+  $, esc, post, say, count, change, ring, viewName, when, day, moved, load, paint, spots, rest: restOf, tall: tallOf,
   get data() { return D; }, get view() { return view; }, get last() { return last(); }, get shown() { return at(sel) ?? last(); },
   shot, go(i, v, boxes) { if (i !== view) choose(i); cmp = false; life = null; drawn = ''; pick(v.sha); pinned = boxes?.length ? {sha: v.sha, view: i, boxes} : null; film(); look(); }
 };
 if (saved) refresh();
-else { const s = document.createElement('script'); s.src = '/rooms.js'; s.onload = s.onerror = refresh; document.head.append(s); document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/rooms.css">'); }
+else {
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/rooms.css">');
+  const next = ([name, ...more]) => { if (!name) return refresh(); const s = document.createElement('script'); s.src = `/${name}.js`; s.onload = s.onerror = () => next(more); document.head.append(s); };
+  next(['rooms', 'map', 'news']);
+}
 }
 </script>
 </body>

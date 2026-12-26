@@ -1,5 +1,5 @@
 name: Lookback
-description: A visual history of your app that keeps itself up to date.
+description: A visual history of your app that keeps itself up to date, and pictures of every pull request.
 author: meruw
 branding:
   icon: film
@@ -91,10 +91,10 @@ runs:
         LOOKBACK_ALERTS: ${{ inputs.alerts }}
         LOOKBACK_PUBLISH: ${{ inputs.publish }}
         LOOKBACK_FOLDER: ${{ inputs.folder }}
-    - if: inputs.publish == 'true'
+    - if: inputs.publish == 'true' && steps.make.outputs.folder != ''
       uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
       with:
         path: ${{ steps.make.outputs.folder }}
-    - if: inputs.publish == 'true'
+    - if: inputs.publish == 'true' && steps.make.outputs.folder != ''
       id: publish
       uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

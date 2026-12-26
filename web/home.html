@@ -157,7 +157,11 @@ $('find').addEventListener('submit', e => {
 });
 $('desk').addEventListener('click', async () => { const got = await post('/api/shortcut', {}); $('desk').outerHTML = `<b>${esc(got.why ?? `Done. Next time, open “${got.file}” on your desktop.`)}</b>`; });
 /* A project that is open links here to change its settings. */
-function fromAddress() { const at = new URLSearchParams(location.hash.slice(1)), name = at.get('settings'); if (!name) return; history.replaceState(null, '', '/'); void ask(name, at.has('build') ? {build: true} : {}); }
+function fromAddress() { const at = new URLSearchParams(location.hash.slice(1)), name = at.get('settings'); if (!name) return; history.replaceState(null, '', '/'); void ask(name, at.has('build') ? {build: true} : {});
+  /* A screen found on the map joins the ones that are followed already. */
+  const pages = form.elements.pages, page = at.get('page'), all = pages.value.split('\n').map(p => p.trim()).filter(Boolean);
+  if (page && !all.includes(page)) pages.value = [...(all.length ? all : ['/']), page].filter((p, i, a) => a.indexOf(p) === i).join('\n'); if (page) document.querySelector('#up details').open = true;
+}
 addEventListener('hashchange', fromAddress);
 addEventListener('pageshow', e => { if (e.persisted) void load(); });
 void load();

@@ -7,9 +7,12 @@ import { join } from 'node:path';
 import type { Camera } from './capture.ts';
 import type { Change } from './diff.ts';
 import type { Project } from './github.ts';
-import type { Album, Version } from './timeline.ts';
+import type { Album, Look, Version } from './timeline.ts';
 
 const DATA = 'history.js', PICTURES = 'pictures';
+/** Points of whole pages that are compared for every view. It takes about a minute. */
+const AFFORDED = 1_500_000;
+type Shared = (Omit<Look, 'picture' | 'open'> & { picture: string | null; rest?: string; open: string | null }) | null;
 const clean = (text: string) => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 /** Says no before the long work starts, so that nothing of the person's is ever overwritten. */
@@ -26,19 +29,31 @@ export async function share(project: Project, album: Album, camera: Camera, fold
   await mkdir(join(folder, PICTURES), { recursive: true });
 
   // Many versions look the same on some page, so every picture is saved once.
-  const names = new Map<string, string>(), looks = await Promise.all(versions.map(v => Promise.all(v.looks.map(async (look, view) => {
-    if (!look?.picture) return look && { ...look, picture: null, open: null };
-    const png = await album.picture(v.sha, view), print = createHash('sha256').update(png).digest('hex').slice(0, 16), name = `${print}.webp`;
-    if (!names.has(print)) { names.set(print, name); await writeFile(join(folder, PICTURES, name), await camera.shrink(png)); }
-    return { ...look, picture: name, open: look.open?.startsWith('https://') ? look.open : null };
-  }))));
+  const names = new Map<string, string>(), below = new Map<string, string>(), looks: Shared[][] = versions.map(v => v.looks.map(look => look && { ...look, picture: null, open: null }));
+  const save = async (png: Buffer, more: Map<string, string>) => {
+    const print = createHash('sha256').update(png).digest('hex').slice(0, 16), name = `${print}.webp`;
+    if (!names.has(print) && !below.has(print)) { more.set(print, name); await writeFile(join(folder, PICTURES, name), await camera.shrink(png)); }
+    return name;
+  };
+  // A few at a time, because every picture needs a lot of memory while it is made smaller.
+  const jobs = versions.flatMap((v, i) => v.looks.flatMap((look, view) => look?.picture ? [{ v, i, view, look }] : []));
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) {
+      const { v, i, view, look } = job, { png, rest } = await album.whole(v.sha, view);
+      looks[i]![view] = { ...look, picture: await save(png, names), ...(rest && { rest: await save(rest, below) }), open: look.open?.startsWith('https://') ? look.open : null };
+    }
+  }));
 
-  // Any two versions can be compared on the page, so every pair is worked out now.
+  // Any two versions can be compared on the page, so every pair is worked out now. Comparing whole pages
+  // takes long when there are many, so those closest to each other come first. For the others, words tell
+  // what changed below the first screen.
   const between: Record<string, Pick<Change, 'type' | 'text' | 'loud'>[]>[] = [];
   for (const view of views.keys()) {
-    const pairs: typeof between[number] = between[view] = {};
-    for (const [i, a] of versions.entries()) for (const b of versions.slice(i + 1)) {
-      const found = await album.compare(a.sha, b.sha, view);
+    const pairs: typeof between[number] = between[view] = {}, high = (v: Version) => v.looks[view]?.tall ?? 0;
+    for (let apart = 1, left = AFFORDED; apart < versions.length; apart++) for (const [i, a] of versions.slice(0, -apart).entries()) {
+      const b = versions[i + apart]!, points = high(a) + high(b), deep = points <= left;
+      if (deep) left -= points;
+      const found = await album.compare(a.sha, b.sha, view, deep);
       if (found) pairs[a.sha.slice(0, 12) + b.sha.slice(0, 12)] = found.map(({ type, text, loud }) => ({ type, text, loud }));
     }
   }

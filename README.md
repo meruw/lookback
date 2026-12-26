@@ -8,7 +8,7 @@
 
 ![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) [![Tests](https://img.shields.io/github/actions/workflow/status/meruw/lookback/test.yml?branch=main&label=tests&color=121212)](https://github.com/meruw/lookback/actions/workflows/test.yml) ![Windows, macOS and Linux](https://img.shields.io/badge/Windows-macOS%20%7C%20Linux-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
 
-**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Try-outs](#try-outs) · [Check-up](#check-up) · [Wishes](#wishes) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Automatic](#a-history-that-updates-itself) · [Limits](#limits)
+**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Map](#the-map) · [Try-outs](#try-outs) · [Pull requests](#pictures-on-every-pull-request) · [Check-up](#check-up) · [Wishes](#wishes) · [What’s new](#whats-new) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Automatic](#a-history-that-updates-itself) · [Limits](#limits)
 
 </div>
 
@@ -24,17 +24,23 @@ Lookback reads the history of a GitHub repository and shows it the way people sa
 
 - **One picture per version.** Commits that changed nothing visible are folded away, so the 247 commits of the app above become 28 versions worth looking at.
 - **Changes in plain words.** You read *Title "It starts with a song." now says "Choose the song"* instead of `+12 −40`, and see it circled on the picture. A new drawing or another color counts too, even when no word changed.
+- **Whole pages.** Lookback scrolls down as a visitor would. A change at the bottom of a long page counts as much as one at the top, and you are taken right to it.
 - **The life of anything.** Click on a button, a title or a drawing, and see when it appeared, how it changed and when it was lost.
 - **Phones and inner screens.** Follow several pages, on a computer and on a phone, also the ones behind a few clicks. If the way there breaks, you see it.
 - **Old versions that still run.** Open most of them in your browser and click around.
 - **A way back.** Return to any version, or take out a single change and keep everything after it. You see a picture of the result first, nothing is deleted, and you can undo it.
+- **A map of your app.** See every screen at once, how people get from one to the next, which links lead nowhere, and which pages nobody can find.
 - **Try-outs side by side.** See your app with each branch and pull request in it, and keep the one you like.
+- **Pictures on every pull request.** GitHub shows before and after under each one, with what would break, so you can decide on your phone.
 - **A check-up.** Learn which links, pictures and texts are broken today, and since when.
 - **Wishes.** Point at something, say what should be different, and it becomes an issue with a picture for whoever makes the app, a person or an agent.
+- **What’s new.** Choose what to tell the people who use your app, say it in your words, and get a release on GitHub with pictures.
 - **Eyes on your project.** Watch new versions arrive while you or your agents work, and get an issue on GitHub when a button is lost.
 - **A film.** Save the whole story as an animated picture for a README or a chat.
 - **A link to show it.** Save the whole history as a web page and share it with anyone, or let GitHub keep it up to date.
 - **No AI and no account to create.** The comparison follows fixed rules, and the pictures stay on your computer.
+
+![A version of a long page, scrolled to a new part with a title, a text and a button. Each has a red circle around it, and red marks on a bar at the side show where on the page they are.](docs/whole-page.webp)
 
 ![One version of the app. A title has a red circle around it, and a dashed one marks where a line of text used to be. Next to it, a list says what is gone and what changed.](docs/words.webp)
 
@@ -83,7 +89,7 @@ The same settings exist as options, for those who prefer to type:
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `--build` | Build the versions that need it | off |
-| `--restore` | Allow changes on GitHub: go back, undo one, keep a try-out, save a wish. Needs write access to the repository | off |
+| `--restore` | Allow changes on GitHub: go back, undo one, keep a try-out, save a wish or a draft of a release. Needs write access to the repository | off |
 | `--app` | Folder of the web app, such as `apps/web` | found automatically |
 | `--env` | A file with the public settings the app needs, used as `.env.local` while building | none |
 | `--page` | Page to follow, such as `about/`, or a [screen behind clicks](#screens-behind-clicks). Repeat it to follow several | the home page |
@@ -97,6 +103,7 @@ The same settings exist as options, for those who prefer to type:
 | `--port` | Port of the local app | `4173`, or the next one that is free |
 | `--watch` | Keep looking, and add new versions while you work | off |
 | `--alert` | Open an issue when a button, a field or a page is lost, and close it when it is back | off |
+| `--pull` | Say on the pull request with this number how the app would look with it, and exit. Needs write access | none |
 | `--film` | Save the history as an animated picture in this `.gif` file and exit | off |
 | `--share` | Save the history as a web page in this folder and exit | off |
 | `--address` | Where that page will live, so that links to it show a picture | none |
@@ -137,6 +144,8 @@ flowchart TB
 
 **It compares things first, and pixels second.** From each page it lists the buttons, fields, titles, links, pictures and texts a person could see, with their words, place and colors, and matches them with those of the version before. That is how it can tell a renamed button from one that is gone, or notice a button that is still there but covered by a banner. What has no words is found in the pictures themselves.
 
+**It scrolls like a person.** Many pages show things only when somebody gets there, so one tall picture taken from above would miss them. Lookback stops at every screen, waits until everything has arrived and stands still, and joins the pictures. A header that stays on top is in them once. It goes down ten screens at most.
+
 **It does not check out old commits to show them.** Finished files are read straight from a bare clone. Each version gets an address of its own, `v<commit>.localhost`, so versions cannot see each other's data.
 
 **It avoids work.** Commits that left the app's files alone need no picture and no build, and everything is remembered for the next time.
@@ -149,7 +158,9 @@ A plain comparison of two pictures says that everything below a new banner chang
 2. **Follow what moved.** Every piece of the new picture looks for itself in the old one and votes for how far it traveled.
 3. **Gather the rest** into places where something appeared, went away or changed. Lookback then drops the ones that the page's words already explain.
 
-The engine also finds a thing again in other pictures, for [its life](#the-life-of-a-thing), measures whether [words can be read](#check-up), and writes the films. It is written in Rust without dependencies and runs as WebAssembly, a single file of 150 KB that works in Node.js and inside the page. You do not need Rust to use Lookback. On 133 pairs of real pictures it took 24 ms per pair, against 64 ms for the JavaScript libraries it replaced, which only did the first step.
+Whole pages rarely have the same height. A new part in the middle pushes down everything below it, much farther than step two looks. So before the three steps, the engine gives every line of both pages a number and lines them up like the lines of two texts. Only what has no partner is compared.
+
+The engine also finds a thing again in other pictures, for [its life](#the-life-of-a-thing), measures whether [words can be read](#check-up), and writes the films. It is written in Rust without dependencies and runs as WebAssembly, a single file of 190 KB that works in Node.js and inside the page. You do not need Rust to use Lookback. On 133 pairs of real pictures it took 24 ms per pair, against 64 ms for the JavaScript libraries it replaced, which only did the first step. Going through 200 whole pages of the app above, 1175 points high on average, it took 21 ms per pair.
 
 ### What it asks GitHub for
 
@@ -161,10 +172,13 @@ The engine also finds a thing again in other pictures, for [its life](#the-life-
 | The address of each deployment | GraphQL, `repository.deployments` |
 | Your projects, on the start page | GraphQL, `viewer.repositories`, and `GET …/git/trees` for the one you choose |
 | Try-outs | `GET …/pulls`, and the branches in the copy of the repository |
+| Releases, on the film and for what is new | `GET …/releases`, and the tags in the copy of the repository |
 | Wishes | GraphQL, `repository.issues` |
 | Going back, only with `--restore` | `GET …/git/ref`, `POST …/git/commits`, `PATCH …/git/refs`, and a push without force |
 | Keeping a try-out, only with `--restore` | A push of the merge commit, without force |
 | Saving a wish, only with `--restore` | `POST …/issues`, and `…/git/blobs`, `trees`, `commits` and `refs` for its picture |
+| Saving a draft of a release, only with `--restore` | `POST …/releases` with `draft`, and its pictures as for a wish |
+| Pictures on a pull request, only with `--pull`, in the action, or when you click for it | `GET …/pulls/{number}`, `GET` and `POST …/issues/{number}/comments`, `PATCH …/issues/comments/{id}`, and its pictures as for a wish |
 | Telling you what was lost, only with `--alert` | `POST …/issues`, `POST …/issues/{number}/comments`, `PATCH …/issues/{number}` |
 
 Requests and the copy of the repository go through the session of the GitHub CLI, so Lookback never sees your token.
@@ -199,6 +213,17 @@ Click on anything in a picture. The panel tells its story, with a small picture 
 
 Things with a name, such as buttons and titles, are followed from version to version. Drawings have no name, so they are looked for by eye: the engine traces what is under the pointer and searches every picture for it. That happens inside the page, also on a shared one.
 
+## The map
+
+![Pictures of all screens of an app, joined by red lines: the home page on the left, and to its right the pages people reach from there. One of them is a dashed frame that says “This page does not exist”.](docs/map.webp)
+
+People who direct an app rarely know all of it. **Map** starts at the home page of today, follows every link, and draws what it finds. Click on a screen to see the whole page, how people get there, and what is wrong with it. **See its history** follows that screen from then on.
+
+- A link that leads nowhere is a dashed frame, with the words people click on to get there.
+- Pages of a finished website that Lookback found no link to are listed below it.
+- Of pages that are alike, such as the posts of a blog, it opens three and counts the rest. It stops after 40.
+- It follows links, not buttons. For a screen behind a button, [write down the way](#screens-behind-clicks).
+
 ## Try-outs
 
 When agents write the code, trying three ideas costs little. Ask yours for each idea on its own branch, open **Try-outs**, and choose by looking.
@@ -210,6 +235,35 @@ Every picture shows your app **of today** with that branch in it, not the branch
 - When a branch and the newest version changed the same places, Lookback shows the branch by itself and says which files clash. It does not guess.
 - A try-out that you kept and took back does not return to the list, because its branch is part of the history by then. To have it again, go back to the version where you kept it.
 - Pull requests from other people's copies are counted, but not shown, because building them would run a stranger's code on your computer.
+
+## Pictures on every pull request
+
+![A comment on a pull request. Two pictures show the same part of a page, today and with the pull request, with red rings around a button that is gone and a link that is new. Below, a list says what changes, and a warning says that the new link leads to a page that does not exist.](docs/pull-request.webp)
+
+An agent opens a pull request while you are away. GitHub shows you the lines of code, and with this file, saved as `.github/workflows/looks.yml`, also what they do to your app:
+
+```yaml
+name: Looks
+on: pull_request
+permissions:
+  contents: write       # keeps the pictures, away from your branches
+  pull-requests: write  # writes the comment
+jobs:
+  looks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: meruw/lookback@v0
+        with:
+          build: true  # only if the app has to be built
+```
+
+- The pictures show your app **of today** with the pull request in it, on a computer and on a phone, at the place that changes.
+- It says what would be broken, such as a link to a page that does not exist, and what the pull request puts right.
+- There is one comment. When more work arrives, it is brought up to date. When nobody could see a difference, there is none.
+- A pull request from somebody else's copy of the project may not write, so GitHub shows the words in the summary of the run, without pictures. Never use `pull_request_target` for this: it would give the code of strangers all the rights of your project. Lookback refuses to run with it.
+- With `build: true`, the code of the pull request and the packages it installs run in that job, next to a token that may write to the repository. Install scripts are off, and a build does not get the token, but it could look for it. That is the same in any workflow that builds with these permissions. If you do not trust your packages that far, leave the workflow out and use one of the ways below.
+
+Without a workflow, `npx github:meruw/lookback you/your-app --pull 12` does the same once, and so does **Put these pictures on the pull request** in the try-outs.
 
 ## Check-up
 
@@ -225,7 +279,7 @@ An app can open and still be broken. For every version, Lookback looks for:
 
 It tells **since when**, also when the commit that broke something changed nothing you could see on the page.
 
-Whether words can be read is measured in the picture, not in the styles. That works on photographs and drawings too, where tools that read styles have to give up. Lookback only speaks up below a contrast of 2.5 to 1, or 1.8 to 1 for large letters. The recommendation of [WCAG](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), 4.5 and 3, is stricter, so this is no accessibility audit. It would rather miss something than raise a false alarm.
+Whether words can be read is measured in the picture, not in the styles. That works on photographs and drawings too, where tools that read styles have to give up, and down to the end of the page. Lookback only speaks up below a contrast of 2.5 to 1, or 1.8 to 1 for large letters. The recommendation of [WCAG](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), 4.5 and 3, is stricter, so this is no accessibility audit. It would rather miss something than raise a false alarm.
 
 ## Wishes
 
@@ -237,6 +291,14 @@ Choose **Ask for a change**, click on what you mean, and say what should be diff
 - **Copy for my agent** copies the same as text, with the path of the picture, to paste into a chat with an agent on your computer. Lookback sends nothing.
 
 The pictures live in the repository under `refs/lookback/pictures`, away from its branches. They start no workflow, are not downloaded with the code, and only people who can see the repository can see them. In a public repository, that is everybody.
+
+## What’s new
+
+![A list of three changes since the release v1.3.0. Each has a picture of the place that changed, a field with a sentence somebody wrote about it, and a check box. Next to it are a title, the name v1.4.0 and a button that says “Save as a draft”.](docs/whats-new.webp)
+
+The people who use your app do not read commits. **What’s new** lists what they could see since the last release, with a picture of each change. Choose what to tell, say it in your own words, and save it as a **draft** of a release on GitHub. Nobody sees a draft until you read it there and publish it.
+
+What was undone later is left out at first. Releases also show up on the film strip, so you can see what people had with each of them.
 
 ## Going back
 
@@ -294,9 +356,9 @@ Then open **Settings → Pages** once and choose **GitHub Actions** as the sourc
 
 ## Privacy and safety
 
-- Lookback runs on your computer and only answers to your computer. It uploads nothing, except what you confirm: a commit when you change the project, or an issue with a picture when you save a wish. As a GitHub Action it runs on GitHub instead, and publishes the page if you let it.
-- Without `--restore`, or the same setting on the start page, it cannot change your project or write a wish. Without `--alert` it writes no alerts.
-- The check-up asks for the pages that the app links to, on the same website only, without signing in and without addresses that look like signing out or deleting.
+- Lookback runs on your computer and only answers to your computer. It uploads nothing, except what you confirm: a commit when you change the project, or pictures with an issue, a draft of a release or a comment on a pull request. As a GitHub Action it runs on GitHub instead, and publishes the page if you let it.
+- Without `--restore`, or the same setting on the start page, it cannot change your project, write a wish or save a draft. Without `--alert` it writes no alerts, and without `--pull` or a click no comments.
+- The check-up and the map ask for the pages that the app links to, on the same website only, without signing in and without addresses that look like signing out or deleting.
 - While it takes pictures, old versions may load fonts, scripts and images from the web, but their background requests to other sites are blocked. Nothing is ever sent, not even to the app itself, so clicking through it cannot change or delete anything. **Open version** runs the old page normally, without that block.
 - Builds get none of your tokens or settings, and install scripts are off. They are not isolated from your computer, though.
 - The interface loads its typeface from Google Fonts.
@@ -307,9 +369,9 @@ Lookback is an early prototype.
 
 - It clicks, but it does not type. A screen behind a form cannot be followed, except a sign-in that you [showed it](#apps-with-a-server-or-a-sign-in).
 - A drawing that is redrawn from scratch counts as another drawing.
-- Its pictures show the first screen of a page once it has settled. Further down it only notices words, buttons and links. Animations are not followed.
+- Its pictures go down ten screens. A page that scrolls inside of a box, as some apps with a side bar do, shows only its first screen, and so does a page that a phone has to shrink. Animations are not followed.
 - The timeline follows the main line of the default branch. Work on other branches is in [Try-outs](#try-outs) until it is merged.
-- The check-up looks at the pages you follow, not at every page of the app, and measures words only on the first screen.
+- The check-up looks at the pages you follow, and knows since when something is wrong. The map looks at every page it can reach, but only at today.
 - Many published copies ask for a sign-in or have been deleted. Those versions need `--build`.
 - A build is stopped after three minutes. Versions that did not build are listed with the reason and not tried again.
 - Something that moves down and sideways at the same time is told as a change, not as a move.
@@ -352,7 +414,10 @@ The tests need Chrome or Edge and never touch a real repository. On GitHub they 
 | [`src/trouble.ts`](src/trouble.ts) | Explains what went wrong in one sentence |
 | [`src/watch.ts`](src/watch.ts), [`src/alerts.ts`](src/alerts.ts) | Notice new versions, and say what was lost |
 | [`src/checkup.ts`](src/checkup.ts) | Finds what is wrong on a page |
+| [`src/atlas.ts`](src/atlas.ts), [`web/map.js`](web/map.js) | Walks through the app and draws the map |
 | [`src/tryouts.ts`](src/tryouts.ts) | Puts each branch together with the app of today |
+| [`src/pull.ts`](src/pull.ts) | Says on a pull request how the app would look with it |
+| [`src/news.ts`](src/news.ts), [`web/news.js`](web/news.js) | Turns versions into a draft of a release |
 | [`src/wishes.ts`](src/wishes.ts) | Turns a wish into an issue, and shows what became of it |
 | [`src/film.ts`](src/film.ts), [`web/film.html`](web/film.html) | Turn a history into a film |
 | [`src/server.ts`](src/server.ts), [`web/index.html`](web/index.html), [`web/rooms.js`](web/rooms.js) | The local app |

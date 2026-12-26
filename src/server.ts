@@ -4,13 +4,15 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { Atlas } from './atlas.ts';
 import type { Camera } from './capture.ts';
 import { film } from './film.ts';
 import type { Project } from './github.ts';
+import type { News, Told } from './news.ts';
 import { Refusal, type Done, type Draft, type Restorer } from './restore.ts';
 import type { Source } from './source.ts';
 import type { Album, Version } from './timeline.ts';
-import type { Tryouts } from './tryouts.ts';
+import type { Idea, Tryouts } from './tryouts.ts';
 import type { Watcher } from './watch.ts';
 import type { Asked, Wishes } from './wishes.ts';
 
@@ -33,18 +35,22 @@ export type Extras = { port?: number;
   watcher?: Watcher | null;
   tryouts?: Tryouts | null;
   wishes?: Wishes | null;
+  atlas?: Atlas | null;
+  news?: News | null;
+  /** Puts the pictures of a try-out on its pull request. */
+  post?: ((idea: Idea) => Promise<string | null>) | null;
   /** Port of the start page, when there is one to go back to. */
   home?: number | null };
 
-export async function serve(project: Project, source: Source, album: Album, { port = 0, restorer = null, studio = null, watcher = null, tryouts = null, wishes = null, home = null }: Extras = {}): Promise<Host> {
+export async function serve(project: Project, source: Source, album: Album, { port = 0, restorer = null, studio = null, watcher = null, tryouts = null, wishes = null, atlas = null, news = null, post = null, home = null }: Extras = {}): Promise<Host> {
   const server: Server = createServer((request, response) => {
     answer(request, response).catch(() => { if (!response.headersSent) response.writeHead(500); response.end(); });
   });
   /** Drafts are not in the project, but people may look at them. */
-  const drafts = new Set<string>(), known = { has: (sha: string) => drafts.has(sha) || !!tryouts?.ideas.some(i => i.shown === sha) || project.commits.some(c => c.sha === sha) };
+  const drafts = new Set<string>(), known = { has: (sha: string) => drafts.has(sha) || !!tryouts?.shows(sha) || project.commits.some(c => c.sha === sha) };
   /** Only the app's own page can read this, so no other page can ask for a change. */
   const key = randomBytes(24).toString('base64url');
-  let filming = false;
+  let filming = false, posting = false;
 
   async function answer(request: IncomingMessage, response: ServerResponse) {
     const host = (request.headers.host ?? '').replace(/:\d+$/, ''), url = new URL(request.url ?? '/', 'http://localhost');
@@ -52,10 +58,11 @@ export async function serve(project: Project, source: Source, album: Album, { po
     const app = host === 'localhost' || host === '127.0.0.1';
     const reply = (status: number, body: object) => send(status, 'application/json', JSON.stringify(body));
     if (request.method === 'POST' && app) {
-      const wish = url.pathname === '/api/wish' && wishes, changes = /^\/api\/(restore|draft)$/.test(url.pathname) && restorer;
-      if (wish || changes) {
-        const asked = await hear(request, reply);
+      const wish = url.pathname === '/api/wish' && wishes, tell = url.pathname === '/api/news' && news, changes = /^\/api\/(restore|draft)$/.test(url.pathname) && restorer;
+      if (wish || tell || changes) {
+        const asked = await hear(request, reply, tell ? 60_000 : 12_000);
         if (!asked) return;
+        if (tell) return announce(tell, asked, reply);
         return wish ? want(wish, asked, reply) : change(restorer!, url.pathname === '/api/draft', asked, reply);
       }
     }
@@ -71,13 +78,13 @@ export async function serve(project: Project, source: Source, album: Album, { po
 
     if (url.pathname === '/' || url.pathname === '/film') return send(200, 'text/html; charset=utf-8', await readFile(new URL(url.pathname === '/' ? '../web/index.html' : '../web/film.html', import.meta.url)), {
       'content-security-policy': "default-src 'none'; img-src 'self' data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'" });
-    if (url.pathname === '/api/timeline') return send(200, 'application/json', JSON.stringify({ repo: project.repo, branch: project.branch, url: project.url, live: project.live, commits: project.commits.map(c => c.sha), ...album.timeline, ...(home && { home }), ...(tryouts && { tryouts: true }), ...(wishes && { wishes: true }), hidden: project.hidden, ...(watcher && { watching: !watcher.stopped, stopped: watcher.stopped }), ...(studio && { films: true }), ...((restorer || studio) && { key }), ...(restorer && { restores: true, undo: restorer.canUndo, drafts: studio !== null }) }));
+    if (url.pathname === '/api/timeline') return send(200, 'application/json', JSON.stringify({ repo: project.repo, branch: project.branch, url: project.url, live: project.live, commits: project.commits.map(c => c.sha), ...album.timeline, ...(home && { home }), ...(tryouts && { tryouts: true }), ...(tryouts && post && { posts: true }), ...(wishes && { wishes: true }), ...(atlas && { map: true }), ...(news && { news: true }), hidden: project.hidden, ...(watcher && { watching: !watcher.stopped, stopped: watcher.stopped }), ...(studio && { films: true }), ...((restorer || studio) && { key }), ...(restorer && { restores: true, undo: restorer.canUndo, drafts: studio !== null }) }));
     if (url.pathname === '/api/plan' && restorer) {
       try { return send(200, 'application/json', JSON.stringify(await restorer.plan(url.searchParams.get('sha') ?? '', url.searchParams.get('head') ?? ''))); }
       catch (e) { if (!(e instanceof Refusal)) throw e; return send(409, 'application/json', JSON.stringify({ why: e.message })); }
     }
-    const part = /^\/(rooms\.(js|css))$/.exec(url.pathname);
-    if (part) return send(200, `text/${part[2] === 'js' ? 'javascript' : 'css'}; charset=utf-8`, await readFile(new URL(`../web/${part[1]}`, import.meta.url)));
+    const part = /^\/(rooms\.(?:css|js)|(?:map|news)\.js)$/.exec(url.pathname);
+    if (part) return send(200, `text/${part[1]!.endsWith('js') ? 'javascript' : 'css'}; charset=utf-8`, await readFile(new URL(`../web/${part[1]}`, import.meta.url)));
     if (url.pathname === '/engine.wasm') return send(200, 'application/wasm', await readFile(new URL('../src/engine.wasm', import.meta.url)));
     if (url.pathname === '/api/film' && studio) {
       // Filming takes a while, so other pages must not be able to start it. Only this one can send the key.
@@ -96,6 +103,19 @@ export async function serve(project: Project, source: Source, album: Album, { po
       if (!tryouts.busy && (!tryouts.read || tryouts.head !== project.commits.at(-1)?.sha || url.searchParams.has('again'))) void tryouts.look(url.searchParams.has('again'));
       return reply(200, { ideas: tryouts.ideas, busy: tryouts.busy, read: tryouts.read, strangers: tryouts.strangers, more: tryouts.more, problem: tryouts.problem, head: tryouts.head });
     }
+    if (url.pathname === '/api/map' && atlas) {
+      if (request.headers['x-lookback-key'] !== key || !album.timeline.ready) return reply(409, { why: 'Wait until all pictures are taken.' });
+      if (!atlas.busy && (!atlas.read || atlas.head !== project.commits.at(-1)?.sha || url.searchParams.has('again'))) void atlas.look();
+      return reply(200, { spots: atlas.spots, busy: atlas.busy, read: atlas.read, left: atlas.left, problem: atlas.problem, open: await source.open(project.commits.at(-1)!.sha, '').catch(() => null) });
+    }
+    const drawn = atlas && /^\/map\/([0-9a-f-]+(?:computer|phone)(?:\.rest)?)\.png$/.exec(url.pathname)?.[1];
+    if (drawn) {
+      const png = await atlas.picture(drawn);
+      return png ? send(200, 'image/png', png, { 'cache-control': 'max-age=3600' }) : send(404, 'text/plain', 'No picture.');
+    }
+    if (url.pathname === '/api/news' && news) {
+      try { return reply(200, await news.list()); } catch { return reply(502, { why: 'GitHub did not answer. Try again in a moment.' }); }
+    }
     if (url.pathname === '/api/wishes' && wishes) {
       try { return reply(200, { wishes: await wishes.list() }); } catch { return reply(502, { why: 'GitHub did not answer. Try again in a moment.' }); }
     }
@@ -104,27 +124,35 @@ export async function serve(project: Project, source: Source, album: Album, { po
       const changes = await album.compare(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '', Number(url.searchParams.get('view') ?? 0));
       return changes ? send(200, 'application/json', JSON.stringify(changes)) : send(404, 'application/json', '[]');
     }
-    const [, view, shot] = /^\/shots\/(\d{1,2})\/([0-9a-f]{40})\.png$/.exec(url.pathname) ?? [];
+    const [, view, shot, rest] = /^\/shots\/(\d{1,2})\/([0-9a-f]{40})(\.rest)?\.png$/.exec(url.pathname) ?? [];
     if (shot && known.has(shot)) {
-      const png = await album.picture(shot, Number(view)).catch(() => null);
+      const png = await (rest ? album.rest(shot, Number(view)) : album.picture(shot, Number(view))).catch(() => null);
       return png ? send(200, 'image/png', png, { 'cache-control': 'max-age=3600' }) : send(404, 'text/plain', 'No picture.');
     }
     return send(404, 'text/plain', 'Nothing here.');
   }
 
   type Reply = (status: number, body: object) => void;
-  type Said = { sha?: unknown; head?: unknown; undo?: unknown; draft?: unknown; keep?: unknown; how?: unknown; again?: unknown; shot?: unknown; text?: unknown; view?: unknown; box?: unknown; kind?: unknown; name?: unknown };
+  type Said = { sha?: unknown; head?: unknown; undo?: unknown; draft?: unknown; keep?: unknown; post?: unknown; how?: unknown; again?: unknown; shot?: unknown; text?: unknown; view?: unknown; box?: unknown; kind?: unknown; name?: unknown; tag?: unknown; told?: unknown };
   /** What the page asks for, when it really is the page of Lookback. */
-  async function hear(request: IncomingMessage, reply: Reply): Promise<Said | null> {
+  async function hear(request: IncomingMessage, reply: Reply, most: number): Promise<Said | null> {
     const origin = request.headers.origin, own = [`http://localhost:${request.socket.localPort}`, `http://127.0.0.1:${request.socket.localPort}`];
     if (!origin || !own.includes(origin) || request.headers['x-lookback-key'] !== key || request.headers['content-type'] !== 'application/json') { reply(403, { why: 'Only Lookback itself can ask for this.' }); return null; }
     const parts: Buffer[] = [];
     let length = 0;
-    for await (const part of request as AsyncIterable<Buffer>) { parts.push(part); length += part.length; if (length > 12_000) { reply(413, { why: 'That is too long.' }); return null; } }
+    for await (const part of request as AsyncIterable<Buffer>) { parts.push(part); length += part.length; if (length > most) { reply(413, { why: 'That is too long.' }); return null; } }
     const said = (() => { try { return JSON.parse(Buffer.concat(parts).toString()) as unknown; } catch { return null; } })();
     if (said && typeof said === 'object') return said as Said;
     reply(400, { why: 'That could not be read.' });
     return null;
+  }
+
+  async function announce(news: News, asked: Said, reply: Reply) {
+    try {
+      if (!restorer) throw new Refusal('Changes are off, so nothing is written on GitHub. Copy the text instead.');
+      const told = (Array.isArray(asked.told) ? asked.told : []).map((t: unknown): Told => { const { sha, text, view, box } = Object(t) as Record<string, unknown>; return { sha: String(sha), text: String(text ?? ''), view: Number.isInteger(view) ? view as number : null, box: Array.isArray(box) && box.length === 4 ? box.map(Number) as Told['box'] : null }; });
+      return reply(200, { url: await news.save({ tag: String(asked.tag ?? '').trim(), name: String(asked.name ?? ''), told }) });
+    } catch (e) { return reply(e instanceof Refusal ? 409 : 500, { why: e instanceof Refusal ? e.message : 'Something went wrong. Look at the releases of the project on GitHub before trying again.' }); }
   }
 
   async function want(wishes: Wishes, asked: Said, reply: Reply) {
@@ -164,6 +192,14 @@ export async function serve(project: Project, source: Source, album: Album, { po
         const commit = await restorer.keep(draft, looked, commit => { try { album.accept(commit, true); } catch { note = LATER; } });
         draft = null;
         return reply(200, { sha: commit.sha, note });
+      }
+      if (asked.post !== undefined && tryouts && post) {
+        const idea = tryouts.ideas.find(i => i.shown === asked.post);
+        if (!idea?.pull || tryouts.head !== head || idea.state === 'waiting') throw new Refusal('That preview is out of date. Look at the try-outs again.');
+        // Twice at the same time would be two comments.
+        if (posting) throw new Refusal('Lookback is just putting pictures on a pull request. Wait a moment.');
+        posting = true;
+        try { return reply(200, { url: await post(idea) }); } finally { posting = false; }
       }
       if (asked.keep !== undefined && tryouts) {
         const chosen = await tryouts.real(String(asked.keep), head, restorer);

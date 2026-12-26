@@ -6,7 +6,7 @@ import type { Project } from './github.ts';
 import type { Repo } from './repo.ts';
 import { quiet, some, touchesData, type Draft, type Restorer } from './restore.ts';
 import type { Source } from './source.ts';
-import type { Album, Look } from './timeline.ts';
+import type { Album, Look, Lost, Verdict } from './timeline.ts';
 import { Refusal, type Turn } from './turn.ts';
 
 /** An open pull request. `own` is false when it comes from somebody else's copy of the project. */
@@ -23,6 +23,10 @@ export type Idea = {
   made: string | null;
   /** The commit in the picture. After a clash it is the branch alone, without the newest changes. */
   shown: string; files: number; database: boolean; looks: (Look | null)[];
+  /** What would be wrong with it, and what it puts right. */
+  verdict: Verdict[];
+  /** Pages that can be seen today, but not with it. `broken` says why, when that is all of them. */
+  lost: Lost[]; broken: string | null;
 };
 
 /** More than this at once is no choice any more. */
@@ -33,6 +37,10 @@ const HERE = { name: 'Lookback', email: 'lookback@localhost' };
 export class Tryouts {
   readonly #project: Project; readonly #repo: Repo; readonly #source: Source; readonly #album: Album; readonly #studio: () => Promise<Camera>; readonly #turn: Turn; readonly #pulls: () => Promise<Pull[]>; readonly #tidy: () => Promise<void>;
   readonly #known = new Map<string, Idea>();
+  /** The one pull request that somebody asked for by its number. */
+  #alone: Idea | null = null;
+  /** Whether this commit is one of those that are looked at here. Nobody else needs to see it. */
+  shows(sha: string): boolean { return this.#alone?.shown === sha || this.ideas.some(i => i.shown === sha); }
   #job: Promise<void> | null = null; #head = ''; #stopped = false;
   /** `others` counts what is not shown: pull requests of strangers, and branches after the newest ones. */
   ideas: Idea[] = []; strangers = 0; more = 0; read = false; problem: string | null = null;
@@ -79,7 +87,7 @@ export class Tryouts {
       const base = await this.#repo.git('merge-base', head, tip).then(r => r.stdout.trim(), () => null);
       if (!base) continue;
       const pull = pulls.find(p => p.own && p.branch === branch), key = [head, tip, branch, pull?.title ?? ''].join('\n'), known = this.#known.get(key);
-      const alone: Idea = { branch, tip, head, date, author, title: pull?.title ?? (subject || branch), pull: pull?.number ?? null, commits: Number((await this.#repo.git('rev-list', '--count', `${base}..${tip}`)).stdout), state: 'waiting', why: null, made: null, shown: tip, files: 0, database: false, looks: [] };
+      const alone: Idea = { branch, tip, head, date, author, title: pull?.title ?? (subject || branch), pull: pull?.number ?? null, commits: Number((await this.#repo.git('rev-list', '--count', `${base}..${tip}`)).stdout), state: 'waiting', why: null, made: null, shown: tip, files: 0, database: false, looks: [], verdict: [], lost: [], broken: null };
       // One branch that is out of the ordinary must not hide the others.
       const idea = known ?? await this.#join(head, alone).catch((e: unknown): Idea => { if (e instanceof Refusal) throw e; return { ...alone, state: 'failed', why: 'It could not be put together with your app.' }; });
       if (!idea) continue;
@@ -102,6 +110,21 @@ export class Tryouts {
     }
   }
 
+  /** One pull request, also from somebody else's copy of the project. Whoever asks for that has to know
+   * whose code it is. */
+  async one(pull: Pull): Promise<Idea> {
+    const head = this.#project.commits.at(-1)!.sha, name = `refs/lookback/pull-${pull.number}`;
+    await this.#mine('reading the pull request', () => this.#repo.fetch(`+refs/pull/${pull.number}/head:${name}`));
+    const { stdout } = await this.#repo.git('log', '-1', '--format=%H%x00%cI%x00%an', name), [tip = '', date = '', author = ''] = stdout.trim().split('\0');
+    const alone: Idea = { branch: pull.branch, tip, head, date, author, title: pull.title, pull: pull.number, commits: Number((await this.#repo.git('rev-list', '--count', `${head}..${tip}`)).stdout), state: 'waiting', why: null, made: null, shown: tip, files: 0, database: false, looks: [], verdict: [], lost: [], broken: null };
+    const idea = await this.#join(head, alone);
+    if (!idea) return { ...alone, state: 'same', why: 'The app already has everything of it.' };
+    this.#alone = idea;
+    const camera = await this.#studio();
+    try { await this.#picture(idea, head, camera); } finally { await camera.close(); await this.#mine('putting its tools away', () => this.#tidy()).catch(() => {}); }
+    return idea;
+  }
+
   /** Puts the idea and the app of now together. Nothing when the app already has everything of it. */
   async #join(head: string, idea: Idea): Promise<Idea | null> {
     const merged = await this.#repo.merge(head, idea.tip);
@@ -118,10 +141,14 @@ export class Tryouts {
       // On the day of the picture it is compared with, so that a page with a date does not look changed.
       const date = this.#album.timeline.versions.at(-1)?.date ?? idea.date;
       idea.looks = await this.#mine('taking the picture of a try-out', () => this.#album.sketch({ sha: shown, date, message: message(idea), author: idea.author }, camera, this.#source));
+      idea.verdict = this.#album.verdict(shown); idea.lost = this.#album.lost(shown);
       if (!whole) { idea.state = 'clash'; return; }
-      const seen = idea.looks.some(l => l && (l.changes.length || l.differs >= .002));
+      const seen = idea.lost.length > 0 || idea.looks.some(l => l && (l.changes.length || l.differs >= .002));
       idea.state = seen ? 'ready' : 'same'; idea.why = seen ? null : 'Nothing you can see changes.';
-    } catch (e) { idea.state = whole ? 'failed' : 'clash'; if (whole) idea.why = `It cannot be shown. ${e instanceof Error ? e.message.split('\n')[0] : ''}`.trim(); }
+    } catch (e) {
+      idea.state = whole ? 'failed' : 'clash'; idea.broken = e instanceof Error ? e.message.split('\n')[0]! : 'It did not open.';
+      if (whole) idea.why = `It cannot be shown. ${idea.broken}`;
+    }
   }
 
   /** Somebody may be changing the project, or a new version may be arriving. That goes first. */

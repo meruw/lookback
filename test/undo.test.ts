@@ -123,7 +123,7 @@ test('people see how it will look before they say yes', async () => {
     await at.locator('#sure').waitFor();
     assert.equal(await at.locator('#suret').innerText(), 'Undo “Hide the button by accident”?');
     assert.match(await at.locator('#surel').innerText(), /New\s+Button “Book”/);
-    await at.waitForFunction(() => [...document.querySelectorAll('#pair img')].every(i => (i as HTMLImageElement).naturalWidth === 1280));
+    await at.waitForFunction(() => [...document.querySelectorAll('#pair img:not([hidden])')].every(i => (i as HTMLImageElement).naturalWidth === 1280));
     assert.equal(head(), commits.at(-1)!.sha);
     await at.locator('#sure button[value=yes]').click();
     await at.locator('#toast').getByText('is undone').waitFor();

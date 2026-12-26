@@ -1,5 +1,6 @@
 //! A picture in memory: one number per pixel, read from the lines of a PNG file.
 
+#[cfg_attr(test, derive(Clone))]
 pub struct Picture {
     /// Red in the lowest byte, then green and blue. The highest byte is always 255.
     pub pixels: Vec<u32>,
@@ -23,6 +24,30 @@ impl Picture {
             pixels.extend(here.chunks_exact(channels).map(|p| u32::from_le_bytes([p[0], p[1], p[2], 255])));
         }
         Some(Picture { pixels, width, height })
+    }
+
+    /// The lines of a PNG with 8-bit RGB pixels, ready to be packed: the way back from `unpack`.
+    /// Every line gets the filter that leaves the smallest numbers.
+    pub fn lines(&self) -> Vec<u8> {
+        let line = self.width * 3;
+        let mut out = Vec::with_capacity((line + 1) * self.height);
+        let (mut above, mut here) = (vec![0u8; line], Vec::with_capacity(line));
+        let mut tries: [Vec<u8>; 4] = std::array::from_fn(|_| Vec::with_capacity(line));
+        for pixels in self.pixels.chunks_exact(self.width) {
+            here.clear();
+            here.extend(pixels.iter().flat_map(|p| p.to_le_bytes().into_iter().take(3)));
+            for t in &mut tries { t.clear(); }
+            for i in 0..line {
+                let (left, corner) = if i < 3 { (0, 0) } else { (here[i - 3], above[i - 3]) };
+                for (t, guess) in tries.iter_mut().zip([0, left, above[i], paeth(left, above[i], corner)]) { t.push(here[i].wrapping_sub(guess)); }
+            }
+            let size = |t: &[u8]| t.iter().map(|&b| u32::from((b as i8).unsigned_abs())).sum::<u32>();
+            let best = (0..4).min_by_key(|&n| size(&tries[n])).unwrap_or(0);
+            out.push([0, 1, 2, 4][best]);
+            out.extend_from_slice(&tries[best]);
+            std::mem::swap(&mut above, &mut here);
+        }
+        out
     }
 }
 
@@ -84,6 +109,14 @@ pub mod tests {
         for line in p.pixels.chunks(2) {
             assert_eq!(line, [u32::from_le_bytes([10, 20, 30, 255]), u32::from_le_bytes([40, 50, 60, 255])]);
         }
+    }
+
+    #[test]
+    fn what_is_written_can_be_read_again() {
+        let p = page(0xf4f1ea, &[(20, 30, 90, 40, 0x2020c0), (60, 50, 200, 9, 0x5b7d2f), (0, 239, 320, 1, 0x010203)]);
+        let mut lines = p.lines();
+        assert_eq!(lines.len(), (320 * 3 + 1) * 240);
+        assert_eq!(Picture::unpack(&mut lines, 320, 240).unwrap().pixels, p.pixels);
     }
 
     #[test]

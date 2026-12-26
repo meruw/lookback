@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { comparePages, likeness, type Item, type Page } from '../src/diff.ts';
 
 const item = (kind: Item['kind'], name: string, more: Partial<Item> = {}): Item => ({ kind, name, box: [0, 0, 100, 40], size: 16, color: 'rgb(0, 0, 0)', back: '', key: '', covered: false, ...more });
-const page = (items: Item[], more: Partial<Page> = {}): Page => ({ items, back: 'rgb(255, 255, 255)', font: 'arial', width: 1280, height: 800, fold: 800, errors: 0, missing: 0, problems: [], ...more });
+const page = (items: Item[], more: Partial<Page> = {}): Page => ({ items, back: 'rgb(255, 255, 255)', font: 'arial', width: 1280, height: 800, fold: 800, tall: 800, errors: 0, missing: 0, problems: [], ...more });
 const say = (a: Page, b: Page) => comparePages(a, b).map(c => `${c.type}: ${c.text}`);
 
 test('the same page has no changes', () => {

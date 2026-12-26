@@ -59,10 +59,10 @@ export class Source {
     if (way.how === 'none') throw new Error('There is no web page in this version.');
     if (this.#builder.has(sha)) return { at: page => this.local(sha, page) };
     const link = await this.#published(sha, twins);
-    if (link) return { at: page => new URL(bare(page), link).href };
+    if (link) return { at: page => new URL(`./${bare(page)}`, link).href };
     if (!this.#mayBuild) throw new Error('This version has to be built first. Start Lookback with --build if you trust this repository.');
     const running = await this.#builder.build(sha, way.app, worker);
-    return running ? { at: page => new URL(bare(page), running.url).href, stop: running.stop } : { at: page => this.local(sha, page) };
+    return running ? { at: page => new URL(`./${bare(page)}`, running.url).href, stop: running.stop } : { at: page => this.local(sha, page) };
   }
 
   /** Where a person can open this version later, if anywhere. */
@@ -70,7 +70,7 @@ export class Source {
     const way = await this.#way(sha);
     if (way.how === 'ready' || this.#builder.has(sha)) return this.local(sha, page);
     const link = way.how === 'app' ? await this.#published(sha, twins) : null;
-    return link && new URL(bare(page), link).href;
+    return link && new URL(`./${bare(page)}`, link).href;
   }
 
   /** Whether a page that is not among the files may still be there for visitors: GitHub makes some out

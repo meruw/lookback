@@ -1,7 +1,7 @@
 // What the action decides before it touches anything. The rest of it runs on GitHub, see test.yml.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { command, obstacle } from '../action/start.ts';
+import { command, obstacle, pullOf } from '../action/start.ts';
 
 const at = { html_url: 'https://you.github.io/app/', build_type: 'workflow' };
 
@@ -14,6 +14,14 @@ test('a history is never published over a website', () => {
 });
 test('inputs become a command', () => {
   const env = { LOOKBACK_REPOSITORY: 'you/app', LOOKBACK_BUILD: 'true', LOOKBACK_PHONE: 'false', LOOKBACK_PAGES: 'about/\n\n  prices/ ', LOOKBACK_APP: '', LOOKBACK_LANGUAGE: 'en-US', LOOKBACK_MAX: '50' };
-  assert.deepEqual(command(env, '/out', at.html_url, null), ['you/app', '--share', '/out', '--address', at.html_url, '--build', '--page', 'about/', '--page', 'prices/', '--lang', 'en-US', '--max', '50']);
-  assert.deepEqual(command({ LOOKBACK_REPOSITORY: 'you/app', LOOKBACK_PHONE: 'true' }, '/out', null, '/tmp/x.env'), ['you/app', '--share', '/out', '--phone', '--env', '/tmp/x.env']);
+  assert.deepEqual(command(env, { folder: '/out', address: at.html_url }, null), ['you/app', '--share', '/out', '--address', at.html_url, '--build', '--page', 'about/', '--page', 'prices/', '--lang', 'en-US', '--max', '50']);
+  assert.deepEqual(command({ LOOKBACK_REPOSITORY: 'you/app', LOOKBACK_PHONE: 'true' }, { folder: '/out', address: null }, '/tmp/x.env'), ['you/app', '--share', '/out', '--phone', '--env', '/tmp/x.env']);
+});
+test('on a pull request it says how that one looks, and publishes nothing', () => {
+  const env = { LOOKBACK_REPOSITORY: 'you/app', LOOKBACK_PHONE: 'true', LOOKBACK_ALERTS: 'true', LOOKBACK_MAX: '50', GITHUB_EVENT_NAME: 'pull_request', GITHUB_EVENT_PATH: 'event.json' };
+  assert.equal(pullOf(env, () => '{"number":12}'), 12);
+  assert.equal(pullOf({ ...env, GITHUB_EVENT_NAME: 'push' }, () => '{}'), null);
+  assert.throws(() => pullOf({ ...env, GITHUB_REPOSITORY: 'you/other' }, () => '{"number":12}'), /leave out "repository"/);
+  assert.throws(() => pullOf({ ...env, GITHUB_EVENT_NAME: 'pull_request_target' }), /anybody could change your project/);
+  assert.deepEqual(command(env, { pull: 12 }, null), ['you/app', '--pull', '12', '--phone']);
 });

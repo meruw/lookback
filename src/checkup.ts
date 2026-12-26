@@ -27,7 +27,6 @@ export const ownErrors = ({ errors, blocked }: Facts, origin: string) => errors.
 const HOSTED = /^\/(_vercel|cdn-cgi|\.netlify|__\/|_\/)/;
 
 type Raw = {
-  letters: { item: number; box: Box; ink: Letters['ink']; large: boolean }[];
   pictures: { item?: number; src: string; alt: string; box: Box; broken: boolean }[];
   links: { item: number; url: string }[];
   /** Pictures that did not arrive and are behind something, as a background. */
@@ -50,23 +49,23 @@ export function listen(): void {
   } as typeof add;
 }
 
-/** Runs inside the page, right after its list of things was made. */
-function inspect(missing: string[]): Raw {
-  const hidden = window as unknown as Record<symbol, unknown>, seen = hidden[Symbol.for('lookback seen')] as [HTMLElement, string, string][], heard = hidden[Symbol.for('lookback heard')] as { hash: boolean; click: WeakSet<object> } | undefined;
-  const round = (r: DOMRect): Box => [Math.round(r.left), Math.round(r.top + scrollY), Math.round(r.width), Math.round(r.height)];
+/** Letters on the screen: their thing, by its number, and where they are on the page. */
+export type Letter = { item: number; box: Box; ink: Letters['ink']; large: boolean };
+
+/** Runs inside the page, after its list of things was made. Finds the letters that are on the screen
+ * now and that nothing covers. */
+export function readLetters(): Letter[] {
+  const seen = (window as unknown as Record<symbol, [HTMLElement, string, string][]>)[Symbol.for('lookback seen')]!, letters: Letter[] = [], eye = visualViewport, wide = eye?.width ?? innerWidth;
   const up = (el: Element | null) => { const all: Element[] = []; for (let e = el; e; e = e.parentElement) all.push(e); return all; };
   const dot = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!;
   /** Colors have many ways to be written. The browser knows them all. */
   const color = (text: string): Letters['ink'] => { dot.clearRect(0, 0, 1, 1); dot.fillStyle = text; dot.fillRect(0, 0, 1, 1); return [...dot.getImageData(0, 0, 1, 1).data] as unknown as Letters['ink']; };
   /** A whole part of the page that is dimmed waits for its turn, as the page behind a welcome does. */
   const faded = (el: Element | null) => up(el).some(e => parseFloat(getComputedStyle(e).opacity || '1') < .9);
-  /** A row that slides, or a design that hides its edges, is cut on purpose. */
-  const slides = (el: Element) => up(el.parentElement).some(e => e !== document.body && e !== document.documentElement && getComputedStyle(e).overflowX !== 'visible');
-  /** Fewer points than this and nobody notices that the page moves. */
-  const SLACK = 20;
   /** The part of a box that nothing around it cuts away. */
   const visible = (el: Element, box: DOMRect) => {
-    let [left, top, right, bottom] = [Math.max(0, box.left), Math.max(0, box.top), Math.min(visualViewport?.width ?? innerWidth, box.right), Math.min(visualViewport?.height ?? innerHeight, box.bottom)];
+    const x = eye?.offsetLeft ?? 0, y = eye?.offsetTop ?? 0;
+    let [left, top, right, bottom] = [Math.max(x, box.left), Math.max(y, box.top), Math.min(x + wide, box.right), Math.min(y + (eye?.height ?? innerHeight), box.bottom)];
     for (const e of up(el)) {
       const css = getComputedStyle(e);
       if (e === document.body || e === document.documentElement || css.display === 'inline' || css.overflowX === 'visible' && css.overflowY === 'visible') continue;
@@ -75,34 +74,49 @@ function inspect(missing: string[]): Raw {
     }
     return { left, top, right, bottom };
   };
+  for (const [item, [el, kind]] of seen.entries()) {
+    const r = el.getBoundingClientRect();
+    if (kind === 'field' || kind === 'picture' || r.bottom < 0 || r.top > innerHeight) continue;
+    // The longest piece of text decides: its own color, its own size, its own place.
+    let best: Text | null = null;
+    for (let walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null)
+      if (n.data.trim().length > (best?.data.trim().length ?? 0) && n.parentElement?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) best = n;
+    if (best && /[\p{L}\p{N}]/u.test(best.data) && !el.closest(':disabled,[aria-disabled=true],[inert],[aria-hidden=true]') && !faded(el.parentElement)) {
+      const range = document.createRange(); range.selectNodeContents(best);
+      const b = range.getBoundingClientRect(), css = getComputedStyle(best.parentElement!), family = up(best.parentElement).map(e => getComputedStyle(e));
+      const odd = family.some(s => s.filter !== 'none' || s.mixBlendMode !== 'normal' || s.maskImage !== 'none' && s.maskImage !== '') || css.backgroundClip === 'text';
+      const { left, top, right, bottom } = visible(best.parentElement!, b);
+      const free = css.pointerEvents === 'none' || [.2, .5, .8].every(k => { const on = document.elementFromPoint(left + (right - left) * k, (top + bottom) / 2); return !on || el.contains(on) || on.contains(el); });
+      if (!odd && free && right - left >= 4 && bottom - top >= 6 && bottom - top >= b.height * .6 && right - left >= Math.min(b.width, wide) * .4) {
+        const ink = color(css.webkitTextFillColor || css.color), size = parseFloat(css.fontSize);
+        ink[3] = Math.round(ink[3] * family.reduce((all, s) => all * parseFloat(s.opacity || '1'), 1));
+        if (ink[3] > 25) letters.push({ item, box: [left, top + scrollY, right - left, bottom - top], ink, large: size >= 24 || size >= 18.6 && parseInt(css.fontWeight) >= 700 });
+      }
+    }
+  }
+  return letters;
+}
+
+/** Runs inside the page, right after its list of things was made. */
+function inspect(missing: string[]): Raw {
+  const hidden = window as unknown as Record<symbol, unknown>, seen = hidden[Symbol.for('lookback seen')] as [HTMLElement, string, string][], heard = hidden[Symbol.for('lookback heard')] as { hash: boolean; click: WeakSet<object> } | undefined;
+  const round = (r: DOMRect): Box => [Math.round(r.left), Math.round(r.top + scrollY), Math.round(r.width), Math.round(r.height)];
+  const up = (el: Element | null) => { const all: Element[] = []; for (let e = el; e; e = e.parentElement) all.push(e); return all; };
+  /** A row that slides, or a design that hides its edges, is cut on purpose. */
+  const slides = (el: Element) => up(el.parentElement).some(e => e !== document.body && e !== document.documentElement && getComputedStyle(e).overflowX !== 'visible');
+  /** Fewer points than this and nobody notices that the page moves. */
+  const SLACK = 20;
   /** Whether the page itself decides what happens when people go somewhere. */
   const steers = !heard || heard.hash || window.onhashchange !== null || window.onpopstate !== null, heeds = (el: Element) => !heard || [...up(el), document, window].some(e => heard.click.has(e) || (e as HTMLElement).onclick);
-  const root = document.documentElement, width = root.clientWidth, wide = visualViewport?.width ?? innerWidth, problems: Problem[] = [], letters: Raw['letters'] = [], links: Raw['links'] = [];
+  const root = document.documentElement, width = root.clientWidth, wide = visualViewport?.width ?? innerWidth, problems: Problem[] = [], links: Raw['links'] = [];
 
   for (const [item, [el, kind, name]] of seen.entries()) {
     const r = el.getBoundingClientRect();
-    if (kind !== 'field' && kind !== 'picture') {
-      // The longest piece of text decides: its own color, its own size, its own place.
-      let best: Text | null = null;
-      for (let walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null)
-        if (n.data.trim().length > (best?.data.trim().length ?? 0) && n.parentElement?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) best = n;
-      if (best && /[\p{L}\p{N}]/u.test(best.data) && !el.closest(':disabled,[aria-disabled=true],[inert],[aria-hidden=true]') && !faded(el.parentElement)) {
-        const range = document.createRange(); range.selectNodeContents(best);
-        const b = range.getBoundingClientRect(), css = getComputedStyle(best.parentElement!), family = up(best.parentElement).map(e => getComputedStyle(e));
-        const odd = family.some(s => s.filter !== 'none' || s.mixBlendMode !== 'normal' || s.maskImage !== 'none' && s.maskImage !== '') || css.backgroundClip === 'text';
-        const { left, top, right, bottom } = visible(best.parentElement!, b);
-        const free = css.pointerEvents === 'none' || [.2, .5, .8].every(k => { const on = document.elementFromPoint(left + (right - left) * k, (top + bottom) / 2); return !on || el.contains(on) || on.contains(el); });
-        if (!odd && free && right - left >= 4 && bottom - top >= 6 && bottom - top >= b.height * .6 && right - left >= Math.min(b.width, wide) * .4) {
-          const ink = color(css.webkitTextFillColor || css.color), size = parseFloat(css.fontSize);
-          ink[3] = Math.round(ink[3] * family.reduce((all, s) => all * parseFloat(s.opacity || '1'), 1));
-          if (ink[3] > 25) letters.push({ item, box: [left, top, right - left, bottom - top], ink, large: size >= 24 || size >= 18.6 && parseInt(css.fontWeight) >= 700 });
-        }
-      }
-    }
     // Browsers give a name to the button that sends a form.
     if (kind === 'button' && !name && !el.matches('input:not([type=button])') && !el.hasAttribute('aria-labelledby') && !el.querySelector('img[alt]:not([alt=""]),svg title,[aria-label]')) problems.push({ kind: 'mute', item });
     if (kind === 'button' || kind === 'field') {
-      if (!slides(el) && (r.right > width + 6 || r.left < -6)) problems.push({ kind: 'cut', item });
+      // What waits outside of the page until people scroll down to it is not cut.
+      if (!slides(el) && (r.right > width + 6 || r.left < -6) && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) problems.push({ kind: 'cut', item });
       // A word in the middle of a sentence has the size of its letters.
       if (kind === 'button' && r.width < 24 && r.height < 24 && !el.closest('p,li,pre,code,blockquote,figcaption')) problems.push({ kind: 'tiny', item });
     }
@@ -110,7 +124,7 @@ function inspect(missing: string[]): Raw {
     if (/^#[^/!:]/.test(href) && href !== '#top') {
       const id = (() => { try { return decodeURIComponent(href.slice(1)); } catch { return href.slice(1); } })();
       if (!steers && !heeds(el) && !document.getElementById(id) && !document.getElementsByName(id).length) problems.push({ kind: 'anchor', item, note: href });
-    } else if (el instanceof HTMLAnchorElement && !(steers && heeds(el)) && !href.startsWith('#') && el.origin === location.origin && /^https?:$/.test(el.protocol) && !el.hasAttribute('download') && el.pathname !== location.pathname && !/(log|sign)[-_]?(out|off)|delete|remove|unsubscribe|\/api\//i.test(el.href)) links.push({ item, url: el.href.replace(/#.*$/, '') });
+    } else if (el instanceof HTMLAnchorElement && !(steers && heeds(el)) && !href.startsWith('#') && el.origin === location.origin && /^https?:$/.test(el.protocol) && !el.hasAttribute('download') && el.pathname !== location.pathname && !/(log|sign)[-_]?(out|off)|delete|remove|unsubscribe|(^|\/)api\//i.test(el.href.replace(new URL('.', location.href).href, ''))) links.push({ item, url: el.href.replace(/#.*$/, '') });
   }
 
   const pictures = [...document.images].filter(i => i.complete && i.currentSrc && i.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map(i => {
@@ -125,11 +139,11 @@ function inspect(missing: string[]): Raw {
     // Phones either shrink such a page until it fits, or move their window over it.
     const far = scrollX + Math.max(innerWidth, wide) - Math.min(width, wide);
     scrollTo({ left: 0, behavior: 'instant' });
-    if (far <= SLACK) return { letters, pictures, links, behind, problems, width, adapted: width <= 600 };
+    if (far <= SLACK) return { pictures, links, behind, problems, width, adapted: width <= 600 };
     const most = seen.map(([el], item) => ({ item, right: slides(el) ? 0 : el.getBoundingClientRect().right })).filter(i => i.right > width + SLACK).sort((a, b) => b.right - a.right)[0];
     problems.push({ kind: 'wide', ...(most && { item: most.item }) });
   }
-  return { letters, pictures, links, behind, problems, width, adapted: width <= 600 };
+  return { pictures, links, behind, problems, width, adapted: width <= 600 };
 }
 
 /** Runs inside the page: visits every address and answers with those that do not exist. */
@@ -149,8 +163,10 @@ async function absent(page: BrowserPage, urls: string[]): Promise<Set<string>> {
 
 const file = (url: string) => { try { return decodeURIComponent(new URL(url).pathname.split('/').at(-1) || new URL(url).pathname); } catch { return url; } };
 
+/** The part of a page below its first screen, which begins at `from`, and the letters on it. */
+export type Below = { png: Buffer; letters: Letter[]; from: number };
 /** Everything that is wrong on the page as it is now. `png` is its picture, which shows `width` points. */
-export async function checkup(page: BrowserPage, png: Buffer, facts: Facts, width: number): Promise<Problem[]> {
+export async function checkup(page: BrowserPage, png: Buffer, facts: Facts, width: number, below: Below | null = null): Promise<Problem[]> {
   const home = new URL(page.url()).origin, lost = [...facts.missing.keys()].filter(url => !(url.startsWith(home) && HOSTED.test(new URL(url).pathname)));
   const raw = await page.evaluate(inspect, lost), out: Problem[] = [], told = new Set<string>(), addresses = [...new Set(raw.links.map(l => l.url))].slice(0, 24);
   // Another project may give what this one does not have, when both share an address.
@@ -166,8 +182,11 @@ export async function checkup(page: BrowserPage, png: Buffer, facts: Facts, widt
 
   for (const l of raw.links) if (gone.has(l.url)) out.push({ kind: 'link', item: l.item, note: new URL(l.url).pathname });
 
-  const found = legible(png, raw.letters.map(l => ({ box: l.box, ink: l.ink })), png.readUInt32BE(16) / width);
-  for (const [i, l] of raw.letters.entries()) { const c = found[i]; if (c && c < (l.large ? LARGE : SMALL)) out.push({ kind: 'hard', item: l.item, note: c.toFixed(1) }); }
+  const scale = png.readUInt32BE(16) / width;
+  for (const { png: picture, letters, from } of [{ png, letters: await page.evaluate(readLetters), from: 0 }, ...(below ? [below] : [])]) {
+    const found = legible(picture, letters.map(({ box: [x, y, w, h], ink }) => ({ box: [x, y - from, w, h] as Box, ink })), scale);
+    for (const [i, l] of letters.entries()) { const c = found[i]; if (c && c < (l.large ? LARGE : SMALL) && !out.some(p => p.kind === 'hard' && p.item === l.item)) out.push({ kind: 'hard', item: l.item, note: c.toFixed(1) }); }
+  }
   for (const text of new Set(ownErrors(facts, home))) out.push({ kind: 'error', note: clip(text.replace(/\s+/g, ' '), 120) });
 
   // Dragging the page brings back what sticks out, so on phones that is told once.

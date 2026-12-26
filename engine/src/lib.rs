@@ -11,6 +11,7 @@ mod legible;
 mod motion;
 mod picture;
 mod regions;
+mod rows;
 mod seek;
 
 use film::Film;
@@ -57,6 +58,61 @@ pub unsafe extern "C" fn close_picture(picture: *mut Picture) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn diff(before: *const Picture, after: *const Picture) -> *mut u32 {
     give(unsafe { describe(&*before, &*after) })
+}
+
+/// One picture under the other, as one. Nothing when they do not have the same width.
+///
+/// # Safety
+/// Both pictures must come from `open_picture` or `open_pixels`. They stay as they are.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stack(top: *const Picture, bottom: *const Picture) -> *mut Picture {
+    let (top, bottom) = unsafe { (&*top, &*bottom) };
+    if top.width != bottom.width { return std::ptr::null_mut(); }
+    Box::into_raw(Box::new(Picture { pixels: [&top.pixels[..], &bottom.pixels].concat(), width: top.width, height: top.height + bottom.height }))
+}
+
+/// Some lines of a picture, as the lines of a PNG that `unpack` could read. The answer starts with its
+/// length in bytes, and is given back with `forget_lines`.
+///
+/// # Safety
+/// `picture` must come from `open_picture`, `open_pixels` or `stack`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lines(picture: *const Picture, from: usize, to: usize) -> *mut u8 {
+    let p = unsafe { &*picture };
+    let (from, to) = (from.min(p.height), to.min(p.height));
+    let part = Picture { pixels: p.pixels[from * p.width..to.max(from) * p.width].to_vec(), width: p.width, height: to.saturating_sub(from) };
+    let lines = part.lines();
+    Box::into_raw([&(lines.len() as u32).to_le_bytes()[..], &lines].concat().into_boxed_slice()).cast()
+}
+
+/// # Safety
+/// `at` must come from `lines` and must not be used again.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn forget_lines(at: *mut u8) {
+    unsafe {
+        let len = at.cast::<[u8; 4]>().read_unaligned();
+        drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(at, u32::from_le_bytes(len) as usize + 4)));
+    }
+}
+
+/// Compares two whole pages of the same width. They may have any height.
+///
+/// The answer starts with its own length: the number of bands, the bands (old top and bottom, new top
+/// and bottom), and then the regions as in `diff`. Give it back with `forget`.
+///
+/// # Safety
+/// Both pictures must come from `open_picture`, `open_pixels` or `stack`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn diff_pages(before: *const Picture, after: *const Picture) -> *mut u32 {
+    let (bands, regions) = rows::compare(unsafe { &*before }, unsafe { &*after });
+    let mut out = vec![bands.len() as u32];
+    out.extend(bands.iter().flat_map(|b| [b.old.0, b.old.1, b.new.0, b.new.1]).map(|n| n as u32));
+    out.extend(regions.iter().flat_map(numbers));
+    give(out)
+}
+
+fn numbers(r: &regions::Region) -> [u32; FIELDS] {
+    [r.kind as u32, r.left as u32, r.top as u32, (r.right - r.left) as u32, (r.bottom - r.top) as u32, r.pixels]
 }
 
 fn give(answer: Vec<u32>) -> *mut u32 {
@@ -153,7 +209,7 @@ pub unsafe extern "C" fn film_close(film: *mut Film) { drop(unsafe { Box::from_r
 /// Gives back an answer.
 ///
 /// # Safety
-/// `at` must come from `diff`, `trace` or `seek` and must not be used again.
+/// `at` must come from `diff`, `diff_pages`, `trace` or `seek` and must not be used again.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn forget(at: *mut u32) {
     unsafe {
@@ -171,8 +227,6 @@ fn describe(a: &Picture, b: &Picture) -> Vec<u32> {
     let found = regions::find(a, b, &changed, &shifts);
     let mut out = Vec::with_capacity(5 + found.regions.len() * FIELDS);
     out.extend([changed.count, found.moved, found.shift.dx as u32, found.shift.dy as u32, found.regions.len() as u32]);
-    for r in &found.regions {
-        out.extend([r.kind as u32, r.left as u32, r.top as u32, (r.right - r.left) as u32, (r.bottom - r.top) as u32, r.pixels]);
-    }
+    out.extend(found.regions.iter().flat_map(numbers));
     out
 }

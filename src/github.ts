@@ -7,6 +7,8 @@ import { findApp, isSource } from './apps.ts';
 import type { Repo } from './repo.ts';
 import { Refusal, type Hub } from './restore.ts';
 import type { Pull } from './tryouts.ts';
+import type { Desk as NewsDesk, Release } from './news.ts';
+import { MARK, type Desk as PullDesk } from './pull.ts';
 import type { Desk as WishDesk, Written } from './wishes.ts';
 
 const run = promisify(execFile);
@@ -153,8 +155,14 @@ export async function readPulls(repo: string): Promise<Pull[]> {
   return (all ?? []).map(p => ({ number: p.number, title: p.title, branch: p.head.ref, own: p.head.repo?.full_name.toLowerCase() === repo.toLowerCase() }));
 }
 
-/** Writes and closes issues. */
-export class GitHubDesk implements Desk, WishDesk {
+/** One pull request, and the branch it wants to go into. */
+export async function readPull(repo: string, number: number): Promise<Pull & { open: boolean; into: string }> {
+  const p = await api<{ number: number; title: string; state: string; base: { ref: string }; head: { ref: string; repo: { full_name: string } | null } }>(`repos/${repo}/pulls/${number}`);
+  return { number: p.number, title: p.title, branch: p.head.ref, own: p.head.repo?.full_name.toLowerCase() === repo.toLowerCase(), open: p.state === 'open', into: p.base.ref };
+}
+
+/** Writes issues and drafts of releases, and keeps the pictures that belong to them. */
+export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk {
   readonly #at: string; readonly #repo: string;
   constructor(repo: string) { this.#repo = repo; this.#at = `repos/${repo}/issues`; }
   async find(sha: string) { return (await api<{ number: number; body: string | null }[]>(`${this.#at}?state=all&per_page=100`)).find(i => i.body?.includes(sha) && i.body.includes('Written by [Lookback]'))?.number ?? null; }
@@ -174,16 +182,45 @@ export class GitHubDesk implements Desk, WishDesk {
     return all.map(i => { const c = i.timelineItems.nodes[0]?.closer; return { number: i.number, title: i.title, body: i.body, open: i.state === 'OPEN', dropped: i.stateReason === 'NOT_PLANNED' || i.stateReason === 'DUPLICATE', date: i.createdAt, closed: i.closedAt, by: c?.oid ?? c?.mergeCommit?.oid ?? null }; });
   }
 
+  async said(pull: number): Promise<number | null> {
+    // The action and a person may take turns, so either may have written it. Whoever may not change the
+    // project could write the same mark, and that comment is not ours.
+    const ours = (c: { user: { type: string } | null; author_association: string }) => c.user?.type === 'Bot' || /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.author_association);
+    for (let page = 1; page <= 5; page++) {
+      const some = await api<{ id: number; body: string | null; user: { type: string } | null; author_association: string }[]>(`${this.#at}/${pull}/comments?per_page=100&page=${page}`), own = some.find(c => ours(c) && c.body?.includes(MARK));
+      if (own) return own.id;
+      if (some.length < 100) break;
+    }
+    return null;
+  }
+  async say(pull: number, body: string, comment: number | null): Promise<string> {
+    return (await (comment === null ? send<{ html_url: string }>('POST', `${this.#at}/${pull}/comments`, { body }) : send<{ html_url: string }>('PATCH', `${this.#at}/comments/${comment}`, { body }))).html_url;
+  }
+
+  async releases(): Promise<Release[]> {
+    const all = await api<{ tag_name: string; name: string | null; draft: boolean; published_at: string | null; html_url: string }[]>(`repos/${this.#repo}/releases?per_page=100`);
+    return all.map(r => ({ tag: r.tag_name, name: r.name || r.tag_name, draft: r.draft, date: r.published_at, url: r.html_url }));
+  }
+  async draft({ tag, target, name, body }: { tag: string; target: string; name: string; body: string }): Promise<string> {
+    return (await send<{ html_url: string }>('POST', `repos/${this.#repo}/releases`, { tag_name: tag, target_commitish: target, name, body, draft: true })).html_url;
+  }
+
   // Pictures get a place of their own, away from branches and tags: it starts no workflow, and
   // nobody downloads it with the code.
-  async keep(picture: Buffer, name: string): Promise<string> {
-    const at = `repos/${this.#repo}/git`, ref = 'lookback/pictures', before = (await optional<{ object: { sha: string } }>(`${at}/ref/${ref}`))?.object.sha;
-    const blob = await send<{ sha: string }>('POST', `${at}/blobs`, { content: picture.toString('base64'), encoding: 'base64' });
-    const tree = await send<{ sha: string }>('POST', `${at}/trees`, { ...(before && { base_tree: before }), tree: [{ path: name, mode: '100644', type: 'blob', sha: blob.sha }] });
-    const commit = await send<{ sha: string }>('POST', `${at}/commits`, { message: 'Keep a picture for a wish\n\nMade with Lookback.', tree: tree.sha, parents: before ? [before] : [] });
-    await (before ? send('PATCH', `${at}/refs/${ref}`, { sha: commit.sha, force: false }) : send('POST', `${at}/refs`, { ref: `refs/${ref}`, sha: commit.sha }));
-    return `https://github.com/${this.#repo}/blob/${commit.sha}/${name}?raw=true`;
+  async keepAll(pictures: { name: string; data: Buffer }[]): Promise<string[]> {
+    const at = `repos/${this.#repo}/git`, ref = 'lookback/pictures', blobs: { sha: string }[] = [];
+    for (let i = 0; i < pictures.length; i += 4) blobs.push(...await Promise.all(pictures.slice(i, i + 4).map(p => send<{ sha: string }>('POST', `${at}/blobs`, { content: p.data.toString('base64'), encoding: 'base64' }))));
+    for (let turn = 0; ; turn++) {
+      const before = (await optional<{ object: { sha: string } }>(`${at}/ref/${ref}`))?.object.sha;
+      const tree = await send<{ sha: string }>('POST', `${at}/trees`, { ...(before && { base_tree: before }), tree: pictures.map((p, i) => ({ path: p.name, mode: '100644', type: 'blob', sha: blobs[i]!.sha })) });
+      const commit = await send<{ sha: string }>('POST', `${at}/commits`, { message: `Keep ${pictures.length === 1 ? `the picture ${pictures[0]!.name}` : `${pictures.length} pictures`}\n\nMade with Lookback.`, tree: tree.sha, parents: before ? [before] : [] });
+      try { await (before ? send('PATCH', `${at}/refs/${ref}`, { sha: commit.sha, force: false }) : send('POST', `${at}/refs`, { ref: `refs/${ref}`, sha: commit.sha })); }
+      // Something else kept a picture at the same moment. Without force nothing of it is lost.
+      catch (e) { if (turn === 4 || !/same moment|already exists|HTTP 422/i.test(String(e))) throw e; await new Promise(done => setTimeout(done, 300 * (turn + 1))); continue; }
+      return pictures.map(p => `https://github.com/${this.#repo}/blob/${commit.sha}/${p.name}?raw=true`);
+    }
   }
+  async keep(picture: Buffer, name: string): Promise<string> { return (await this.keepAll([{ name, data: picture }]))[0]!; }
 }
 
 type IssueNode = { number: number; title: string; body: string; state: string; stateReason: string | null; createdAt: string; closedAt: string | null; timelineItems: { nodes: { closer: { oid?: string; mergeCommit?: { oid: string } | null } | null }[] } };

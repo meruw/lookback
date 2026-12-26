@@ -3,21 +3,26 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { boxOf, isLoud, mark, tell, type ProblemKind } from './checkup.ts';
-import { NoPage, SCREENS, type Camera, type Capture, type Screen } from './capture.ts';
+import { NoPage, SCREENS, type Camera, type Screen } from './capture.ts';
 import { comparePages, pair, type Box, type Change, type Item, type Kind, type Page } from './diff.ts';
 import type { Commit, Project } from './github.ts';
-import { comparePictures } from './pictures.ts';
+import { comparePictures, compareWholes } from './pictures.ts';
 import type { Source } from './source.ts';
 
 /** Raise when a change in capture.ts makes old pictures outdated. */
-const EDITION = 14;
+const EDITION = 17;
 /** Below this share of changed pixels, and with nothing new or gone, nobody would notice. */
 const NOTICEABLE = .002;
+/** Below the first screen, where nobody looks first, places with fewer changed points than this are edges
+ * of things that moved. */
+const DUST = 200;
 
 /** What is followed: one page on one kind of screen, and what to click to get to it. */
 export type View = { name: string; page: string; steps: string[]; screen: Screen; width: number; height: number };
 /** How a view looks in a version, and what changed there since the version before. */
-export type Look = { picture: boolean; changes: Change[]; differs: number; alone: boolean; open: string | null };
+export type Look = { picture: boolean; changes: Change[]; differs: number; alone: boolean; open: string | null;
+  /** How far down its pictures go, when there is more than the first screen. */
+  tall?: number };
 /** `looks` has one entry per view, or null when that view could not be seen. */
 export type Version = { sha: string; date: string; title: string; author: string; unseen: string[]; looks: (Look | null)[] };
 export type Timeline = { views: View[]; versions: Version[]; total: number; done: number; failed: { sha: string; title: string; why: string }[]; ready: boolean };
@@ -34,6 +39,12 @@ export type Trouble = { kind: ProblemKind; text: string; loud: boolean; since: n
   boxes: [version: number, box: Box | null, sha: string][] };
 type Origin = { sha: string; date: string; title: string };
 
+/** Something that a change breaks, or puts right. */
+export type Verdict = { view: number; text: string; loud: boolean; fixed: boolean; box: Box | null };
+
+/** A page that could not be shown, although it can be seen today. */
+export type Lost = { view: number; why: string };
+
 /** Pages are written as people say them: "about/", or "/ > Start > Settings" for a screen behind clicks. */
 export function viewsOf(pages: string[] = ['/'], phone = false): View[] {
   const screens: Screen[] = phone ? ['computer', 'phone'] : ['computer'], seen = new Set<string>();
@@ -48,17 +59,42 @@ export function viewsOf(pages: string[] = ['/'], phone = false): View[] {
 const title = (c: Commit) => c.message.split('\n')[0]!.trim();
 const whole = (type: 'gone' | 'new'): Change => ({ type, text: 'This whole page', loud: type === 'gone', boxes: [] });
 
-function between(before: Capture, after: Capture): { changes: Change[]; differs: number } {
-  const look = comparePictures(before.png, after.png), scale = look.width / after.page.width;
+/** Pictures of a page and what is on it. The part below the first screen can be large, so it stays in its
+ * file until somebody needs it. */
+type Seen = { png: Buffer; page: Page; rest: string | null };
+
+/** Without `deep` only the words tell what changed below the first screen, which is much faster. */
+async function between(before: Seen, after: Seen, deep = true): Promise<{ changes: Change[]; differs: number }> {
+  const look = comparePictures(before.png, after.png), scale = look.width / after.page.width, points = <T extends { box: Box }>(all: T[]) => { if (scale !== 1) for (const r of all) r.box = r.box.map(n => Math.round(n / scale)) as Box; return all; };
   // Pictures of a phone have more pixels than the page has points.
-  if (scale !== 1) for (const r of look.regions) r.box = r.box.map(n => Math.round(n / scale)) as typeof r.box;
-  return { changes: comparePages(before.page, after.page, look.share < NOTICEABLE ? null : look), differs: look.share };
+  points(look.regions);
+  let below = null, share = 0;
+  // A page may be tall and still have no picture of the rest, for example because it moved on by itself.
+  // Then nobody knows what was there, and that is no change.
+  const known = (s: Seen) => s.rest !== null || s.page.height <= s.page.fold + 24, noticed = look.share >= NOTICEABLE;
+  if (deep && (before.rest || after.rest) && known(before) && known(after) && !(before.png.equals(after.png) && before.page.rest === after.page.rest)) {
+    const [a, b] = await Promise.all([before.rest && readFile(before.rest), after.rest && readFile(after.rest)]), found = compareWholes({ png: before.png, rest: a || null }, { png: after.png, rest: b || null });
+    // What is on the first screen was already told by its own pictures. When it goes on below, the place
+    // is as large as it really is.
+    const { fold } = after.page, regions = points(found.regions).filter(r => {
+      const [x, y, w, h] = r.box, same = noticed && look.regions.find(o => o.box[1] + o.box[3] > y && o.box[1] < y + h && o.box[0] < x + w && x < o.box[0] + o.box[2]);
+      if (same && y + h > fold && same.box[1] + same.box[3] >= fold - 2) {
+        const [a, b, c] = same.box, left = Math.min(a, x), top = Math.min(b, y);
+        same.box = [left, top, Math.max(a + c, x + w) - left, y + h - top];
+      }
+      return !same && r.pixels / scale ** 2 >= DUST && y + h / 2 >= fold;
+    });
+    share = regions.reduce((n, r) => n + r.pixels, 0) / scale ** 2 / (after.page.width * after.page.fold);
+    below = { bands: found.bands.map(band => band.map(n => Math.round(n / scale)) as typeof band), regions: share < NOTICEABLE ? [] : regions };
+  }
+  return { changes: comparePages(before.page, after.page, noticed ? look : null, below), differs: Math.max(look.share, Math.min(1, share)) };
 }
 
 /** A picture, or nothing when the version does not have that page, or what went wrong. */
-type Shot = Capture | null | Error;
-const taken = (s: Shot | undefined): s is Capture => !!s && !(s instanceof Error);
+type Shot = Seen | null | Error;
+const taken = (s: Shot | undefined): s is Seen => !!s && !(s instanceof Error);
 /** Nothing at all when nobody knows what the page was like. */
+const tallOf = (page: Page) => page.rest ? { tall: page.tall } : {};
 const pageOf = (s: Shot): Page | null | undefined => s instanceof Error ? undefined : s?.page ?? null;
 
 /** What one commit left behind on a page, and the version that was on screen by then. */
@@ -114,6 +150,17 @@ export class Album {
     return readFile(this.#file(this.#same.get(sha) ?? sha, view, 'png'));
   }
 
+  /** What comes below the first screen, or nothing when the page ends there. */
+  async rest(sha: string, view = 0): Promise<Buffer | null> {
+    if (!this.timeline.views[view]) throw new Error('There is no such view.');
+    return readFile(this.#file(this.#same.get(sha) ?? sha, view, 'rest.png')).catch(() => null);
+  }
+  /** Both at once. */
+  async whole(sha: string, view = 0): Promise<{ png: Buffer; rest: Buffer | null }> { const [png, rest] = await Promise.all([this.picture(sha, view), this.rest(sha, view)]); return { png, rest }; }
+  /** What was on a page of a version. */
+  page(sha: string, view = 0): Page | null { return this.#pages.get(`${sha} ${view}`) ?? null; }
+  async #seen(sha: string, view: number, page: Page): Promise<Seen> { return { png: await this.picture(sha, view), page, rest: page.rest ? this.#file(this.#same.get(sha) ?? sha, view, 'rest.png') : null }; }
+
   /** Adds a version that someone just went back to. Its pictures are already in the album. */
   async add(commit: Commit, sameAs: string): Promise<void> {
     const { versions, views } = this.timeline, last = versions.at(-1), from = versions.find(v => v.sha === sameAs), origin = this.#same.get(sameAs) ?? sameAs;
@@ -126,8 +173,7 @@ export class Album {
       this.#latest[i] = after ? commit.sha : null;
       if (!after) return { ...look, changes: before ? [whole('gone')] : [] };
       if (!before) return { ...look, changes: [whole('new')], differs: 1 };
-      const [a, b] = await Promise.all([this.picture(known, i), this.picture(origin, i)]);
-      return { ...look, ...between({ png: a, page: before }, { png: b, page: after }) };
+      return { ...look, ...await between(await this.#seen(known, i, before), await this.#seen(origin, i, after)) };
     }));
     this.#note(commit, versions.length, views.map((_, i) => looks[i] ? this.#pages.get(`${commit.sha} ${i}`) ?? null : undefined));
     versions.push({ sha: commit.sha, date: commit.date, title: title(commit), author: commit.author, unseen: [], looks });
@@ -142,11 +188,27 @@ export class Album {
       const known = this.#latest[i], before = known && this.#pages.get(`${known} ${i}`);
       if (shot instanceof Error || !shot && !before) return null;
       if (!shot) return { picture: false, changes: [whole('gone')], differs: 1, alone: false, open: null };
-      const found = before ? between({ png: await this.picture(known, i), page: before }, shot) : { changes: last ? [whole('new')] : [], differs: 1 };
-      return { picture: true, ...found, alone: shot.page.missing > 0, open: await source.open(commit.sha, views[i]!.page).catch(() => null) };
+      const found = before ? await between(await this.#seen(known, i, before), shot) : { changes: last ? [whole('new')] : [], differs: 1 };
+      return { picture: true, ...found, ...tallOf(shot.page), alone: shot.page.missing > 0, open: await source.open(commit.sha, views[i]!.page).catch(() => null) };
     }));
     this.#drafts.set(commit.sha, { shots, looks });
     return looks;
+  }
+
+  /** Pages that can be seen today and could not be shown in a sketched commit, with the reason. */
+  lost(sha: string): Lost[] {
+    return (this.#drafts.get(sha)?.shots ?? []).flatMap((shot, view) => shot instanceof Error && this.#latest[view] ? [{ view, why: shot.message.split('\n')[0]! }] : []);
+  }
+
+  /** What would be wrong with a sketched commit although it is right today, and what it puts right. */
+  verdict(sha: string): Verdict[] {
+    const from = { sha, date: '', title: '' }, out: Verdict[] = [];
+    for (const [view, shot] of (this.#drafts.get(sha)?.shots ?? []).entries()) {
+      const known = this.#latest[view], now = known && this.#pages.get(`${known} ${view}`);
+      if (!taken(shot) || !now) continue;
+      for (const t of troubles([{ version: 0, from, page: now }, { version: 1, from, page: shot.page }])) if (t.since === 1 || t.until === 1) out.push({ view, text: t.text, loud: t.loud, fixed: t.until === 1, box: t.boxes.at(-1)?.[1] ?? null });
+    }
+    return out;
   }
 
   /** The same files got another name. What was seen of them stays. */
@@ -177,12 +239,11 @@ export class Album {
     return version;
   }
 
-  async compare(a: string, b: string, view = 0): Promise<Change[] | null> {
+  async compare(a: string, b: string, view = 0, deep = true): Promise<Change[] | null> {
     const seen = (sha: string) => this.timeline.versions.find(v => v.sha === sha)?.looks[view], x = this.#pages.get(`${a} ${view}`), y = this.#pages.get(`${b} ${view}`);
     if (!seen(a) || !seen(b)) return null;
     if (!x || !y) return x ? [whole('gone')] : y ? [whole('new')] : null;
-    const [before, after] = await Promise.all([this.picture(a, view), this.picture(b, view)]);
-    return between({ png: before, page: x }, { png: after, page: y }).changes;
+    return (await between(await this.#seen(a, view, x), await this.#seen(b, view, y), deep)).changes;
   }
 
   /** The thing at exactly this place of a version. */
@@ -224,8 +285,7 @@ export class Album {
     const { views } = this.timeline, read = (view: number, ending: string) => readFile(this.#file(commit.sha, view, ending), 'utf8').catch(() => null);
     const shots = await Promise.all(views.map(async (v, i): Promise<Shot | undefined> => {
       try {
-        const [png, page] = await Promise.all([this.picture(commit.sha, i), readFile(this.#file(commit.sha, i, 'json'), 'utf8')]);
-        return { png, page: { ...JSON.parse(page) as Page, fold: v.height } };
+        return await this.#seen(commit.sha, i, { ...JSON.parse(await readFile(this.#file(commit.sha, i, 'json'), 'utf8')) as Page, fold: v.height });
       } catch { return await read(i, 'none') === null ? undefined : null; }
     }));
     if (!shots.includes(undefined)) return shots as Shot[];
@@ -234,9 +294,12 @@ export class Album {
       for (const [i, v] of views.entries()) {
         if (shots[i] !== undefined) continue;
         try {
-          const shot = shots[i] = await camera.shoot(place.at(v.page), commit.date, v.screen, v.steps);
-          await writeFile(this.#file(commit.sha, i, 'png'), shot.png);
-          await writeFile(this.#file(commit.sha, i, 'json'), JSON.stringify(shot.page));
+          const { png, rest, page } = await camera.shoot(place.at(v.page), commit.date, v.screen, v.steps);
+          await writeFile(this.#file(commit.sha, i, 'png'), png);
+          if (rest) await writeFile(this.#file(commit.sha, i, 'rest.png'), rest);
+          // The list comes last. Where it is, everything else is too.
+          await writeFile(this.#file(commit.sha, i, 'json'), JSON.stringify(page));
+          shots[i] = { png, page, rest: rest && this.#file(commit.sha, i, 'rest.png') };
         } catch (e) {
           shots[i] = e instanceof NoPage ? null : e instanceof Error ? e : new Error(String(e));
           if (e instanceof NoPage) await writeFile(this.#file(commit.sha, i, 'none'), '');
@@ -270,9 +333,10 @@ export class Album {
       }
     });
 
-    const shown: (Capture | null)[] = t.views.map(() => null);
+    const shown: (Seen | null)[] = t.views.map(() => null);
     for (const [i, c] of project.commits.entries()) {
       const last = t.versions.at(-1), got = touched[i] ? await shots.get(c.sha)! : null;
+      shots.delete(c.sha);
       const fail = (why: string) => { t.failed.push({ sha: c.sha, title: title(c), why: why.split('\n')[0]! }); };
       if (got instanceof Error) { fail(got.message); continue; }
       if (!got) { last?.unseen.push(title(c)); continue; }
@@ -281,8 +345,8 @@ export class Album {
         const was = shown[view] ?? null, page = t.views[view]!.page;
         if (shot instanceof Error || !shot && !was) return null;
         if (!shot) return { picture: false, changes: [whole('gone')], differs: 1, alone: false, open: null };
-        const found = was ? between(was, shot) : { changes: last ? [whole('new')] : [], differs: 1 };
-        return { picture: true, ...found, alone: shot.page.missing > 0, open: await source.open(c.sha, page, twins.get(c.sha)).catch(() => null) };
+        const found = was ? await between(was, shot) : { changes: last ? [whole('new')] : [], differs: 1 };
+        return { picture: true, ...found, ...tallOf(shot.page), alone: shot.page.missing > 0, open: await source.open(c.sha, page, twins.get(c.sha)).catch(() => null) };
       }));
       const same = last && !looks.some(l => l && (l.changes.length || l.differs >= NOTICEABLE));
       this.#note(c, same ? t.versions.length - 1 : t.versions.length, got.map(pageOf));

@@ -2,7 +2,7 @@
 // It never looks at code: only at the visible things each page was made of, and at the pictures for
 // what has no words.
 import type { Problem } from './checkup.ts';
-import type { Differences, Region } from './pictures.ts';
+import type { Band, Differences, Region } from './pictures.ts';
 
 export type Kind = 'button' | 'field' | 'heading' | 'link' | 'picture' | 'text';
 export type Box = [x: number, y: number, width: number, height: number];
@@ -10,6 +10,8 @@ export type Item = { kind: Kind; name: string; box: Box; size: number; color: st
 export type Page = { items: Item[]; back: string; font: string; width: number; height: number; errors: number;
   /** Height of the first screen: what people see before they scroll. */
   fold: number;
+  /** How far down the pictures of it go, and what tells the part below the first screen from others. */
+  tall: number; rest?: string;
   /** Requests for data that nobody answered, because the app's server is not here. */
   missing: number;
   /** The thing to click that was not there, so this is another screen than the one asked for. */
@@ -17,8 +19,12 @@ export type Page = { items: Item[]; back: string; font: string; width: number; h
   /** What is wrong here although the page opens. */
   problems: Problem[] };
 export type Change = { type: 'gone' | 'new' | 'changed'; text: string; loud: boolean; boxes: Box[];
+  /** Where the places of something that is gone would be now, when the page around them moved. */
+  now?: Box[];
   /** What was lost, as "kind name", so that it can be recognized when it comes back. */
   who?: string[] };
+/** What the pictures below the first screen say. "bands" are the parts of both pages that are not the same. */
+export type Below = { bands: Band[]; regions: Region[] };
 
 export const WORD: Record<Kind, [one: string, many: string]> = {
   button: ['Button', 'buttons'], field: ['Field', 'fields'], heading: ['Title', 'titles'],
@@ -27,10 +33,14 @@ export const WORD: Record<Kind, [one: string, many: string]> = {
 const KINDS = Object.keys(WORD) as Kind[];
 export const clip = (s: string, n = 48) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
 
-/** Where something is, as a person would point at it. */
-export function place([x, y, w, h]: Box, { width, fold }: Pick<Page, 'width' | 'fold'>): string {
+/** Where something is, as a person would point at it. Further down there is no top or bottom, so the
+ * title above it helps. */
+export function place([x, y, w, h]: Box, { width, fold, items = [] }: Pick<Page, 'width' | 'fold'> & { items?: Item[] }): string {
   const third = (at: number, all: number) => at < all / 3 ? 0 : at < all * 2 / 3 ? 1 : 2, column = third(x + w / 2, width), row = third(y + h / 2, fold);
-  if (y >= fold) return 'further down';
+  if (y >= fold) {
+    const above = items.filter(i => i.kind === 'heading' && i.name && i.box[1] <= y && y - i.box[1] < fold * 1.5).sort((a, b) => b.box[1] - a.box[1])[0];
+    return above ? `under “${clip(above.name)}”` : 'further down';
+  }
   if (row === 1) return ['on the left', 'in the middle', 'on the right'][column]!;
   return `at the ${row ? 'bottom' : 'top'}${[' left', '', ' right'][column]!}`;
 }
@@ -103,15 +113,18 @@ function shared([ax, ay, aw, ah]: Box, [bx, by, bw, bh]: Box): number {
 const covered = (box: Box, by: Box[]) => by.reduce((sum, b) => sum + shared(box, b), 0) / Math.max(1, area(box));
 
 /** What only the pictures can tell: places that look different although no word says why. */
-function onlySeen(look: Differences, before: Page, after: Page, told: Box[], traveled: Box[]): Change[] {
-  const whole = after.width * after.fold;
-  if (look.regions.some(r => area(r.box) > whole * .6)) return [];
-  const left = look.regions.filter(r => covered(r.box, told) < .1 && covered(r.box, traveled) < .4);
+function onlySeen(look: Differences | null, below: Below | null, before: Page, after: Page, told: Box[], traveled: Box[], strayed: Box[]): Change[] {
+  const whole = after.width * after.fold, first = look?.regions ?? [];
+  if (first.some(r => area(r.box) > whole * .6)) return [];
+  // A new part of the page is told by the words in it. Its background says nothing more.
+  const deep = (below?.regions ?? []).filter(r => !told.some(b => shared(r.box, b) >= area(b) * .8));
+  // Below the first screen, what moved together with the page around it is in its place.
+  const left = [...first, ...deep].filter(r => covered(r.box, told) < .1 && covered(r.box, deep.includes(r) ? strayed : traveled) < .4);
   if (left.length > 3) return [{ type: 'changed', text: `${left.length > 9 ? 'Many' : left.length} places look different`, loud: false, boxes: left.map(r => r.box) }];
   const name = (r: Region): Change => {
     const inside = (r.kind === 'gone' ? before : after).items.filter(i => shared(r.box, i.box) >= area(r.box) * .8).sort((a, b) => area(a.box) - area(b.box))[0];
     if (inside) return { type: 'changed', text: `${WORD[inside.kind][0]} ${quote(inside, r.kind === 'gone' ? before : after)} looks different`, loud: false, boxes: [r.box] };
-    const where = `Something ${place(r.box, after)}`;
+    const where = `Something ${place(r.box, r.kind === 'gone' ? before : after)}`;
     return { type: r.kind, text: r.kind === 'changed' ? `${where} looks different` : where, loud: false, boxes: [r.box] };
   };
   // Several places inside one thing, or side by side, are told once.
@@ -120,8 +133,20 @@ function onlySeen(look: Differences, before: Page, after: Page, told: Box[], tra
   return out;
 }
 
-/** `look` is what the pictures say, when they differ enough to matter. */
-export function comparePages(before: Page, after: Page, look: Differences | null = null): Change[] {
+/** Where a place of the old page would be on the new one. */
+function carried([x, y, w, h]: Box, bands: Band[]): Box {
+  let by = 0;
+  for (const [oldTop, oldBottom, newTop, newBottom] of bands) {
+    if (y < oldTop) break;
+    // Inside of a part that changed, it stays as far from its beginning as it was.
+    if (y < oldBottom) return [x, Math.round(newTop + Math.min(y - oldTop, Math.max(0, newBottom - newTop - 1))), w, h];
+    by = newBottom - oldBottom;
+  }
+  return [x, Math.round(y + by), w, h];
+}
+
+/** `look` and `below` are what the pictures say, when they differ enough to matter. */
+export function comparePages(before: Page, after: Page, look: Differences | null = null, below: Below | null = null): Change[] {
   // Two different screens have nothing to compare. That one of them cannot be reached is the news.
   if (after.blocked !== before.blocked) return [after.blocked ? { type: 'changed', text: `The way to this screen is blocked: “${clip(after.blocked)}” is not there`, loud: true, boxes: [] } : { type: 'changed', text: `The way to this screen is open: “${clip(before.blocked!)}” is there`, loud: false, boxes: [] }];
   const { pairs, gone, fresh } = pair(before.items, after.items), out: Change[] = [];
@@ -161,12 +186,14 @@ export function comparePages(before: Page, after: Page, look: Differences | null
 
   const all = [...group('gone', gone, before), ...group('new', fresh, after), ...out];
   // When the whole page looks new, pointing at every place says nothing.
-  if (look && !everywhere) {
+  if ((look || below) && !everywhere) {
     const traveled = pairs.filter(([a, b]) => Math.abs(a.box[0] - b.box[0]) > 1 || Math.abs(a.box[1] - b.box[1]) > 1).flatMap(([a, b]) => [a.box, b.box]);
-    all.push(...onlySeen(look, before, after, all.flatMap(c => c.boxes), traveled));
-    const { x, y } = look.moved, far = Math.abs(x || y);
-    if (!all.length && !look.regions.length && far) all.push({ type: 'changed', text: `Part of the page moved ${y ? y > 0 ? 'down' : 'up' : x > 0 ? 'right' : 'left'}${far < 24 ? ' a little' : ''}`, loud: false, boxes: [] });
+    const strayed = pairs.filter(([a, b]) => { const [x, y] = carried(a.box, below?.bands ?? []); return Math.abs(x - b.box[0]) > 1 || Math.abs(y - b.box[1]) > 1; }).flatMap(([a, b]) => [a.box, b.box]);
+    all.push(...onlySeen(look, below, before, after, all.flatMap(c => c.boxes), traveled, strayed));
+    const { x, y } = look?.moved ?? { x: 0, y: 0 }, far = Math.abs(x || y);
+    if (!all.length && !look?.regions.length && far) all.push({ type: 'changed', text: `Part of the page moved ${y ? y > 0 ? 'down' : 'up' : x > 0 ? 'right' : 'left'}${far < 24 ? ' a little' : ''}`, loud: false, boxes: [] });
   }
+  if (below?.bands.length) for (const c of all) if (c.type === 'gone' && c.boxes.length) c.now = c.boxes.map(b => carried(b, below.bands));
   const order = ['gone', 'new', 'changed'];
   return all.sort((a, b) => Number(b.loud) - Number(a.loud) || order.indexOf(a.type) - order.indexOf(b.type));
 }
