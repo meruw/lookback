@@ -1,14 +1,26 @@
 {
   "name": "lookback",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A visual history of what your app looked like, read from GitHub.",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/meruw/lookback.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meruw/lookback.git"
+  },
   "type": "module",
-  "bin": { "lookback": "dist/main.js" },
-  "files": ["dist", "web", "src/engine.wasm", "engine/LICENSE-pixelmatch"],
-  "engines": { "node": ">=22.18" },
+  "bin": {
+    "lookback": "dist/main.js"
+  },
+  "files": [
+    "dist",
+    "web",
+    "src/engine.wasm",
+    "engine/LICENSE-pixelmatch"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "start": "node src/main.ts",
     "test": "node --test --test-concurrency=4 test/*.test.ts",
