@@ -1,0 +1,95 @@
+name: Lookback
+description: A visual history of your app that keeps itself up to date.
+author: meruw
+branding:
+  icon: film
+  color: red
+
+inputs:
+  build:
+    description: Build the versions that need it, as apps made with React, Vite or Next.js do.
+    default: 'false'
+  phone:
+    description: Follow how the app looks on a phone too.
+    default: 'true'
+  pages:
+    description: Pages to follow, one per line, such as about/. The home page when empty.
+    default: ''
+  app:
+    description: Folder of the web app, such as apps/web. Found automatically when empty.
+    default: ''
+  language:
+    description: Language to ask the app for, such as en-US.
+    default: en-US
+  settings:
+    description: Public settings the app needs while building, one NAME=value per line.
+    default: ''
+  answers:
+    description: File of this repository with recorded answers of the app's server. See --record.
+    default: ''
+  max:
+    description: How many commits to go back, at most 1000.
+    default: '100'
+  publish:
+    description: Put the history on GitHub Pages. With false it is only saved in a folder.
+    default: 'true'
+  folder:
+    description: Folder where the page is saved.
+    default: lookback-history
+  repository:
+    description: Repository to follow, as owner/repo. This one when empty.
+    default: ''
+  token:
+    description: Token to read the repository with.
+    default: ${{ github.token }}
+
+outputs:
+  url:
+    description: Address of the page, when it was published.
+    value: ${{ steps.publish.outputs.page_url }}
+  folder:
+    description: Folder with the page.
+    value: ${{ steps.make.outputs.folder }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+    - shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+    # Pictures that were taken once are never taken again.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ runner.temp }}/lookback/*/shots
+          ${{ runner.temp }}/lookback/*/repo.git
+          ${{ runner.temp }}/lookback/*/sites*/*.txt
+        key: lookback-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: lookback-${{ runner.os }}-
+    - id: make
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/action/start.ts"
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        LOOKBACK_CACHE: ${{ runner.temp }}/lookback
+        LOOKBACK_REPOSITORY: ${{ inputs.repository || github.repository }}
+        LOOKBACK_BUILD: ${{ inputs.build }}
+        LOOKBACK_PHONE: ${{ inputs.phone }}
+        LOOKBACK_PAGES: ${{ inputs.pages }}
+        LOOKBACK_APP: ${{ inputs.app }}
+        LOOKBACK_LANGUAGE: ${{ inputs.language }}
+        LOOKBACK_SETTINGS: ${{ inputs.settings }}
+        LOOKBACK_ANSWERS: ${{ inputs.answers }}
+        LOOKBACK_MAX: ${{ inputs.max }}
+        LOOKBACK_PUBLISH: ${{ inputs.publish }}
+        LOOKBACK_FOLDER: ${{ inputs.folder }}
+    - if: inputs.publish == 'true'
+      uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      with:
+        path: ${{ steps.make.outputs.folder }}
+    - if: inputs.publish == 'true'
+      id: publish
+      uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

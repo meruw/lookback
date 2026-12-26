@@ -2,8 +2,14 @@
   "compilerOptions": {
     "target": "ES2024",
     "module": "NodeNext",
-    "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "types": ["node"],
+    "lib": [
+      "ES2024",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node"
+    ],
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
@@ -11,5 +17,10 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "engine"]
+  "include": [
+    "src",
+    "test",
+    "engine",
+    "action"
+  ]
 }

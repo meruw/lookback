@@ -114,6 +114,7 @@ if (values.once) {
     if (v.unseen.length) console.log(`   + ${v.unseen.length} ${v.unseen.length === 1 ? 'commit' : 'commits'} nobody would notice`);
   }
 }
+if (folder && !t.versions.length) stop(`There is nothing to share. ${t.failed[0]?.why ?? 'This project has no web page to open.'}`);
 if (folder && t.versions.length) {
   const shared = await share(project, album, camera, folder, values.address);
   console.log(`\nThe history is in ${folder}. Put that folder on any website to share it.`);
