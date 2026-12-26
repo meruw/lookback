@@ -16,17 +16,19 @@ const page = (body: string, style = '') => `<!doctype html><html lang="en"><titl
 const pages = {
   plain: page(words), drawn: page(words + court('#2f7d5b')), blue: page(words + court('#2b5fb8')),
   pushed: page(`<div style="height:60px"></div>${words}`), nudged: page(words, 'body{position:relative;top:10px}'), button: page(words, '#go{background:#e2582b;border-color:#e2582b}'),
-  dark: page(words, 'body{background:#10182c;color:#fff}'), more: page(words + court('#2f7d5b') + '<h2>Your next game</h2>')
+  dark: page(words, 'body{background:#10182c;color:#fff}'), more: page(words + court('#2f7d5b') + '<h2>Your next game</h2>'),
+  polyglot: page('<h1 id="hi"></h1><script>hi.textContent = navigator.language</script>')
 };
 type Name = keyof typeof pages;
 const shots = {} as Record<Name, Capture>;
 let server: Server, camera: Camera;
+const address = (n: Name) => `http://127.0.0.1:${(server.address() as AddressInfo).port}/${n}`;
 
 before(async () => {
   server = createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(pages[q.url!.slice(1) as Name] ?? ''); });
   await new Promise<void>(done => { server.listen(0, '127.0.0.1', done); });
   camera = await Camera.open();
-  await Promise.all((Object.keys(pages) as Name[]).map(async n => { shots[n] = await camera.shoot(`http://127.0.0.1:${(server.address() as AddressInfo).port}/${n}`, '2026-11-01T10:00:00Z'); }));
+  await Promise.all((Object.keys(pages) as Name[]).map(async n => { shots[n] = await camera.shoot(address(n), '2026-11-01T10:00:00Z'); }));
 });
 after(async () => { await camera?.close(); server?.close(); });
 
@@ -56,6 +58,13 @@ test('what only moved is not a change of its own', () => {
 });
 test('words that explain a change are enough', () => { assert.deepEqual(said('drawn', 'more'), ['new: Title “Your next game”']); });
 test('a whole new look is said once', () => { assert.deepEqual(said('plain', 'dark'), ['changed: New background']); });
+test('an app that speaks several languages is asked for one', async () => {
+  const seen = await Promise.all(['fr-FR', 'en-US'].map(async language => {
+    const other = await Camera.open(language);
+    try { return (await other.shoot(address('polyglot'), '2026-11-01T10:00:00Z')).page.items[0]?.name; } finally { await other.close(); }
+  }));
+  assert.deepEqual(seen, ['fr-FR', 'en-US']);
+});
 test('damaged pictures are refused and do no harm', () => {
   const { png } = shots.plain;
   assert.throws(() => comparePictures(png, Buffer.from('nothing')), /not a picture/);

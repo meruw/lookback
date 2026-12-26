@@ -164,7 +164,7 @@ export class Builder {
 /** The one line of a build log that says what went wrong. */
 export function reason(log: string): string {
   const lines = log.replace(/\x1b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).filter(Boolean);
-  const useful = lines.filter(l => l.length > 12 && !/:$/.test(l) && !/^at /.test(l) && !/^npm (error|ERR!) (code|path|command|A complete log)/i.test(l));
+  const useful = lines.filter(l => l.length > 12 && !/:$/.test(l) && !/^(at |errors?: \[)/.test(l) && !/^npm (error|ERR!) (code|path|command|A complete log)/i.test(l));
   const line = useful.find(l => /error|could not|cannot|can't|failed to/i.test(l)) ?? useful.at(-1) ?? lines.at(-1) ?? 'No reason was given.';
   return line.length > 180 ? line.slice(0, 179) + '…' : line;
 }

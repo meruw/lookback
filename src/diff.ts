@@ -9,8 +9,8 @@ export type Item = { kind: Kind; name: string; box: Box; size: number; color: st
 export type Page = { items: Item[]; back: string; font: string; width: number; height: number; errors: number;
   /** Requests for data that nobody answered, because the app's server is not here. */
   missing: number };
-/** Height of the first screen: what people see before they scroll. */
-const FOLD = 800;
+/** Size of the first screen: what people see before they scroll. */
+const WIDE = 1280, FOLD = 800;
 export type Change = { type: 'gone' | 'new' | 'changed'; text: string; loud: boolean; boxes: Box[] };
 
 const WORD: Record<Kind, [one: string, many: string]> = {
@@ -19,7 +19,15 @@ const WORD: Record<Kind, [one: string, many: string]> = {
 };
 const KINDS = Object.keys(WORD) as Kind[];
 const clip = (s: string, n = 48) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
-const quote = (i: Item) => i.name ? `“${clip(i.name)}”` : 'without a name';
+
+/** Where something is, as a person would point at it. */
+function place([x, y, w, h]: Box): string {
+  const third = (at: number, all: number) => at < all / 3 ? 0 : at < all * 2 / 3 ? 1 : 2, column = third(x + w / 2, WIDE), row = third(y + h / 2, FOLD);
+  if (y >= FOLD) return 'further down';
+  if (row === 1) return ['on the left', 'in the middle', 'on the right'][column]!;
+  return `at the ${row ? 'bottom' : 'top'}${[' left', '', ' right'][column]!}`;
+}
+const quote = (i: Item) => i.name ? `“${clip(i.name)}”` : place(i.box);
 
 /** Quotes a reworded text from just before the first word that differs, so the change is in view. */
 function quoteChange(before: string, after: string): string {
@@ -84,23 +92,16 @@ function shared([ax, ay, aw, ah]: Box, [bx, by, bw, bh]: Box): number {
 /** Part of a box that the others cover, from 0 to 1. */
 const covered = (box: Box, by: Box[]) => by.reduce((sum, b) => sum + shared(box, b), 0) / Math.max(1, area(box));
 
-/** Where something is, as a person would point at it. */
-function place([x, y, w, h]: Box, width: number): string {
-  const third = (at: number, all: number) => at < all / 3 ? 0 : at < all * 2 / 3 ? 1 : 2, column = third(x + w / 2, width), row = third(y + h / 2, FOLD);
-  if (row === 1) return ['on the left', 'in the middle', 'on the right'][column]!;
-  return `at the ${row ? 'bottom' : 'top'}${[' left', '', ' right'][column]!}`;
-}
-
 /** What only the pictures can tell: places that look different although no word says why. */
 function onlySeen(look: Differences, before: Page, after: Page, told: Box[], traveled: Box[]): Change[] {
-  const whole = after.width * FOLD;
+  const whole = WIDE * FOLD;
   if (look.regions.some(r => area(r.box) > whole * .6)) return [];
   const left = look.regions.filter(r => covered(r.box, told) < .1 && covered(r.box, traveled) < .4);
-  if (left.length > 3) return [{ type: 'changed', text: `${left.length} places look different`, loud: false, boxes: left.map(r => r.box) }];
+  if (left.length > 3) return [{ type: 'changed', text: `${left.length > 9 ? 'Many' : left.length} places look different`, loud: false, boxes: left.map(r => r.box) }];
   const name = (r: Region): Change => {
     const inside = (r.kind === 'gone' ? before : after).items.filter(i => shared(r.box, i.box) >= area(r.box) * .8).sort((a, b) => area(a.box) - area(b.box))[0];
     if (inside) return { type: 'changed', text: `${WORD[inside.kind][0]} ${quote(inside)} looks different`, loud: false, boxes: [r.box] };
-    const where = `Something ${place(r.box, after.width)}`;
+    const where = `Something ${place(r.box)}`;
     return { type: r.kind, text: r.kind === 'changed' ? `${where} looks different` : where, loud: false, boxes: [r.box] };
   };
   // Several places inside one thing, or side by side, are told once.

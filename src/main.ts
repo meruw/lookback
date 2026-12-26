@@ -14,20 +14,20 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     page: { type: 'string', default: '/' }, max: { type: 'string', default: '100' }, port: { type: 'string', default: '4173' }, once: { type: 'boolean', default: false },
-    build: { type: 'boolean', default: false }, app: { type: 'string' }, env: { type: 'string' }, restore: { type: 'boolean', default: false }, jobs: { type: 'string' }
+    build: { type: 'boolean', default: false }, app: { type: 'string' }, env: { type: 'string' }, restore: { type: 'boolean', default: false }, jobs: { type: 'string' }, lang: { type: 'string' }
   }
 });
 const name = positionals[0] ?? '', max = Number(values.max), port = Number(values.port), jobs = Number(values.jobs ?? (values.build ? Math.max(1, Math.min(4, Math.floor(availableParallelism() / 3))) : 4));
-if (!isRepo(name) || !Number.isInteger(max) || max < 1 || max > 1000 || !Number.isInteger(port) || !Number.isInteger(jobs) || jobs < 1 || jobs > 16) {
-  console.error('Usage: node src/main.ts <owner>/<repo> [--build] [--restore] [--app apps/web] [--env .env.local] [--page about/] [--max 100] [--jobs 4] [--port 4173]');
+if (!isRepo(name) || !Number.isInteger(max) || max < 1 || max > 1000 || !Number.isInteger(port) || !Number.isInteger(jobs) || jobs < 1 || jobs > 16 || (values.lang && !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i.test(values.lang))) {
+  console.error('Usage: node src/main.ts <owner>/<repo> [--build] [--restore] [--app apps/web] [--env .env.local] [--page about/] [--lang en-US] [--max 100] [--jobs 4] [--port 4173]');
   process.exit(1);
 }
 
 const started = performance.now(), cache = join(process.env.LOOKBACK_CACHE ?? join(tmpdir(), 'lookback'), name.replace('/', '__').toLowerCase());
-const [project, repo, camera] = await Promise.all([readProject(name, max), Repo.open(`https://github.com/${name}.git`, join(cache, 'repo.git')), Camera.open()]);
+const [project, repo, camera] = await Promise.all([readProject(name, max), Repo.open(`https://github.com/${name}.git`, join(cache, 'repo.git')), Camera.open(values.lang)]);
 const builder = new Builder(repo, cache, values.env && resolve(values.env));
 const source = new Source(project, repo, values.page, builder, values.build, values.app?.replace(/^[./\\]+|[/\\]+$/g, '').replaceAll('\\', '/'));
-const album = new Album(join(cache, 'shots'), `${values.page} ${values.app ?? ''}${builder.tag && ` ${builder.tag}`}`);
+const album = new Album(join(cache, 'shots'), `${values.page} ${values.app ?? ''}${builder.tag && ` ${builder.tag}`}${values.lang ? ` in ${values.lang}` : ''}`);
 if (values.restore && !project.writable) console.log('You cannot add to this repository, so going back is off.');
 const restorer = values.restore && project.writable ? new Restorer(project, repo, new GitHubHub(name, project.branch)) : null;
 const host = await serve(project, source, album, port, restorer);

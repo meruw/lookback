@@ -9,15 +9,16 @@ export type Capture = { png: Buffer; page: Page };
 const TRACKERS = /(^|\.)(google-analytics|googletagmanager|doubleclick|hotjar|segment|mixpanel|plausible|clarity|sentry|goatcounter|umami)\./;
 
 export class Camera {
-  readonly #browser: Browser;
-  private constructor(browser: Browser) { this.#browser = browser; }
+  readonly #browser: Browser; readonly #language: string | undefined;
+  private constructor(browser: Browser, language?: string) { this.#browser = browser; this.#language = language; }
 
-  /** Uses a browser that is already installed; nothing is downloaded. */
-  static async open(): Promise<Camera> {
+  /** Uses a browser that is already installed; nothing is downloaded. Apps that speak several
+   * languages are asked for `language`, or for the one of this computer. */
+  static async open(language?: string): Promise<Camera> {
     const args = ['--enable-unsafe-swiftshader', '--hide-scrollbars', '--mute-audio'];
     let last: unknown;
     for (const channel of ['msedge', 'chrome']) {
-      try { return new Camera(await chromium.launch({ channel, args })); } catch (error) { last = error; }
+      try { return new Camera(await chromium.launch({ channel, args }), language); } catch (error) { last = error; }
     }
     throw new Error('Lookback needs Microsoft Edge or Google Chrome to take pictures.', { cause: last });
   }
@@ -26,7 +27,7 @@ export class Camera {
 
   async shoot(url: string, date: string): Promise<Capture> {
     const home = new URL(url).host;
-    const context = await this.#browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block', acceptDownloads: false });
+    const context = await this.#browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block', acceptDownloads: false, ...(this.#language && { locale: this.#language }) });
     let errors = 0, missing = 0;
     try {
       // Old versions may load fonts and libraries, but never send anything anywhere.

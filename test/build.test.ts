@@ -120,6 +120,7 @@ test('only links that belong to a single commit are used', () => {
 test('the reason for a failed build is the line that explains it', () => {
   assert.equal(reason('\u001b[31merror during build:\u001b[39m\nCould not resolve "../name" from "src/App.tsx"\nfile: /tmp/w0/src/App.tsx\n    at error (node.js:1:2)'), 'Could not resolve "../name" from "src/App.tsx"');
   assert.equal(reason('npm error code ETARGET\nnpm error notarget No matching version found for a@^9.'), 'npm error notarget No matching version found for a@^9.');
+  assert.equal(reason('Build failed with 1 error:\nerrors: [Getter/Setter]\nCould not resolve "./tree"'), 'Could not resolve "./tree"');
   assert.equal(reason(''), 'No reason was given.');
 });
 test('only the main line of a branch is followed', () => {

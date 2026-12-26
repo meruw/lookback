@@ -22,6 +22,11 @@ test('a reworded button is one change, not one gone and one new', () => {
   assert.deepEqual(say(page([item('button', 'Book it')]), page([item('button', 'Reserve now')])), ['changed: Button “Book it” now says “Reserve now”']);
 });
 
+test('things without a name are called by their place', () => {
+  const picture = (box: Item['box']) => item('picture', '', { box });
+  assert.deepEqual(say(page([]), page([picture([440, 280, 400, 240]), picture([900, 40, 200, 100]), picture([0, 900, 300, 200])])), ['new: Picture in the middle', 'new: Picture at the top right', 'new: Picture further down']);
+});
+
 test('moving something is not a change', () => {
   assert.deepEqual(say(page([item('button', 'Book')]), page([item('button', 'Book', { box: [600, 500, 100, 40] })])), []);
 });
