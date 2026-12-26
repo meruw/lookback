@@ -46,18 +46,18 @@ before(async () => {
   });
   project = { repo: 'test/courts', branch: 'main', folder: '', base: '/', writable: false, hidden: false, url: null, live: null, commits, links: new Map() };
   const [repo, eye] = await Promise.all([Repo.open(work, join(dir, 'repo.git')), Camera.open()]);
-  camera = eye; album = new Album(join(dir, 'shots'), '/');
-  source = new Source(project, repo, '/', new Builder(repo, dir));
+  camera = eye; album = new Album(join(dir, 'shots'));
+  source = new Source(project, repo, ['/'], new Builder(repo, dir));
   host = await serve(project, source, album);
   timeline = await album.fill(project, source, camera);
 });
 after(async () => { await camera?.close(); host?.close(); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
 
-const said = (title: string) => timeline.versions.find(v => v.title === title)?.changes.map(c => `${c.type}: ${c.text}`);
+const said = (title: string) => timeline.versions.find(v => v.title === title)?.looks[0]!.changes.map(c => `${c.type}: ${c.text}`);
 
 test('only the versions a person could tell apart are kept', () => {
   assert.deepEqual(timeline.versions.map(v => v.title), ['Start with a form', 'Club colors', 'Clearer button', 'Show the next game', 'Bring the button back', 'Add a banner', 'Add moving stars', 'Ask a server'],
-    JSON.stringify(timeline.versions.map(v => [v.title, v.differs, v.changes.map(c => c.text)])));
+    JSON.stringify(timeline.versions.map(v => [v.title, v.looks[0]!.differs, v.looks[0]!.changes.map(c => c.text)])));
   assert.deepEqual(timeline.versions[1]!.unseen, ['Write the readme', 'Tidy the styles']);
 });
 test('a new look is noticed', () => { assert.ok(said('Club colors')!.includes('changed: New background')); });
@@ -68,7 +68,7 @@ test('the moment the button vanished is noticed', () => {
 test('its return is noticed', () => { assert.deepEqual(said('Bring the button back'), ['new: Button “Book court 3”']); });
 test('a button that can no longer be pressed is noticed', () => { assert.ok(said('Add a banner')!.includes('changed: Button “Book court 3” is covered by something else')); });
 test('a version without a page is listed apart', () => { assert.deepEqual(timeline.failed.map(f => f.title), ['Oops']); });
-test('an app that misses its server is marked', () => { assert.deepEqual(timeline.versions.filter(v => v.alone).map(v => v.title), ['Ask a server']); });
+test('an app that misses its server is marked', () => { assert.deepEqual(timeline.versions.filter(v => v.looks[0]!.alone).map(v => v.title), ['Ask a server']); });
 test('any two versions can be compared', async () => {
   const [first, , , next] = timeline.versions;
   assert.ok((await album.compare(first!.sha, next!.sha))!.some(c => c.type === 'gone' && c.text === 'Button “Submit”'));

@@ -7,10 +7,10 @@ export type Kind = 'button' | 'field' | 'heading' | 'link' | 'picture' | 'text';
 export type Box = [x: number, y: number, width: number, height: number];
 export type Item = { kind: Kind; name: string; box: Box; size: number; color: string; back: string; key: string; covered: boolean };
 export type Page = { items: Item[]; back: string; font: string; width: number; height: number; errors: number;
+  /** Height of the first screen: what people see before they scroll. */
+  fold: number;
   /** Requests for data that nobody answered, because the app's server is not here. */
   missing: number };
-/** Size of the first screen: what people see before they scroll. */
-const WIDE = 1280, FOLD = 800;
 export type Change = { type: 'gone' | 'new' | 'changed'; text: string; loud: boolean; boxes: Box[] };
 
 const WORD: Record<Kind, [one: string, many: string]> = {
@@ -21,13 +21,13 @@ const KINDS = Object.keys(WORD) as Kind[];
 const clip = (s: string, n = 48) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
 
 /** Where something is, as a person would point at it. */
-function place([x, y, w, h]: Box): string {
-  const third = (at: number, all: number) => at < all / 3 ? 0 : at < all * 2 / 3 ? 1 : 2, column = third(x + w / 2, WIDE), row = third(y + h / 2, FOLD);
-  if (y >= FOLD) return 'further down';
+function place([x, y, w, h]: Box, { width, fold }: Page): string {
+  const third = (at: number, all: number) => at < all / 3 ? 0 : at < all * 2 / 3 ? 1 : 2, column = third(x + w / 2, width), row = third(y + h / 2, fold);
+  if (y >= fold) return 'further down';
   if (row === 1) return ['on the left', 'in the middle', 'on the right'][column]!;
   return `at the ${row ? 'bottom' : 'top'}${[' left', '', ' right'][column]!}`;
 }
-const quote = (i: Item) => i.name ? `“${clip(i.name)}”` : place(i.box);
+const quote = (i: Item, on: Page) => i.name ? `“${clip(i.name)}”` : place(i.box, on);
 
 /** Quotes a reworded text from just before the first word that differs, so the change is in view. */
 function quoteChange(before: string, after: string): string {
@@ -75,12 +75,12 @@ function pair(before: Item[], after: Item[]) {
   return { pairs, gone: [...old], fresh: [...now] };
 }
 
-function group(type: 'gone' | 'new', items: Item[]): Change[] {
+function group(type: 'gone' | 'new', items: Item[], on: Page): Change[] {
   return KINDS.flatMap(kind => {
     const some = items.filter(i => i.kind === kind), [one, many] = WORD[kind], loud = type === 'gone' && (kind === 'button' || kind === 'field');
     if (!some.length) return [];
-    if (some.length <= (kind === 'text' ? 1 : 3)) return some.map(i => ({ type, text: `${one} ${quote(i)}`, loud, boxes: [i.box] }));
-    const named = some.filter(i => i.name).slice(0, 2).map(quote), rest = some.length - named.length;
+    if (some.length <= (kind === 'text' ? 1 : 3)) return some.map(i => ({ type, text: `${one} ${quote(i, on)}`, loud, boxes: [i.box] }));
+    const named = some.filter(i => i.name).slice(0, 2).map(i => quote(i, on)), rest = some.length - named.length;
     return [{ type, loud, boxes: some.map(i => i.box), text: kind === 'text' || !named.length ? `${some.length} ${many}` : `${some.length} ${many}: ${named.join(', ')}${rest ? ` and ${rest} more` : ''}` }];
   });
 }
@@ -94,14 +94,14 @@ const covered = (box: Box, by: Box[]) => by.reduce((sum, b) => sum + shared(box,
 
 /** What only the pictures can tell: places that look different although no word says why. */
 function onlySeen(look: Differences, before: Page, after: Page, told: Box[], traveled: Box[]): Change[] {
-  const whole = WIDE * FOLD;
+  const whole = after.width * after.fold;
   if (look.regions.some(r => area(r.box) > whole * .6)) return [];
   const left = look.regions.filter(r => covered(r.box, told) < .1 && covered(r.box, traveled) < .4);
   if (left.length > 3) return [{ type: 'changed', text: `${left.length > 9 ? 'Many' : left.length} places look different`, loud: false, boxes: left.map(r => r.box) }];
   const name = (r: Region): Change => {
     const inside = (r.kind === 'gone' ? before : after).items.filter(i => shared(r.box, i.box) >= area(r.box) * .8).sort((a, b) => area(a.box) - area(b.box))[0];
-    if (inside) return { type: 'changed', text: `${WORD[inside.kind][0]} ${quote(inside)} looks different`, loud: false, boxes: [r.box] };
-    const where = `Something ${place(r.box)}`;
+    if (inside) return { type: 'changed', text: `${WORD[inside.kind][0]} ${quote(inside, r.kind === 'gone' ? before : after)} looks different`, loud: false, boxes: [r.box] };
+    const where = `Something ${place(r.box, after)}`;
     return { type: r.kind, text: r.kind === 'changed' ? `${where} looks different` : where, loud: false, boxes: [r.box] };
   };
   // Several places inside one thing, or side by side, are told once.
@@ -117,12 +117,12 @@ export function comparePages(before: Page, after: Page, look: Differences | null
 
   let recolored = 0; const bigger: Item[] = [], smaller: Item[] = [], reworded: [Item, Item][] = [];
   for (const [a, b] of pairs) {
-    if (a.kind !== b.kind) changed(`${WORD[a.kind][0]} ${quote(b)} is now a ${WORD[b.kind][0].toLowerCase()}`, [b.box]);
-    if (b.covered && !a.covered) changed(`${WORD[b.kind][0]} ${quote(b)} is covered by something else`, [b.box], true);
+    if (a.kind !== b.kind) changed(`${WORD[a.kind][0]} ${quote(b, after)} is now a ${WORD[b.kind][0].toLowerCase()}`, [b.box]);
+    if (b.covered && !a.covered) changed(`${WORD[b.kind][0]} ${quote(b, after)} is covered by something else`, [b.box], true);
     // The name of a picture is a description for screen readers: nobody sees it change.
     if (a.name !== b.name && b.kind !== 'picture') {
       if (b.kind === 'text') reworded.push([a, b]);
-      else changed(`${WORD[b.kind][0]} ${quote(a)} now says ${quoteChange(a.name, b.name)}`, [b.box]);
+      else changed(`${WORD[b.kind][0]} ${quote(a, before)} now says ${quoteChange(a.name, b.name)}`, [b.box]);
     }
     if (!sameColor(a.color, b.color) || !sameColor(a.back, b.back)) recolored++;
     const ratio = b.kind === 'picture' ? Math.sqrt((b.box[2] * b.box[3]) / Math.max(1, a.box[2] * a.box[3])) : b.size / Math.max(1, a.size);
@@ -131,7 +131,7 @@ export function comparePages(before: Page, after: Page, look: Differences | null
   }
   const sized = (items: Item[], word: string) => {
     if (items.length > 3) changed(`${items.length} things are ${word}`, items.map(i => i.box));
-    else for (const i of items) changed(`${WORD[i.kind][0]} ${quote(i)} is ${word}`, [i.box]);
+    else for (const i of items) changed(`${WORD[i.kind][0]} ${quote(i, after)} is ${word}`, [i.box]);
   };
   sized(bigger, 'bigger'); sized(smaller, 'smaller');
   if (reworded.length) changed(reworded.length === 1 ? `Text now reads ${quoteChange(reworded[0]![0].name, reworded[0]![1].name)}` : `${reworded.length} paragraphs reworded`, reworded.map(([, b]) => b.box));
@@ -140,14 +140,14 @@ export function comparePages(before: Page, after: Page, look: Differences | null
   else if (pairs.length && recolored / pairs.length > .4) changed('New colors');
   if (before.font !== after.font) changed('New lettering');
   // Small moves are normal. Losing the first screen is not, even when nothing is missing.
-  const top = (i: Item) => i.box[1] + i.box[3] / 2 < FOLD && i.box[1] + i.box[3] > 0;
+  const top = (i: Item) => i.box[1] + i.box[3] / 2 < after.fold && i.box[1] + i.box[3] > 0;
   const was = pairs.filter(([a]) => top(a)), is = pairs.filter(([, b]) => top(b));
   if (was.length >= 3 && was.filter(([, b]) => !top(b)).length > was.length / 2) changed('Most of the first screen moved out of view', [], true);
   else if (is.length >= 3 && is.filter(([a]) => !top(a)).length > is.length / 2) changed('Most of the first screen came into view');
   const everywhere = out.length > small;
   if (after.errors && !before.errors) changed('The page reports an error', [], true);
 
-  const all = [...group('gone', gone), ...group('new', fresh), ...out];
+  const all = [...group('gone', gone, before), ...group('new', fresh, after), ...out];
   // When the whole page looks new, pointing at every place says nothing.
   if (look && !everywhere) {
     const traveled = pairs.filter(([a, b]) => Math.abs(a.box[0] - b.box[0]) > 1 || Math.abs(a.box[1] - b.box[1]) > 1).flatMap(([a, b]) => [a.box, b.box]);

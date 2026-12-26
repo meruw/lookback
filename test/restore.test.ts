@@ -51,8 +51,8 @@ beforeEach(async () => {
   project = { repo: 'test/courts', branch: 'main', folder: '', base: '/', writable: true, hidden: false, url: null, live: null, commits: [...commits], links: new Map() };
   repo = await Repo.open(origin, join(dir, 'repo.git'));
   hub = new FolderHub(); restorer = new Restorer(project, repo, hub);
-  const source = new Source(project, repo, '/', new Builder(repo, dir));
-  album = new Album(join(dir, 'shots'), '/');
+  const source = new Source(project, repo, ['/'], new Builder(repo, dir));
+  album = new Album(join(dir, 'shots'));
   host = await serve(project, source, album, 0, restorer);
   await album.fill(project, source, camera);
 });
@@ -132,7 +132,7 @@ test('only the app itself can ask for a change', async () => {
 });
 
 test('without permission there is no key and no way to change anything', async () => {
-  const closed = await serve(project, new Source(project, repo, '/', new Builder(repo, dir)), album), was = host;
+  const closed = await serve(project, new Source(project, repo, ['/'], new Builder(repo, dir)), album), was = host;
   host = closed;
   try {
     assert.equal('key' in JSON.parse((await ask({}, {}, 'GET', '/api/timeline')).text), false);

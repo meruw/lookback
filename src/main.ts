@@ -11,7 +11,7 @@ import { Restorer } from './restore.ts';
 import { serve, type Host } from './server.ts';
 import { checkFolder, share } from './share.ts';
 import { Source } from './source.ts';
-import { Album } from './timeline.ts';
+import { Album, viewsOf } from './timeline.ts';
 import { explain } from './trouble.ts';
 
 const HELP = `Lookback shows what an app looked like at every commit.
@@ -24,7 +24,8 @@ const HELP = `Lookback shows what an app looked like at every commit.
   --address <url>    Where that page will live, so that links to it show a picture
   --app <folder>     Folder of the web app, such as apps/web
   --env <file>       Public settings the app needs while building
-  --page <path>      Page to follow, such as about/
+  --page <path>      Page to follow, such as about/. Repeat it to follow several
+  --phone            Follow how it looks on a phone too
   --lang <language>  Language to ask the app for, such as en-US
   --max <number>     How many commits to go back (100, at most 1000)
   --jobs <number>    How many versions to prepare at the same time (at most 16)
@@ -38,7 +39,7 @@ const { values, positionals } = (() => {
     return parseArgs({
       allowPositionals: true,
       options: {
-        page: { type: 'string', default: '/' }, max: { type: 'string', default: '100' }, port: { type: 'string' }, once: { type: 'boolean', default: false },
+        page: { type: 'string', multiple: true, default: ['/'] }, phone: { type: 'boolean', default: false }, max: { type: 'string', default: '100' }, port: { type: 'string' }, once: { type: 'boolean', default: false },
         build: { type: 'boolean', default: false }, app: { type: 'string' }, env: { type: 'string' }, restore: { type: 'boolean', default: false }, jobs: { type: 'string' },
         lang: { type: 'string' }, share: { type: 'string' }, address: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }
       }
@@ -68,7 +69,7 @@ const started = performance.now(), cache = join(process.env.LOOKBACK_CACHE ?? jo
 const [project, repo, camera] = await Promise.all([readProject(name, max), Repo.open(`https://github.com/${name}.git`, join(cache, 'repo.git')), Camera.open(values.lang)]);
 const builder = new Builder(repo, cache, values.env && resolve(values.env));
 const source = new Source(project, repo, values.page, builder, values.build, values.app?.replace(/^[./\\]+|[/\\]+$/g, '').replaceAll('\\', '/'));
-const album = new Album(join(cache, 'shots'), `${values.page} ${values.app ?? ''}${builder.tag && ` ${builder.tag}`}${values.lang ? ` in ${values.lang}` : ''}`);
+const album = new Album(join(cache, 'shots'), viewsOf(values.page, values.phone), `${values.app ?? ''}${builder.tag && ` ${builder.tag}`}${values.lang ? ` in ${values.lang}` : ''}`);
 if (values.restore && !project.writable) console.log('You cannot add to this repository, so going back is off.');
 const restorer = values.restore && project.writable ? new Restorer(project, repo, new GitHubHub(name, project.branch)) : null;
 const open = async (at: number, tries: number): Promise<Host> => serve(project, source, album, at, restorer).catch((e: NodeJS.ErrnoException) => {
@@ -80,21 +81,25 @@ console.log(`Lookback is open at http://localhost:${host.port}`);
 
 const t = await album.fill(project, source, camera, jobs).finally(() => builder.tidy());
 console.log(`${project.commits.length} commits became ${t.versions.length} versions you can see, in ${((performance.now() - started) / 1000).toFixed(1)} s.`);
-const alone = t.versions.filter(v => v.alone).length;
+const alone = t.versions.filter(v => v.looks.some(l => l?.alone)).length;
 if (alone) console.log(`  ${alone} of them asked for data from a server that is not running here, so they may look emptier than they were.`);
 for (const f of t.failed.slice(0, 12)) console.log(`  No picture for ${f.sha.slice(0, 7)}: ${f.why}`);
 if (t.failed.length > 12) console.log(`  And ${t.failed.length - 12} more without a picture.`);
 if (values.once) {
   for (const v of t.versions) {
-    console.log(`\n${v.date.slice(0, 10)}  ${v.sha.slice(0, 7)}  ${v.title}  (${(v.differs * 100).toFixed(1)}% of the picture)`);
-    for (const c of v.changes) console.log(`   ${c.type.padEnd(8)}${c.text}`);
+    console.log(`\n${v.date.slice(0, 10)}  ${v.sha.slice(0, 7)}  ${v.title}`);
+    for (const [i, { name: page, screen }] of t.views.entries()) {
+      const look = v.looks[i];
+      if (t.views.length > 1 && look && (look.changes.length || look.differs >= .002)) console.log(` ${page}, ${screen}`);
+      for (const c of look?.changes ?? []) console.log(`   ${c.type.padEnd(8)}${c.text}`);
+    }
     if (v.unseen.length) console.log(`   + ${v.unseen.length} ${v.unseen.length === 1 ? 'commit' : 'commits'} nobody would notice`);
   }
 }
 if (folder && t.versions.length) {
   const shared = await share(project, album, camera, folder, values.address);
   console.log(`\nThe history is in ${folder}. Put that folder on any website to share it.`);
-  console.log(`Whoever opens it sees ${shared} pictures of ${name} and the titles of their commits${project.hidden ? ', although the repository is private' : ''}.`);
+  console.log(`Whoever opens it sees ${shared} ${shared === 1 ? 'picture' : 'pictures'} of ${name} and the titles of their commits${project.hidden ? ', although the repository is private' : ''}.`);
 }
 await camera.close();
 if (values.once || folder) host.close();

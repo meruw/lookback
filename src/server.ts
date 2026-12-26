@@ -9,8 +9,6 @@ import { Refusal, type Restorer } from './restore.ts';
 import type { Source } from './source.ts';
 import type { Album } from './timeline.ts';
 
-const SHA = /^[0-9a-f]{40}$/;
-
 export type Host = { port: number; close: () => void };
 
 export async function serve(project: Project, source: Source, album: Album, port = 0, restorer: Restorer | null = null): Promise<Host> {
@@ -43,12 +41,12 @@ export async function serve(project: Project, source: Source, album: Album, port
       catch (e) { if (!(e instanceof Refusal)) throw e; return send(409, 'application/json', JSON.stringify({ why: e.message })); }
     }
     if (url.pathname === '/api/compare') {
-      const changes = await album.compare(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '');
+      const changes = await album.compare(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '', Number(url.searchParams.get('view') ?? 0));
       return changes ? send(200, 'application/json', JSON.stringify(changes)) : send(404, 'application/json', '[]');
     }
-    const shot = /^\/shots\/([0-9a-f]{40})\.png$/.exec(url.pathname)?.[1];
-    if (shot && SHA.test(shot) && known.has(shot)) {
-      const png = await album.picture(shot).catch(() => null);
+    const [, view, shot] = /^\/shots\/(\d{1,2})\/([0-9a-f]{40})\.png$/.exec(url.pathname) ?? [];
+    if (shot && known.has(shot)) {
+      const png = await album.picture(shot, Number(view)).catch(() => null);
       return png ? send(200, 'image/png', png, { 'cache-control': 'max-age=3600' }) : send(404, 'text/plain', 'No picture.');
     }
     return send(404, 'text/plain', 'Nothing here.');
@@ -76,6 +74,6 @@ export async function serve(project: Project, source: Source, album: Album, port
 
   await new Promise<void>((done, fail) => { server.once('error', fail); server.listen(port, '127.0.0.1', done); });
   const real = (server.address() as AddressInfo).port;
-  source.local = sha => `http://v${sha}.localhost:${real}${project.base}${source.path.replace(/^\//, '')}`;
+  source.local = (sha, page = '') => `http://v${sha}.localhost:${real}${project.base}${page.replace(/^\//, '')}`;
   return { port: real, close: () => { server.close(); server.closeAllConnections(); } };
 }

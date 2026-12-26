@@ -34,8 +34,8 @@ before(async () => {
   });
   project = { repo: 'test/courts', branch: 'main', folder: '', base: '/', writable: true, hidden: true, url: null, live: commits[2]!.sha, commits, links: new Map() };
   const [repo, eye] = await Promise.all([Repo.open(work, join(dir, 'repo.git')), Camera.open()]);
-  camera = eye; album = new Album(join(dir, 'shots'), '/');
-  const source = new Source(project, repo, '/', new Builder(repo, dir)), host = await serve(project, source, album);
+  camera = eye; album = new Album(join(dir, 'shots'));
+  const source = new Source(project, repo, ['/'], new Builder(repo, dir)), host = await serve(project, source, album);
   await album.fill(project, source, camera);
   host.close();
   await share(project, album, camera, out, 'https://example.com/my-history');
@@ -50,7 +50,7 @@ test('only what the page needs is saved', () => {
   assert.equal(readdirSync(join(out, 'pictures')).length, 3);
   const all = readFileSync(join(out, 'history.js'), 'utf8') + readFileSync(join(out, 'index.html'), 'utf8');
   for (const secret of ['Private Person', 'secret note', 'Tidy up', 'Oops', 'localhost', tmpdir()]) assert.ok(!all.includes(secret), secret);
-  assert.match(all, /og:image" content="https:\/\/example\.com\/my-history\/pictures\/[0-9a-f]{12}\.webp"/);
+  assert.match(all, /og:image" content="https:\/\/example\.com\/my-history\/pictures\/[0-9a-f]{16}\.webp"/);
 });
 
 test('a visitor can look around, compare and nothing else', async () => {

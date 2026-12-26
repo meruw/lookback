@@ -7,18 +7,19 @@ import type { Builder } from './build.ts';
 import { alive, type Project } from './github.ts';
 import { TYPES, type Repo, type Served } from './repo.ts';
 
-export type Place = { address: string; stop?: () => Promise<void> };
+export type Place = { at: (page: string) => string; stop?: () => Promise<void> };
+const bare = (page: string) => page.replace(/^\//, '');
 type Way = { how: 'ready' } | { how: 'app'; app: App } | { how: 'none' };
 
 export class Source {
   readonly #project: Project; readonly #repo: Repo; readonly #builder: Builder; readonly #mayBuild: boolean; readonly #folder: string | undefined;
   readonly #ways = new Map<string, Promise<Way>>();
   /** Set once the local server is listening. */
-  local: (sha: string) => string = () => { throw new Error('The local server is not ready.'); };
-  readonly path: string;
+  local: (sha: string, page?: string) => string = () => { throw new Error('The local server is not ready.'); };
+  readonly pages: string[];
 
-  constructor(project: Project, repo: Repo, path: string, builder: Builder, mayBuild = false, folder?: string) {
-    this.#project = project; this.#repo = repo; this.path = path; this.#builder = builder; this.#mayBuild = mayBuild; this.#folder = folder;
+  constructor(project: Project, repo: Repo, pages: string[], builder: Builder, mayBuild = false, folder?: string) {
+    this.#project = project; this.#repo = repo; this.pages = pages; this.#builder = builder; this.#mayBuild = mayBuild; this.#folder = folder;
   }
 
   #way(sha: string): Promise<Way> {
@@ -29,8 +30,10 @@ export class Source {
   async #decide(sha: string): Promise<Way> {
     const { folder, base } = this.#project, app = await findApp(this.#repo, sha, this.#folder);
     if (this.#folder === undefined) {
-      const page = await this.#repo.read(sha, folder, base, '/') ?? await this.#repo.read(sha, folder, base, '/' + this.path.replace(/^\//, ''));
-      if (page?.type.startsWith('text/html') && !isSource(page.body.toString('utf8'))) return { how: 'ready' };
+      for (const path of ['', ...this.pages]) {
+        const page = await this.#repo.read(sha, folder, base, '/' + bare(path));
+        if (page?.type.startsWith('text/html')) { if (isSource(page.body.toString('utf8'))) break; return { how: 'ready' }; }
+      }
     }
     return app ? { how: 'app', app } : { how: 'none' };
   }
@@ -45,28 +48,29 @@ export class Source {
   async #published(sha: string, twins: string[]): Promise<string | null> {
     for (const s of [sha, ...twins]) {
       const link = this.#project.links.get(s);
-      if (link && await alive(link)) return new URL(this.path.replace(/^\//, ''), link).href;
+      if (link && await alive(link)) return link;
     }
     return null;
   }
 
   async place(sha: string, worker: number, twins: string[] = []): Promise<Place> {
     const way = await this.#way(sha);
-    if (way.how === 'ready') return { address: this.local(sha) };
+    if (way.how === 'ready') return { at: page => this.local(sha, page) };
     if (way.how === 'none') throw new Error('There is no web page in this version.');
-    if (this.#builder.has(sha)) return { address: this.local(sha) };
+    if (this.#builder.has(sha)) return { at: page => this.local(sha, page) };
     const link = await this.#published(sha, twins);
-    if (link) return { address: link };
+    if (link) return { at: page => new URL(bare(page), link).href };
     if (!this.#mayBuild) throw new Error('This version has to be built first. Start Lookback with --build if you trust this repository.');
     const running = await this.#builder.build(sha, way.app, worker);
-    return running ? { address: new URL(this.path.replace(/^\//, ''), running.url).href, stop: running.stop } : { address: this.local(sha) };
+    return running ? { at: page => new URL(bare(page), running.url).href, stop: running.stop } : { at: page => this.local(sha, page) };
   }
 
   /** Where a person can open this version later, if anywhere. */
-  async open(sha: string, twins: string[] = []): Promise<string | null> {
+  async open(sha: string, page: string, twins: string[] = []): Promise<string | null> {
     const way = await this.#way(sha);
-    if (way.how === 'ready' || this.#builder.has(sha)) return this.local(sha);
-    return way.how === 'app' ? this.#published(sha, twins) : null;
+    if (way.how === 'ready' || this.#builder.has(sha)) return this.local(sha, page);
+    const link = way.how === 'app' ? await this.#published(sha, twins) : null;
+    return link && new URL(bare(page), link).href;
   }
 
   async read(sha: string, urlPath: string, asPage = true): Promise<Served | null> {

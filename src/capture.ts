@@ -2,9 +2,13 @@
 import { chromium, type Browser } from 'playwright-core';
 import type { Item, Kind, Page } from './diff.ts';
 
-export const VIEW = { width: 1280, height: 800 };
+/** The two screens people use. Phones have finer screens, so their pictures have more pixels. */
+export const SCREENS = { computer: { width: 1280, height: 800, scale: 1 }, phone: { width: 390, height: 844, scale: 2 } };
+export type Screen = keyof typeof SCREENS;
 const TURNS = 6;
 export type Capture = { png: Buffer; page: Page };
+/** The version works, but it does not have this page. */
+export class NoPage extends Error {}
 
 const TRACKERS = /(^|\.)(google-analytics|googletagmanager|doubleclick|hotjar|segment|mixpanel|plausible|clarity|sentry|goatcounter|umami)\./;
 
@@ -40,9 +44,9 @@ export class Camera {
     } finally { await page.close(); }
   }
 
-  async shoot(url: string, date: string): Promise<Capture> {
-    const home = new URL(url).host;
-    const context = await this.#browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block', acceptDownloads: false, ...(this.#language && { locale: this.#language }) });
+  async shoot(url: string, date: string, screen: Screen = 'computer'): Promise<Capture> {
+    const home = new URL(url).host, { width, height, scale } = SCREENS[screen], phone = screen === 'phone';
+    const context = await this.#browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block', acceptDownloads: false, ...(this.#language && { locale: this.#language }) });
     let errors = 0, missing = 0;
     try {
       // Old versions may load fonts and libraries, but never send anything anywhere.
@@ -71,6 +75,7 @@ export class Camera {
       page.on('response', r => { if (r.status() >= 400 && /^(fetch|xhr)$/.test(r.request().resourceType())) missing++; });
       page.on('dialog', dialog => { dialog.dismiss().catch(() => {}); });
       const answer = await page.goto(url, { waitUntil: 'load', timeout: 20_000 });
+      if (answer?.status() === 404) throw new NoPage('This page is not in this version.');
       if (!answer?.ok()) throw new Error(`This version has no page here (${answer?.status() ?? 'no answer'}).`);
       await page.evaluate(() => document.fonts.ready.then(() => true));
       // Let the page start, then finish what it asked for, then show it.
@@ -100,13 +105,13 @@ export class Camera {
         await wait(250);
       }
       const seen = await page.evaluate(look);
-      return { png, page: { ...seen, errors, missing } };
+      return { png, page: { ...seen, fold: height, errors, missing } };
     } finally { await context.close(); }
   }
 }
 
 /** Runs inside the page. */
-function look(): Omit<Page, 'errors' | 'missing'> {
+function look(): Omit<Page, 'fold' | 'errors' | 'missing'> {
   const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
   const items: Item[] = [], solid = (c: string) => c !== 'transparent' && !/, 0\)$/.test(c);
   const all = 'button,[role=button],input,select,textarea,h1,h2,h3,[role=heading],a[href],img,svg[role=img],canvas,video,p,li,blockquote,figcaption';

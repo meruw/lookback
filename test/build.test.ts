@@ -49,8 +49,8 @@ before(async () => {
   project = { repo: 'test/shop', branch: 'main', folder: '', base: '/', writable: false, hidden: false, url: null, live: null, commits, links: new Map() };
   [repo, camera] = await Promise.all([Repo.open(work, join(dir, 'repo.git')), Camera.open()]);
   builder = new Builder(repo, dir);
-  source = new Source(project, repo, '/', builder, true);
-  const album = new Album(join(dir, 'shots'), '/');
+  source = new Source(project, repo, ['/'], builder, true);
+  const album = new Album(join(dir, 'shots'));
   host = await serve(project, source, album);
   timeline = await album.fill(project, source, camera, 2);
   await builder.tidy();
@@ -61,7 +61,7 @@ test('the web app is found among other packages', async () => {
   assert.deepEqual(await findApp(repo, project.commits[0]!.sha), { kind: 'other', folder: 'apps/web', root: 'apps/web', lock: 'apps/web/package-lock.json' });
 });
 test('each version is built and compared', () => {
-  assert.deepEqual(timeline.versions.map(v => [v.title, v.changes.map(c => c.text)]), [
+  assert.deepEqual(timeline.versions.map(v => [v.title, v.looks[0]!.changes.map(c => c.text)]), [
     ['Start', []], ['Rename the button', ['Button “Add to cart” now says “Buy now”']], ['Repair it', ['Button “Buy now” now says “Pay”']]
   ]);
 });
@@ -70,7 +70,7 @@ test('a version that does not build says why', () => {
   assert.deepEqual(timeline.failed.map(f => [f.title, f.why]), [['Break it', 'It did not build. Error: label is broken']]);
 });
 test('a version that does not build is not tried again', async () => {
-  const again = new Album(join(dir, 'shots'), '/'), never = new Source(project, repo, '/', builder, true);
+  const again = new Album(join(dir, 'shots')), never = new Source(project, repo, ['/'], builder, true);
   never.place = sha => { throw new Error(`Tried to prepare ${sha} again.`); };
   const second = await again.fill(project, never, camera, 2);
   assert.deepEqual([second.versions.length, second.failed.map(f => f.why)], [3, ['It did not build. Error: label is broken']]);
@@ -84,7 +84,7 @@ test('working copies are removed and finished sites stay', () => {
   assert.equal(builder.has(project.commits[0]!.sha), true);
 });
 test('without permission nothing is built', async () => {
-  const careful = new Source(project, repo, '/', new Builder(repo, join(dir, 'elsewhere')));
+  const careful = new Source(project, repo, ['/'], new Builder(repo, join(dir, 'elsewhere')));
   await assert.rejects(careful.place(project.commits[0]!.sha, 0), /--build/);
 });
 test('a published copy is used when it is still there, also from a twin commit', async () => {
@@ -92,9 +92,9 @@ test('a published copy is used when it is still there, also from a twin commit',
   await once(web, 'listening');
   const at = `http://127.0.0.1:${(web.address() as AddressInfo).port}`, [first, twin, third] = project.commits.map(c => c.sha) as [string, string, string];
   const links = new Map([[first, `${at}/gone`], [twin, `${at}/`], [third, `${at}/private`]]);
-  const linked = new Source({ ...project, links }, repo, '/', new Builder(repo, join(dir, 'elsewhere')));
+  const linked = new Source({ ...project, links }, repo, ['/'], new Builder(repo, join(dir, 'elsewhere')));
   try {
-    assert.deepEqual(await linked.place(first, 0, [twin]), { address: `${at}/` });
+    assert.equal((await linked.place(first, 0, [twin])).at('about/'), `${at}/about/`);
     await assert.rejects(linked.place(third, 0), /--build/);
   } finally { web.close(); web.closeAllConnections(); }
 });

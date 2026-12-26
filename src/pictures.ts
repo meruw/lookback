@@ -12,6 +12,8 @@ type Engine = {
 };
 export type Region = { kind: 'changed' | 'new' | 'gone'; box: Box; pixels: number };
 export type Differences = {
+  /** Width of the pictures, in their own pixels. */
+  width: number;
   /** Changed part of the picture, from 0 to 1. */
   share: number;
   /** Places where something really changed, the largest first. */
@@ -47,17 +49,17 @@ let last: Picture | null = null;
 
 export function comparePictures(before: Buffer, after: Buffer): Differences {
   const still = { share: 0, x: 0, y: 0 };
-  if (before.equals(after)) return { share: 0, regions: [], moved: still };
+  if (before.equals(after)) return { width: after.readUInt32BE(16), share: 0, regions: [], moved: still };
   const a = last?.png === before ? last : open(before);
   if (last && last !== a) engine.close_picture(last.at);
   last = null;
   let b: Picture;
   try { b = open(after); } catch (e) { engine.close_picture(a.at); throw e; }
   last = b;
-  if (a.width !== b.width || a.height !== b.height) { engine.close_picture(a.at); return { share: 1, regions: [], moved: still }; }
+  if (a.width !== b.width || a.height !== b.height) { engine.close_picture(a.at); return { width: b.width, share: 1, regions: [], moved: still }; }
   const answer = engine.diff(a.at, b.at), said = [...new Int32Array(engine.memory.buffer, answer + 4, new Uint32Array(engine.memory.buffer, answer, 1)[0]!)];
   engine.forget(answer); engine.close_picture(a.at);
   const [changed, moved, x, y] = said as [number, number, number, number], all = b.width * b.height, regions: Region[] = [];
   for (let i = 5; i < said.length; i += 6) regions.push({ kind: KINDS[said[i]!]!, box: said.slice(i + 1, i + 5) as Box, pixels: said[i + 5]! });
-  return { share: changed / all, regions, moved: { share: moved / all, x, y } };
+  return { width: b.width, share: changed / all, regions, moved: { share: moved / all, x, y } };
 }
