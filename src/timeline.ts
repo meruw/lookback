@@ -3,14 +3,15 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { boxOf, isLoud, mark, tell, type ProblemKind } from './checkup.ts';
-import { NoPage, SCREENS, type Camera, type Screen } from './capture.ts';
+import { NoPage, SCREENS, type Camera, type Capture, type Screen } from './capture.ts';
 import { comparePages, pair, type Box, type Change, type Item, type Kind, type Page } from './diff.ts';
 import type { Commit, Project } from './github.ts';
 import { comparePictures, compareWholes } from './pictures.ts';
 import type { Source } from './source.ts';
+import { scales, type Scales } from './weight.ts';
 
 /** Raise when a change in capture.ts makes old pictures outdated. */
-const EDITION = 17;
+const EDITION = 19;
 /** Below this share of changed pixels, and with nothing new or gone, nobody would notice. */
 const NOTICEABLE = .002;
 /** Below the first screen, where nobody looks first, places with fewer changed points than this are edges
@@ -98,12 +99,15 @@ const tallOf = (page: Page) => page.rest ? { tall: page.tall } : {};
 const pageOf = (s: Shot): Page | null | undefined => s instanceof Error ? undefined : s?.page ?? null;
 
 /** What one commit left behind on a page, and the version that was on screen by then. */
-export type Step = { version: number; from: Origin; page: Page | null };
+export type Step = { version: number; from: Origin; page: Page | null;
+  /** Nobody could see this commit, so nobody knows what it did. */
+  dark?: boolean };
 /** Follows every problem from the commit where it began to the one that ended it. */
 export function troubles(trail: Step[]): Trouble[] {
   const all: Trouble[] = [];
   let before: Page | null = null, open = new Map<string, Trouble>();
-  for (const { version, from, page } of trail) {
+  for (const { version, from, page, dark } of trail) {
+    if (dark) continue;
     // Behind a blocked way there is another screen, which says nothing about this one.
     if (page?.blocked) continue;
     const was = new Map(before && page ? pair(before.items, page.items).pairs.map(([a, b]) => [page.items.indexOf(b), before!.items.indexOf(a)]) : []), next = new Map<string, Trouble>();
@@ -136,8 +140,11 @@ export class Album {
   constructor(dir: string, views: View[] = viewsOf(), tag = '') { this.#dir = dir; this.#tag = tag; this.#latest = views.map(() => null); this.#trail = views.map(() => []); this.timeline = { views, versions: [], total: 0, done: 0, failed: [], ready: false }; }
 
   #note(commit: Commit, version: number, pages: (Page | null | undefined)[]) {
-    for (const [view, page] of pages.entries()) if (page !== undefined) this.#trail[view]!.push({ version, from: { sha: commit.sha, date: commit.date, title: title(commit) }, page });
+    for (const [view, page] of pages.entries()) this.#trail[view]!.push({ version, from: { sha: commit.sha, date: commit.date, title: title(commit) }, page: page ?? null, ...(page === undefined && { dark: true }) });
   }
+
+  /** Remembers that nobody could see what this commit did. */
+  miss(commit: Commit): void { this.#note(commit, Math.max(0, this.timeline.versions.length - 1), this.timeline.views.map(() => undefined)); }
 
   #file(sha: string, view: number, ending: string) {
     const { page, steps, screen } = this.timeline.views[view]!;
@@ -145,6 +152,11 @@ export class Album {
   }
   /** Versions that came back look like the version they came from. */
   readonly #same = new Map<string, string>();
+  /** The day a picture was taken on, when that is not the one of its commit. */
+  readonly #days = new Map<string, string>();
+  /** The day of the newest picture. Whatever is compared with it has to be taken on the same one, because
+   * pages may show a date. */
+  get day(): string { const last = this.timeline.versions.at(-1); return last ? this.#days.get(last.sha) ?? last.date : new Date().toISOString(); }
   async picture(sha: string, view = 0): Promise<Buffer> {
     if (!this.timeline.views[view]) throw new Error('There is no such view.');
     return readFile(this.#file(this.#same.get(sha) ?? sha, view, 'png'));
@@ -165,7 +177,7 @@ export class Album {
   async add(commit: Commit, sameAs: string): Promise<void> {
     const { versions, views } = this.timeline, last = versions.at(-1), from = versions.find(v => v.sha === sameAs), origin = this.#same.get(sameAs) ?? sameAs;
     if (!last || !from) throw new Error('That version has no picture.');
-    this.#same.set(commit.sha, origin);
+    this.#same.set(commit.sha, origin); this.#days.set(commit.sha, this.#days.get(sameAs) ?? from.date);
     const looks = await Promise.all(views.map(async (_, i): Promise<Look | null> => {
       const look = from.looks[i], known = this.#latest[i], before = known && this.#pages.get(`${known} ${i}`), after = this.#pages.get(`${origin} ${i}`);
       if (!look) return null;
@@ -180,7 +192,7 @@ export class Album {
   }
 
   /** Takes the pictures of a commit that is not on the timeline yet, and says what would change. */
-  readonly #drafts = new Map<string, { shots: Shot[]; looks: (Look | null)[] }>();
+  readonly #drafts = new Map<string, { shots: Shot[]; looks: (Look | null)[]; day: string }>();
   async sketch(commit: Commit, camera: Camera, source: Source): Promise<(Look | null)[]> {
     const { versions, views } = this.timeline, last = versions.at(-1), shots = await this.#capture(commit, camera, source, 0, []);
     if (!shots.some(taken)) throw shots.find(s => s instanceof Error) ?? new Error('There would be no web page.');
@@ -191,8 +203,17 @@ export class Album {
       const found = before ? await between(await this.#seen(known, i, before), shot) : { changes: last ? [whole('new')] : [], differs: 1 };
       return { picture: true, ...found, ...tallOf(shot.page), alone: shot.page.missing > 0, open: await source.open(commit.sha, views[i]!.page).catch(() => null) };
     }));
-    this.#drafts.set(commit.sha, { shots, looks });
+    this.#drafts.set(commit.sha, { shots, looks, day: commit.date });
     return looks;
+  }
+
+  /** How a picture taken somewhere else differs from the newest version. Nothing without a picture of that. */
+  async against({ png, rest, page }: Capture, view: number): Promise<{ changes: Change[]; differs: number } | null> {
+    const known = this.#latest[view], newest = known && this.#pages.get(`${known} ${view}`);
+    if (!newest) return null;
+    const file = join(this.#dir, `online-${view}.rest.png`);
+    if (rest) await writeFile(file, rest);
+    return between(await this.#seen(known, view, newest), { png, page, rest: rest && file });
   }
 
   /** Pages that can be seen today and could not be shown in a sketched commit, with the reason. */
@@ -225,7 +246,7 @@ export class Album {
   accept(commit: Commit, always = false): Version | null {
     const { versions } = this.timeline, last = versions.at(-1), draft = this.#drafts.get(commit.sha);
     if (!draft) throw new Error('That version was not sketched.');
-    this.#drafts.delete(commit.sha);
+    this.#drafts.delete(commit.sha); this.#days.set(commit.sha, draft.day);
     const seen = always || !last || draft.looks.some(l => l && (l.changes.length || l.differs >= NOTICEABLE));
     this.#note(commit, seen ? versions.length : versions.length - 1, draft.shots.map(pageOf));
     if (!seen) { last.unseen.push(title(commit)); return null; }
@@ -255,6 +276,17 @@ export class Album {
     return new Set(page && !page.blocked ? page.items.map(i => `${i.kind} ${i.name}`) : []);
   }
 
+  /** All words of a page in every version. Many versions have the same ones, so every text is there once. */
+  words(view = 0): { texts: string[]; at: (number | null)[] } {
+    const texts: string[] = [], known = new Map<string, number>();
+    return { texts, at: this.timeline.versions.map(v => {
+      const text = v.looks[view]?.picture ? this.#pages.get(`${v.sha} ${view}`)?.text : undefined;
+      if (!text) return null;
+      if (!known.has(text)) known.set(text, texts.push(text) - 1);
+      return known.get(text)!;
+    }) };
+  }
+
   /** Everything that ever was on a page, followed from version to version. */
   things(view = 0): Thing[] {
     const all: Thing[] = [], lost = new Map<string, Thing>(), called = new Map<Thing, string>();
@@ -277,6 +309,9 @@ export class Album {
     return all;
   }
 
+  /** How heavy every version is, and which commits changed that. */
+  scales(view = 0): Scales { return scales(this.#trail[view] ?? [], this.timeline.versions.length); }
+
   /** Everything that is or was wrong on a page, and since when. */
   checkup(view = 0): Trouble[] { return troubles(this.#trail[view] ?? []); }
 
@@ -295,6 +330,7 @@ export class Album {
         if (shots[i] !== undefined) continue;
         try {
           const { png, rest, page } = await camera.shoot(place.at(v.page), commit.date, v.screen, v.steps);
+          if (page.weight) page.weight.from = place.kind;
           await writeFile(this.#file(commit.sha, i, 'png'), png);
           if (rest) await writeFile(this.#file(commit.sha, i, 'rest.png'), rest);
           // The list comes last. Where it is, everything else is too.
@@ -337,7 +373,7 @@ export class Album {
     for (const [i, c] of project.commits.entries()) {
       const last = t.versions.at(-1), got = touched[i] ? await shots.get(c.sha)! : null;
       shots.delete(c.sha);
-      const fail = (why: string) => { t.failed.push({ sha: c.sha, title: title(c), why: why.split('\n')[0]! }); };
+      const fail = (why: string) => { t.failed.push({ sha: c.sha, title: title(c), why: why.split('\n')[0]! }); this.miss(c); };
       if (got instanceof Error) { fail(got.message); continue; }
       if (!got) { last?.unseen.push(title(c)); continue; }
       if (!got.some(taken)) { fail(got.find(s => s instanceof Error)?.message ?? 'There is no web page in this version.'); continue; }

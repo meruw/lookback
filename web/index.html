@@ -24,9 +24,9 @@ button:hover,.btn:hover{background:var(--soft)}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding:10px clamp(16px,2.4vw,32px);min-height:64px;border-bottom:1px solid var(--line)}
 header b{font-size:20px;font-stretch:80%;font-weight:800}
 header a{color:var(--mute);margin-right:auto;overflow-wrap:anywhere}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template-areas:"stage panel" "film film";grid-template-rows:1fr auto;gap:20px clamp(20px,2.4vw,36px);padding-top:20px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template-areas:"stage panel" "tools tools" "film film";grid-template-rows:1fr auto auto;gap:14px clamp(20px,2.4vw,36px);padding-top:20px}
 #left{grid-area:stage;padding-left:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:6px;align-items:center}
-#stage{position:relative;width:min(100%,calc(max(100vh - 372px,288px)*var(--r,1.6)));aspect-ratio:var(--r,1.6);border-radius:4px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--line),0 14px 34px #0003}
+#stage{position:relative;width:min(100%,calc(max(100vh - 424px,288px)*var(--r,1.6)));aspect-ratio:var(--r,1.6);border-radius:4px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--line),0 14px 34px #0003}
 #sheet{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:auto}#sheet:focus-visible{outline-offset:-3px}
 #paper{position:relative;width:100%;aspect-ratio:var(--p,1.6)}
 #paper>img,#paper>svg{position:absolute;left:0;top:0;width:100%;display:block}#paper>svg{height:100%}#paper>.rest{top:var(--f,100%)}
@@ -63,14 +63,14 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template
 #split:focus-visible+#bar{outline:3px solid #fff;outline-offset:2px}
 .tag{position:absolute;bottom:12px;padding:4px 10px;background:#121212;color:#fff;font-size:14px;font-weight:600;border-radius:3px;pointer-events:none}
 #ta{left:12px}#tb{right:12px}
-#under{display:flex;align-items:center;gap:20px;width:min(100%,calc((100vh - 372px)*1.6));min-width:min(100%,460px)}
+#under{display:flex;align-items:center;gap:20px;width:min(100%,calc((100vh - 424px)*1.6));min-width:min(100%,460px)}
 #play{flex:none;width:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
 #play svg{width:18px;height:18px;fill:currentColor}
 #play[aria-pressed=true] .go,#play[aria-pressed=false] .halt{display:none}
 #scrub{flex:1;height:44px;margin:0;accent-color:var(--redbg);cursor:grab}
 #mk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;white-space:nowrap;cursor:pointer}
 input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--redbg);flex:none}
-#panel{grid-area:panel;padding-right:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:12px;height:calc((100vh - 372px) + 50px);min-height:340px}
+#panel{grid-area:panel;padding-right:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:12px;height:calc((100vh - 424px) + 50px);min-height:340px}
 #chg{overflow-y:auto;border-block:1px solid var(--line);flex:0 1 auto;scrollbar-width:thin}
 #chg:empty{display:none}
 #chg li{display:flex;gap:10px;padding:6px 4px;font-size:15px;line-height:1.35}
@@ -83,6 +83,11 @@ input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--redbg);f
 #acts .set{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 #acts .set>*{padding:0 8px;white-space:nowrap}
 select{min-height:44px;width:100%;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px}
+#tools{grid-area:tools;display:flex;align-items:center;gap:10px 18px;padding-inline:clamp(16px,2.4vw,32px)}
+#hunt{flex:0 1 320px;position:relative}#hunt input{width:100%;height:38px;padding:0 12px 0 36px;border:1px solid var(--line);border-radius:19px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}#hunt svg{position:absolute;left:12px;top:11px;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;pointer-events:none}
+#stars{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1}#stars button{flex:none;min-height:34px;padding:0 12px;border-radius:17px;font-size:14px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}#stars [aria-current=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#film button>.star{top:auto;bottom:24px;max-width:calc(100% - 10px);background:#ffd84d}
+#star{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:15px}#star b{overflow-wrap:anywhere}
 #film{grid-area:film;background:var(--film);color:#fff;overflow-x:auto;scrollbar-color:#777 transparent}
 #film ol{padding:0 clamp(16px,2.4vw,32px);display:flex;min-height:138px}
 #film li{flex:1 0 118px;max-width:158px;padding:20px 5px;background:repeating-linear-gradient(90deg,transparent 0 6px,var(--hole) 6px 15px,transparent 15px 21px) 0 6px/100% 8px no-repeat,repeating-linear-gradient(90deg,transparent 0 6px,var(--hole) 6px 15px,transparent 15px 21px) 0 calc(100% - 6px)/100% 8px no-repeat}
@@ -109,6 +114,7 @@ dialog h2{margin:0 0 10px;font-size:23px;line-height:1.15;font-stretch:90%}
 dialog p{margin:0 0 12px}
 dialog .warn{color:var(--red);font-weight:600}
 dialog form{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#wall{width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto}#wallp{border-radius:8px;background:light-dark(#f6f8fa,#0d1117)}#walli{display:block;width:100%;min-height:120px}#wall input{display:block;width:100%;min-height:44px;margin-top:6px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);font:14px ui-monospace,monospace}
 #sure{width:min(860px,calc(100vw - 32px))}#pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:4px 0 12px}
 #pair figure{margin:0}#pair .two{max-height:46vh;overflow:hidden auto;scrollbar-width:thin;border-radius:4px;box-shadow:0 0 0 1px var(--line)}#pair img{display:block;width:100%}#pair figcaption{padding-top:4px;font-size:14px;color:var(--mute)}
 #surel{max-height:22vh;overflow-y:auto;margin-bottom:12px;border-block:1px solid var(--line)}#surel:empty{display:none}#surel li{display:flex;gap:10px;padding:5px 4px;font-size:15px;line-height:1.35}#surel li+li{border-top:1px solid var(--line)}#surel b{width:66px;flex:none;font-weight:600;color:var(--mute)}#surel .loud,#surel .loud b{color:var(--red);font-weight:700}
@@ -116,7 +122,7 @@ dialog form{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 #toast button{background:#fff;color:#121212;border:0;flex:none}
 #wait{grid-column:1/-1;align-self:center;justify-self:center;max-width:560px;padding:24px;text-align:center;display:grid;gap:10px}
 @media(max-width:900px){
-main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "panel";grid-template-rows:auto;gap:12px;padding-top:14px}
+main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "tools" "film" "panel";grid-template-rows:auto;gap:12px;padding-top:14px}
 #left,#panel{padding-inline:clamp(16px,2.4vw,32px)}#stage,#under{width:100%}#stage.tall{width:min(100%,calc(62vh*var(--r)))}#panel{height:auto;min-height:0}#chg{max-height:none}
 }
 @media(max-width:560px){.tag{bottom:5px;padding:1px 7px;font-size:13px}#ta{left:5px}#tb{right:5px}}
@@ -139,6 +145,7 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
   </div>
   <div id="panel" hidden>
     <p class="mute" id="when"></p>
+    <p id="star" hidden></p>
     <h1 id="title"></h1>
     <ul id="chg"></ul>
     <ul id="events" hidden></ul>
@@ -148,9 +155,10 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
     <p class="mute" id="unseen"></p>
     <div id="acts"></div>
   </div>
+  <div id="tools" hidden><label id="hunt"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false" aria-label="Find words in any version" placeholder="Find words in any version"></label><div id="stars" role="group" aria-label="Saved versions"></div></div>
   <div id="film" hidden><ol></ol></div>
 </main>
-<footer><span id="where">On GitHub: <b id="gh"></b></span><details id="lost" hidden><summary></summary><ul></ul></details><button id="reel" class="link" hidden>Save as a film</button><span id="mode">Prototype. It only reads; nothing on GitHub is changed.</span></footer>
+<footer><span id="where">On GitHub: <b id="gh"></b></span><details id="lost" hidden><summary></summary><ul></ul></details><button id="reel" class="link" hidden>Save as a film</button><button id="frame" class="link" hidden>Picture for the README</button><span id="mode">Prototype. It only reads; nothing on GitHub is changed.</span></footer>
 </div>
 <dialog id="ask" aria-labelledby="askt">
   <h2 id="askt"></h2>
@@ -159,6 +167,21 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
   <p class="warn" id="askd">The database setup is different in that version. Going back brings back old files, not old data, so check with whoever takes care of the data first.</p>
   <p class="mute">If the project publishes itself from GitHub, visitors will see the change in a few minutes.</p>
   <form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Go back</button></form>
+</dialog>
+<dialog id="wall" aria-labelledby="wallt">
+  <h2 id="wallt">Your app in its README</h2>
+  <p>A README is the first thing people see on GitHub. This is how your app looks today.</p>
+  <div id="wallp"><img id="walli" alt="How the app looks today"></div>
+  <p class="mute" id="wallw">Drawing it…</p>
+  <p id="walln"></p>
+  <p id="walll" hidden><label class="mute" for="wallm">Write this line in the README</label><input id="wallm" readonly></p>
+  <form method="dialog"><button value="no">Close</button><a class="btn" id="walld" download="app.webp">Save it</a><button type="button" class="main" id="wallg">Put it on GitHub</button></form>
+</dialog>
+<dialog id="old" aria-labelledby="oldt"><h2 id="oldt"></h2><p id="oldn"></p><form method="dialog"><button value="no" autofocus>Close</button><button value="yes" id="oldy">Remove the name</button></form></dialog>
+<dialog id="save" aria-labelledby="savet">
+  <h2 id="savet">Save this version</h2>
+  <p id="saven"></p>
+  <form method="dialog" style="display:block;margin:0"><label for="savei" class="mute">What do you want to call it?</label><input id="savei" maxlength="60" autocomplete="off" placeholder="The one my client liked" style="display:block;width:100%;min-height:44px;margin-top:6px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit"><p class="mute" style="margin:10px 0 0">The name is kept on GitHub with the project. Everybody who opens it with Lookback sees it.</p><div style="display:flex;flex-direction:row-reverse;gap:8px;margin-top:18px"><button value="yes" class="main">Save</button><button value="no" formnovalidate>Cancel</button></div></form>
 </dialog>
 <dialog id="sure" aria-labelledby="suret">
   <h2 id="suret"></h2>
@@ -193,7 +216,7 @@ const restOf = (v, i = view) => !lk(v, i)?.tall ? null : saved ? `pictures/${lk(
 let pinned = null;
 const kinds = key => [...new Set(D.views.map(v => v[key]))], moved = l => !!l && (l.changes.length > 0 || l.differs >= .002);
 const viewName = v => [kinds('name').length > 1 && v.name, kinds('screen').length > 1 && (v.screen === 'phone' ? 'phone' : 'computer')].filter(Boolean).join(' on a ');
-function choose(i) { view = i; paper.mine = paper.own = false; $('sheet').scrollTop = 0; things = null; life = null; seek.turn = null; $('toast').hidden = true; between = null; only = null; views(); film(); cmp ? compare() : look(); }
+function choose(i) { view = i; paper.mine = paper.own = false; $('sheet').scrollTop = 0; things = null; life = null; seek.turn = null; $('toast').hidden = true; between = null; only = null; views(); film(); cmp ? compare() : look(); if (hunt) void seekWords(hunt.text); }
 function views() {
   const v = D.views[view], names = kinds('name'), screens = kinds('screen');
   $('views').hidden = D.views.length < 2;
@@ -251,10 +274,84 @@ for (const kind of ['wheel', 'touchmove', 'keydown']) $('sheet').addEventListene
 const drag = e => { const r = $('rail').getBoundingClientRect(), V = D.views[view]; paper.mine = true; $('sheet').scrollTop = ((e.clientY - r.top) / r.height * paper.high - V.height / 2) / V.height * $('sheet').clientHeight; };
 $('rail').addEventListener('pointerdown', e => { $('rail').setPointerCapture(e.pointerId); drag(e); }); $('rail').addEventListener('pointermove', e => { if (e.buttons) drag(e); });
 function film() {
-  const l = live(), key = vs().map(v => v.sha).join() + (l?.sha ?? '') + D.ready + view + [...rooms.flags].join();
+  const l = live(), key = vs().map(v => v.sha).join() + (l?.sha ?? '') + D.ready + view + [...rooms.flags].join() + stars.map(p => p.id).join();
   if (key === drawn) return; drawn = key;
   for (const id of ['film', 'stage']) $(id).classList.toggle('tall', D.views[view].screen === 'phone');
-  $('film').firstElementChild.innerHTML = vs().map(v => `<li><button data-v="${v.sha}" aria-label="${esc(when(v) + ': ' + v.title)}">${lk(v)?.picture ? `<img src="${shot(v)}" alt="">` : '<span class="no">No picture</span>'}${RING}<span>${when(v)}</span>${rooms.flags.has(v.sha) ? `<i>${esc(rooms.flags.get(v.sha))}</i>` : ''}<em>${[v === l && 'Live', D.ready && v === last() && 'Now'].filter(Boolean).join(', ')}</em></button></li>`).join('');
+  $('film').firstElementChild.innerHTML = vs().map(v => `<li><button data-v="${v.sha}" aria-label="${esc(when(v) + ': ' + v.title)}">${lk(v)?.picture ? `<img src="${shot(v)}" alt="">` : '<span class="no">No picture</span>'}${RING}<span>${when(v)}</span>${rooms.flags.has(v.sha) ? `<i>${esc(rooms.flags.get(v.sha))}</i>` : ''}${starOf(v) ? `<i class="star">★ ${esc(starOf(v).name)}</i>` : ''}<em>${[v === l && 'Live', D.ready && v === last() && 'Now'].filter(Boolean).join(', ')}</em></button></li>`).join('');
+}
+/* ---- Saved versions: names that somebody gave. ---- */
+let stars = [];
+const starOf = v => stars.find(p => p.version === vs().indexOf(v));
+function starred() {
+  const here = at(sel) ?? last(), p = starOf(here), on = D.saves && D.ready && !cmp && !life && !hunt;
+  const html = stars.map(p => p.version === null ? `<button data-old="${esc(p.id)}" class="mute" title="${esc(p.name)}">★ ${esc(p.name)}, older</button>` : `<button data-star="${p.version}" title="${esc(p.name)}">★ ${esc(p.name)}</button>`).join('');
+  if (starred.is !== html) { starred.is = html; $('stars').innerHTML = html; }
+  for (const b of $('stars').children) b.setAttribute('aria-current', b.dataset.star === String(vs().indexOf(here)));
+  $('star').hidden = !on || !p; if (p) $('star').innerHTML = `<b>★ ${esc(p.name)}</b>${D.restores ? `<button class="link mute" data-act="unstar">Remove the name</button>` : ''}`;
+}
+async function readStars() { const got = await fetch('/api/saved').then(r => r.json()).catch(() => ({})); if (got.points) { stars = got.points; film(); starred(); } }
+function star() {
+  const a = at(sel) ?? last(); $('saven').textContent = `${when(a)}: “${a.title}”`; $('savei').value = ''; $('save').returnValue = 'no'; $('save').showModal(); $('savei').focus();
+  $('save').onclose = async () => {
+    if ($('save').returnValue !== 'yes') return; const name = $('savei').value.trim(); if (!name) return say('Give it a name, so that you find it again.');
+    say('Saving the name…', false, true); const got = await post('/api/saved', {sha: a.sha, name}); if (got.why) return say(got.why);
+    await readStars(); look(); say(`Saved as “${got.name}”. You find it above the film.`);
+  };
+}
+/* A name whose version is not on the film: people can still take it away, or go back further. */
+function oldStar(id) {
+  const p = stars.find(p => p.id === id); $('oldt').textContent = `★ ${p.name}`; $('oldn').textContent = `This version is older than the ${D.commits.length} commits that are open here. ${D.home ? 'In the settings of this project you can go back further.' : 'Start Lookback with a larger --max to see it.'}`; $('oldy').hidden = !D.restores; $('old').returnValue = 'no'; $('old').showModal();
+  $('old').onclose = () => { if ($('old').returnValue === 'yes') void unstar(p); };
+}
+async function unstar(p = starOf(at(sel) ?? last())) { if (!p) return; const got = await post('/api/saved', {forget: p.id}); if (got.why) return say(got.why); await readStars(); look(); say(`The name “${p.name}” is gone. The version is still there.`); }
+
+/* ---- Finding words: everything that ever stood on a page, and what was written about the versions. ---- */
+let hunt = null;
+/* Accents, capitals, and the many kinds of quotes, dashes and spaces are all the same to somebody who looks for words. */
+const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[‘’‚′]/g, "'").replace(/[“”„″]/g, '"').replace(/[‐‑–—]/g, '-').replace(/\s+/g, ' '), store = new Map(), folded = new Map();
+async function allWords(i) { const k = `words ${i}`; if (!store.has(k)) store.set(k, saved ? saved.words?.[i] ?? {texts: [], at: []} : await fetch(`/api/words?view=${i}`).then(r => r.json()).catch(() => ({texts: [], at: []}))); return store.get(k); }
+/* The words around a find, as they are written on the page. */
+function around(text, wanted) {
+  let out = ''; const from = []; for (const [i, c] of [...text].entries()) for (const d of fold(c)) { out += d; from.push(i); }
+  const at = out.indexOf(wanted); if (at < 0) return null;
+  const letters = [...text]; let a = Math.max(0, from[at] - 28), b = Math.min(letters.length, (from[at + wanted.length - 1] ?? from.at(-1)) + 34);
+  while (a > 0 && letters[a - 1] !== ' ') a--; while (b < letters.length && letters[b] !== ' ') b++;
+  return `${a ? '…' : ''}${letters.slice(a, b).join('').trim()}${b < letters.length ? '…' : ''}`;
+}
+async function everything(i) { if (!store.has(i)) store.set(i, saved ? saved.things?.[i] ?? [] : await fetch(`/api/things?view=${i}`).then(r => r.json()).catch(() => [])); return store.get(i); }
+async function seekWords(text) {
+  const wanted = fold(text).trim(), mine = seekWords.turn = {}; life = null;
+  if (wanted.length < 2) { hunt = null; drawn = ''; film(); return look(); }
+  const [all, words] = await Promise.all([Promise.all(D.views.map((_, i) => everything(i))), Promise.all(D.views.map((_, i) => allWords(i)))]); if (seekWords.turn !== mine) return;
+  const hits = [], n = vs().length;
+  for (const [i, list] of all.entries()) for (const t of list) {
+    let name = t.name; const seen = new Set(), said = new Set();
+    for (const s of t.seen) { if (s[5] !== undefined) name = s[5]; if (fold(name).includes(wanted)) { seen.add(s[0]); said.add(name); } }
+    if (seen.size) hits.push({view: i, t, name: [...said].at(-1), seen, end: Math.max(...seen), start: Math.min(...seen)});
+  }
+  /* Words that belong to nothing in particular, such as a table or the middle of a long text. */
+  for (const [i, {texts, at}] of words.entries()) {
+    const has = texts.map(t => { if (!folded.has(t)) folded.set(t, fold(t)); return folded.get(t).includes(wanted); }), named = new Set(hits.filter(h => h.view === i).flatMap(h => [...h.seen]));
+    let open = null;
+    for (const [v, k] of at.entries()) {
+      const name = k !== null && has[k] && !named.has(v) ? around(texts[k], wanted) : null;
+      if (name && open?.name === name && open.end === v - 1) { open.end = v; open.seen.add(v); } else if (name) hits.push(open = {view: i, t: {kind: 'words', name, seen: []}, name, seen: new Set([v]), start: v, end: v}); else open = null;
+    }
+  }
+  /* The same words on a computer and on a phone are one find. */
+  const one = new Map(); for (const h of hits) { const k = `${h.t.kind} ${h.name} ${h.start} ${h.end} ${D.views[h.view].name}`, o = one.get(k); if (!o || h.view === view) one.set(k, h); }
+  const told = vs().map((v, i) => ({i, title: [v.title, ...v.unseen].find(x => fold(x).includes(wanted))})).filter(o => o.title);
+  hunt = {text: text.trim(), hits: [...one.values()].sort((a, b) => b.end - a.end || a.start - b.start).slice(0, 60), told: told.reverse().slice(0, 30), in: new Set(hits.flatMap(h => [...h.seen])), n};
+  cmp = false; drawn = ''; film(); look();
+}
+function huntLook() {
+  const on = !!hunt && !life && !cmp; if (!on) return;
+  $('events').hidden = false; $('chg').hidden = true; $('film').classList.add('life'); for (const id of ['also', 'alone', 'star']) $(id).hidden = true; $('unseen').textContent = ''; $('acts').innerHTML = '<button data-act="unhunt">Back to the versions</button>';
+  const {hits, told, text} = hunt, sum = hits.length + told.length;
+  $('when').textContent = 'You look for'; $('title').textContent = `“${text}”`; $('tip').textContent = sum ? `${hits.length ? `In ${count(hunt.in.size, 'version', 'versions')} of ${vs().length}.` : 'Never on a page.'} Click on a find to see its whole life.` : `Lookback did not find these words on the ${D.views.length > 1 ? 'pages' : 'page'} it follows, in any version it has.`;
+  const html = hits.map((h, n) => `<li><button data-hit="${n}"><span class="mute">${day(vs()[h.start])}</span><span><b>${WORDS[h.t.kind]}</b> “${esc(h.name.length > 90 ? h.name.slice(0, 89) + '…' : h.name)}”<br><span class="mute">${[D.views.length > 1 && viewName(D.views[h.view]), h.end === vs().length - 1 ? 'still here' : `until ${day(vs()[h.end + 1])}`].filter(Boolean).join(', ')}</span></span></button></li>`).join('') + told.map(o => `<li><button data-go="${o.i}"><span class="mute">${day(vs()[o.i])}</span><span><b>Version</b> “${esc(o.title)}”</span></button></li>`).join('');
+  if ($('events').dataset.of !== `hunt ${html}`) { $('events').dataset.of = `hunt ${html}`; $('events').innerHTML = html; }
+  for (const [n, el] of document.querySelectorAll('#film button').entries()) el.classList.toggle('has', hunt.in.has(n));
 }
 function look() {
   const a = at(sel) ?? last(), other = at(to) ?? last(), b = other === a ? vs()[vs().length - 2] ?? a : other, l = lk(a), v = D.views[view], two = cmp && a !== b && !!l?.picture && !!lk(b)?.picture, i = vs().indexOf(a);
@@ -280,17 +377,19 @@ function look() {
   lifeLook(a, i, two);
   const keep = document.activeElement?.id || document.activeElement?.dataset?.act;
   const canGoBack = D.restores && D.ready && a !== last();
-  $('acts').innerHTML = (life && !cmp ? '<button data-act="life">Back to the versions</button>' : '') + (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>` : '') + (cmp && a !== b ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
+  $('acts').innerHTML = (life && !cmp ? `<button data-act="life">${hunt ? 'Back to what you looked for' : 'Back to the versions'}</button>` : '') + (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>` : '') + (D.saves && D.restores && D.ready && !cmp && !life && !starOf(a) ? '<button data-act="star">Save this version</button>' : '') + (cmp && a !== b ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
     + `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${cmp ? 'Stop comparing' : 'Compare'}</button>${l?.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a>` : ''}</div>` + (D.wishes && D.ready && !cmp && l?.picture ? '<button data-act="wish">Ask for a change</button>' : '');
   if (keep === 'cmp') document.querySelector('[data-act=cmp]').focus(); else if (keep === 'to') $('to')?.focus();
-  const there = pinned?.sha === a.sha && pinned.view === view ? [{type: 'new', boxes: pinned.boxes}] : life && !two ? life.at[i] ? [{type: 'new', boxes: [life.at[i]]}] : [] : list;
-  two ? $('marks').replaceChildren() : there !== list && !life ? $('marks').innerHTML = pinned.boxes.map(b => ring(b)).join('') : marks(there);
+  const found = hunt && !life && !two ? hunt.hits.filter(h => h.view === view && h.seen.has(i)).flatMap(h => h.t.seen.filter(s => s[0] === i).map(s => s.slice(1, 5))) : null;
+  const there = found ? [{type: 'new', boxes: found}] : pinned?.sha === a.sha && pinned.view === view ? [{type: 'new', boxes: pinned.boxes}] : life && !two ? life.at[i] ? [{type: 'new', boxes: [life.at[i]]}] : [] : list;
+  two ? $('marks').replaceChildren() : there !== list && !life && !found ? $('marks').innerHTML = pinned.boxes.map(b => ring(b)).join('') : marks(there);
   find(there.flatMap(c => spots(c, paper.high)), [a.sha, view, two && b.sha, life?.id, there === list ? '' : JSON.stringify(there)].join(), there !== list);
   for (const el of document.querySelectorAll('#film button')) {
     const on = el.dataset.v === a.sha; el.setAttribute('aria-current', on);
     if (on) { const box = $('film'), li = el.parentNode; if (li.offsetLeft < box.scrollLeft || li.offsetLeft + li.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = li.offsetLeft - box.clientWidth / 2 + li.offsetWidth / 2; }
   }
   $('gh').textContent = `commit ${a.sha.slice(0, 7)} on ${D.branch}`;
+  huntLook(); starred();
   rooms.look?.();
 }
 async function compare() {
@@ -313,7 +412,7 @@ function play() {
 }
 /* ---- The life of one thing: point at it, and see when it came, changed and went. ---- */
 let things = null, life = null, over = null;
-const WORDS = {button: 'Button', field: 'Field', heading: 'Title', link: 'Link', picture: 'Picture', text: 'Text'};
+const WORDS = {button: 'Button', field: 'Field', heading: 'Title', link: 'Link', picture: 'Picture', text: 'Text', words: 'Words'};
 const called = (t, name = t.name) => name ? `${WORDS[t.kind]} “${name.length > 60 ? name.slice(0, 59).trimEnd() + '…' : name}”` : WORDS[t.kind];
 async function known() { return things ??= saved ? saved.things?.[view] ?? [] : await fetch(`/api/things?view=${view}`).then(r => r.json()).catch(() => []); }
 function spot(e) { const r = $('paper').getBoundingClientRect(), v = D.views[view]; return [(e.clientX - r.left) / r.width * v.width, (e.clientY - r.top) / r.height * paper.high]; }
@@ -444,7 +543,7 @@ async function seek([x, y]) {
 
 function lifeLook(a, i, two) {
   const on = !!life && !cmp;
-  $('stage').classList.toggle('point', !cmp && D.ready && !!lk(a)?.picture); $('events').hidden = !on; $('chg').hidden = on; $('film').classList.toggle('life', on);
+  $('stage').classList.toggle('point', !cmp && D.ready && !!lk(a)?.picture); $('events').hidden = !on; $('chg').hidden = on; $('film').classList.toggle('life', on || !!hunt && !cmp);
   $('tip').textContent = on ? life.note : !cmp && D.ready && vs().length > 1 ? 'Click on anything in the picture to see its whole life.' : '';
   if (!on) return;
   $('when').textContent = 'The life of'; $('title').textContent = life.title; $('also').hidden = $('alone').hidden = true; $('unseen').textContent = '';
@@ -464,6 +563,12 @@ document.addEventListener('click', e => {
   if (b.dataset.act === 'more') { const V = D.views[view], next = paper.places.filter(b => b[1] + b[3] / 2 > top() + V.height).sort((a, b) => a[1] - b[1])[0]; if (next) { paper.mine = true; aim([next]); } return; }
   halt();
   if (b.dataset.go) return pick(vs()[b.dataset.go].sha);
+  if (b.dataset.star) return pick(vs()[b.dataset.star].sha);
+  if (b.dataset.hit) { const h = hunt.hits[b.dataset.hit]; if (h.view !== view) choose(h.view); if (!h.seen.has(index())) { sel = vs()[h.end].sha; follow = false; } return h.t.kind === 'words' ? look() : trail(h.t); }
+  if (b.dataset.act === 'unhunt') { $('q').value = ''; hunt = null; drawn = ''; film(); return look(); }
+  if (b.dataset.old) return oldStar(b.dataset.old);
+  if (b.dataset.act === 'star') return star();
+  if (b.dataset.act === 'unstar') return unstar();
   if (b.dataset.act === 'life') { life = null; drawn = ''; film(); return look(); }
   if (b.dataset.view) return choose(+b.dataset.view);
   if (b.dataset.screen) return choose(D.views.findIndex(v => v.name === D.views[view].name && v.screen === b.dataset.screen));
@@ -483,6 +588,7 @@ $('chg').addEventListener('click', async e => {
 });
 $('chg').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.closest('[data-i]')?.click(); } });
 $('chg').addEventListener('mouseleave', () => { if (!cmp && only !== null) { only = null; marks(lk(at(sel) ?? last())?.changes ?? []); } });
+$('q').addEventListener('input', () => { clearTimeout(seekWords.wait); seekWords.wait = setTimeout(() => { halt(); void seekWords($('q').value); }, 160); });
 $('scrub').addEventListener('input', e => { halt(); pick(vs()[e.target.value].sha); });
 $('split').addEventListener('input', e => { x = +e.target.value; $('stage').style.setProperty('--x', x + '%'); });
 document.addEventListener('change', e => { if (e.target.id === 'show') look(); if (e.target.id === 'pg') choose(D.views.findIndex(v => v.name === e.target.value && v.screen === D.views[view].screen)); if (e.target.id === 'to') { to = e.target.value; compare(); } });
@@ -527,7 +633,7 @@ async function change(what, text = 'Undone. Your app is as it was before.') {
 }
 /* While watching: say what is new, also when the person looks at something else. */
 function arrived(list) {
-  things = null; life = null;
+  things = null; life = null; store.clear(); if (hunt) void seekWords(hunt.text);
   const lost = list.flatMap(v => v.looks.flatMap(l => (l?.changes ?? []).filter(c => c.loud))), v = list.at(-1), text = lost.length ? `${lost[0].text}${lost[0].type === 'gone' ? ' is gone' : ''} since “${v.title}”` : `New version: “${v.title}”`;
   say(text, false, lost.length > 0);
   if (document.hidden) { document.title = `${lost.length ? '⚠ ' : '● '}${D.repo.split('/')[1]}`; if (window.Notification?.permission === 'granted') new Notification('Lookback', {body: text}); }
@@ -540,12 +646,26 @@ $('reel').addEventListener('click', async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = D.repo.split('/')[1] + '.gif'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   say('The film is in your downloads.');
 });
+$('frame').addEventListener('click', () => {
+  $('wallw').hidden = false; $('wallw').textContent = 'Drawing it…'; $('walll').hidden = true; $('wallm').value = D.portrait; $('wallg').hidden = !D.restores; $('wallg').disabled = true;
+  $('walln').textContent = D.restores ? 'On GitHub it gets a branch of its own, called lookback, with nothing but this picture. Its address never changes, so the README shows the newest one. ' + D.warning : `${D.home ? 'Changes are off. Allow them in the settings of this project' : 'Changes are off. Start Lookback with --restore'} to put it on GitHub from here.`;
+  $('walli').removeAttribute('src'); $('walld').removeAttribute('href'); $('wall').showModal();
+  void fetch('/portrait.webp', {headers: {'x-lookback-key': D.key}}).then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise(done => { const f = new FileReader(); f.onload = () => done(f.result); f.readAsDataURL(b); })).then(data => { $('walli').src = $('walld').href = data; $('wallw').hidden = true; $('wallg').disabled = false; }, () => { $('wallw').textContent = 'The picture could not be drawn.'; });
+});
+$('wallg').addEventListener('click', async () => {
+  $('wallg').disabled = true; $('wallw').hidden = false; $('wallw').textContent = 'Putting it on GitHub…';
+  const got = await post('/api/portrait', {}); $('wallg').disabled = false;
+  $('wallw').hidden = !got.why; if (got.why) { $('wallw').textContent = got.why; return; }
+  $('walln').innerHTML = `${got.fresh ? 'It is there.' : 'It was there already, and it is still the same.'} To keep it up to date without you, let GitHub do it with every change: <a target="_blank" rel="noopener" href="https://github.com/meruw/lookback#a-picture-for-your-readme">this is how</a>.`;
+  $('walll').hidden = false; $('wallm').focus(); $('wallm').select();
+});
 $('eye').addEventListener('click', () => { window.Notification?.requestPermission(); });
 async function refresh() {
   try {
     const was = D?.ready ? vs().length : null;
     D = saved ?? await fetch('/api/timeline').then(r => r.json());
     if (was !== null && vs().length > was && !busy) arrived(vs().slice(was));
+    $('frame').hidden = !D.portrait || !D.ready || !vs().length;
     $('reel').hidden = !D.films || !D.ready || vs().length < 2;
     $('eye').hidden = D.watching === undefined; $('eye').classList.toggle('off', !D.watching); $('eye').textContent = D.stopped ? 'Stopped' : 'Watching'; $('eye').title = D.stopped ?? 'New versions appear here by themselves.';
     $('repo').textContent = D.repo;
@@ -554,7 +674,8 @@ async function refresh() {
     if (saved) $('mode').innerHTML = 'Made with <a href="https://github.com/meruw/lookback" target="_blank" rel="noopener">Lookback</a>';
     const some = vs().length > 0;
     if (D.restores) $('mode').textContent = 'Going back is on. It adds a version on GitHub when you confirm.';
-    for (const id of ['left', 'panel', 'film']) $(id).hidden = !some; $('wait').hidden = some;
+    for (const id of ['left', 'panel', 'film']) $(id).hidden = !some; $('tools').hidden = !some || !D.ready;
+    if (D.saves && D.ready && !readStars.done) { readStars.done = true; void readStars(); } $('wait').hidden = some;
     $('lost').hidden = !some || !D.failed.length;
     if (!$('lost').open) { $('lost').firstElementChild.textContent = `${count(D.failed.length, 'version', 'versions')} without a picture`; $('lost').lastElementChild.innerHTML = D.failed.map(f => `<li>${esc(f.title)}<span>${esc(f.why)}</span></li>`).join(''); }
     $('state').textContent = D.ready ? `${count(D.count ?? D.commits.length, 'commit', 'commits')}, ${count(vs().length, 'version', 'versions')}${saved ? ' you can see' : ''}` : D.total ? `Taking pictures: ${D.done} of ${D.total}` : 'Reading the history';
@@ -577,7 +698,7 @@ if (saved) refresh();
 else {
   document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/rooms.css">');
   const next = ([name, ...more]) => { if (!name) return refresh(); const s = document.createElement('script'); s.src = `/${name}.js`; s.onload = s.onerror = () => next(more); document.head.append(s); };
-  next(['rooms', 'map', 'news']);
+  next(['rooms', 'weight', 'map', 'news', 'online']);
 }
 }
 </script>

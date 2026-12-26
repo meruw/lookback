@@ -9,6 +9,7 @@ import { film } from './film.ts';
 import { isRepo, peek, readMine } from './github.ts';
 import { home } from './home.ts';
 import { bookOf, Session, type Settings } from './session.ts';
+import { address, portrait, warning } from './portrait.ts';
 import { checkFolder, share } from './share.ts';
 import { explain } from './trouble.ts';
 
@@ -25,6 +26,8 @@ const HELP = `Lookback shows what an app looked like at every commit.
   --share <folder>   Save the history as a web page and exit
   --address <url>    Where that page will live, so that links to it show a picture
   --film <file.gif>  Save the history as an animated picture and exit
+  --picture <file>   Save how the app looks today as a .webp or .png for a README, and exit
+  --readme           Keep such a picture on GitHub, on a branch called lookback, and exit
   --app <folder>     Folder of the web app, such as apps/web
   --env <file>       Public settings the app needs while building
   --page <path>      Page to follow, such as about/. Repeat it to follow several.
@@ -48,7 +51,7 @@ const { values, positionals } = (() => {
       options: {
         page: { type: 'string', multiple: true }, phone: { type: 'boolean', default: false }, max: { type: 'string', default: '100' }, port: { type: 'string' }, once: { type: 'boolean', default: false },
         build: { type: 'boolean', default: false }, app: { type: 'string' }, env: { type: 'string' }, restore: { type: 'boolean', default: false }, jobs: { type: 'string' },
-        lang: { type: 'string' }, share: { type: 'string' }, film: { type: 'string' }, address: { type: 'string' }, record: { type: 'string' }, answers: { type: 'string' }, forget: { type: 'boolean' }, watch: { type: 'boolean', default: false }, alert: { type: 'boolean', default: false }, pull: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }
+        lang: { type: 'string' }, share: { type: 'string' }, film: { type: 'string' }, picture: { type: 'string' }, readme: { type: 'boolean', default: false }, address: { type: 'string' }, record: { type: 'string' }, answers: { type: 'string' }, forget: { type: 'boolean' }, watch: { type: 'boolean', default: false }, alert: { type: 'boolean', default: false }, pull: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }
       }
     });
   } catch (e) { return stop(`${(e as Error).message.split('. ')[0]}. See --help.`); }
@@ -73,7 +76,7 @@ process.on('uncaughtException', error => { if (process.env.LOOKBACK_DEBUG) conso
 
 const chosen: Settings = { build: values.build, restore: values.restore, phone: values.phone, watch: values.watch, alert: values.alert, pages: values.page, app: values.app, env: values.env, language: values.lang, answers: values.answers, max, jobs, port: values.port === undefined ? undefined : port };
 if (!positionals.length) {
-  if (values.once || values.share || values.film || values.record || values.forget || values.answers || values.alert || pull) stop('Say which project, such as owner/repo. See --help.');
+  if (values.once || values.share || values.film || values.picture || values.readme || values.record || values.forget || values.answers || values.alert || pull) stop('Say which project, such as owner/repo. See --help.');
   const host = await home(chosen, {
     mine: readMine, peek, shortcut,
     record: async (name, address, language) => { const book = bookOf(name); await mkdir(dirname(book), { recursive: true }); return record(address, book, { language }); },
@@ -103,6 +106,8 @@ async function picture(pull: number): Promise<void> {
 async function project(): Promise<void> {
   const folder = values.share && resolve(values.share), reel = values.film && resolve(values.film);
   if (reel && !/\.gif$/i.test(reel)) stop('--film must be a file that ends in .gif.');
+  const frame = values.picture && resolve(values.picture);
+  if (frame && !/\.(webp|png)$/i.test(frame)) stop('--picture must be a file that ends in .webp or .png.');
   if (folder) await checkFolder(folder).catch((e: Error) => stop(e.message));
 
   const book = bookOf(name, values.answers);
@@ -115,7 +120,7 @@ async function project(): Promise<void> {
   }
   if (values.answers && !await Answers.read(book)) stop(`There is nothing recorded in ${book}. See --record.`);
 
-  const started = performance.now(), brief = values.once || !!folder || !!reel;
+  const started = performance.now(), brief = values.once || !!folder || !!reel || !!frame || values.readme;
   const session = await Session.open(name, { ...chosen, watch: values.watch && !brief }, text => { console.log(text); });
   const { project, album, camera, host, answers } = session;
   console.log(`Lookback is open at http://localhost:${host.port}`);
@@ -151,6 +156,15 @@ async function project(): Promise<void> {
     if (values.alert) await session.alert(picture).catch((e: unknown) => { console.error(`The alert could not be written. ${explain(e, name)}`); process.exitCode = 0; });
     console.log(`\nThe history is in ${folder}. Put that folder on any website to share it.`);
     console.log(`Whoever opens it sees ${shared} ${shared === 1 ? 'picture' : 'pictures'} of ${name} and the titles of their commits${project.hidden ? ', although the repository is private' : ''}.${answers ? ' They show the data you recorded.' : ''}`);
+  }
+  if (frame) {
+    if (!t.versions.length) stop(`There is nothing to show. ${t.failed[0]?.why ?? 'This project has no web page to open.'}`);
+    await writeFile(frame, await portrait(album, camera, /png$/i.test(frame) ? 'image/png' : 'image/webp'));
+    console.log(`\nThe picture is in ${frame}.`);
+  }
+  if (values.readme && t.versions.length) {
+    // As with alerts: the page is worth publishing, whatever happens to the picture.
+    await session.hang().then(fresh => { console.log(`\n${fresh ? 'The picture for the README is up to date again' : 'The picture for the README did not change'}: ${address(name)}\n${warning(project, answers !== null)}`); }, (e: unknown) => { console.error(`The picture for the README could not be put on GitHub. ${explain(e, name)}`); });
   }
   if (reel) {
     if (!t.versions.length) stop(`There is nothing to film. ${t.failed[0]?.why ?? 'This project has no web page to open.'}`);

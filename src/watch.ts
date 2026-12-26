@@ -51,7 +51,7 @@ export class Watcher {
           await this.#album.sketch(c, camera, this.#source);
           const version = this.#album.accept(c);
           if (version) added.push(version);
-        } catch (e) { t.failed.push({ sha: c.sha, title, why: (e instanceof Error ? e.message : String(e)).split('\n')[0]! }); }
+        } catch (e) { this.#album.miss(c); t.failed.push({ sha: c.sha, title, why: (e instanceof Error ? e.message : String(e)).split('\n')[0]! }); }
       }
     } finally { await camera?.close(); }
     return added;

@@ -33,6 +33,9 @@ inputs:
   alerts:
     description: Open an issue when a button, a field or a page is lost. Needs the permission issues, write.
     default: 'false'
+  picture:
+    description: Keep a picture of the app up to date, for the README. It lives on a branch called lookback. Needs the permission contents, write.
+    default: 'false'
   publish:
     description: Put the history on GitHub Pages. With false it is only saved in a folder.
     default: 'true'
@@ -89,6 +92,7 @@ runs:
         LOOKBACK_ANSWERS: ${{ inputs.answers }}
         LOOKBACK_MAX: ${{ inputs.max }}
         LOOKBACK_ALERTS: ${{ inputs.alerts }}
+        LOOKBACK_PICTURE: ${{ inputs.picture }}
         LOOKBACK_PUBLISH: ${{ inputs.publish }}
         LOOKBACK_FOLDER: ${{ inputs.folder }}
     - if: inputs.publish == 'true' && steps.make.outputs.folder != ''

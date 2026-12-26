@@ -19,9 +19,9 @@ const off = () => L.data.home ? 'Changes are off. Allow them in the settings of 
    what to do when somebody comes in, and how to draw it. */
 const more = [];
 function nav() {
-  const D = L.data, own = r => more.filter(m => m.after === r && m.has(D)).map(m => [m.name, m.title]), all = [['history', 'History'], ...own('history'), ['checkup', 'Check-up'], ...own('checkup'), ...(D.tryouts ? [['tryouts', 'Try-outs']] : []), ...(D.wishes ? [['wishes', 'Wishes']] : []), ...own('wishes')];
+  const D = L.data, own = r => more.filter(m => m.after === r && m.has(D)).map(m => [m.name, m.title]), all = [['history', 'History'], ...own('history'), ['checkup', 'Check-up'], ...own('checkup'), ...(D.tryouts ? [['tryouts', 'Try-outs']] : []), ...(D.wishes ? [['wishes', 'Wishes']] : []), ...own('wishes'), ...own('news')];
   const loud = wrong().some(t => t.loud), n = {checkup: gather(wrong()).reduce((n, t) => n + t.parts.length, 0), tryouts: tries?.ideas.length, wishes: wishes?.filter(w => w.state === 'open').length, ...Object.fromEntries(more.map(m => [m.name, m.count?.()]))};
-  const html = all.map(([id, name]) => `<button data-room="${id}" aria-current="${id === room}">${name}${n[id] ? `<i class="${id === 'checkup' && loud ? 'loud' : ''}">${n[id]}</i>` : ''}</button>`).join('');
+  const html = all.map(([id, name]) => `<button data-room="${id}" aria-current="${id === room}">${name}${n[id] ? `<i class="${id === 'checkup' && loud || more.find(m => m.name === id)?.loud?.() ? 'loud' : ''}">${n[id]}</i>` : ''}</button>`).join('');
   $('rooms').hidden = !D.ready || !vs().length;
   if ($('rooms').dataset.is !== html) { $('rooms').dataset.is = html; $('rooms').innerHTML = html; }
   if (D.home && !$('brand').firstElementChild) {
@@ -94,7 +94,8 @@ function checkup() {
   const lists = checkup.lists = {now, old};
   put(`<h1>${now.length ? `${count(sum, 'thing is', 'things are')} not right today` : 'Everything Lookback can check is fine'}</h1><p class="lead">${now.length ? 'The app opens, but people will run into this. Lookback found when each one began.' : 'Pictures load, links lead somewhere, and words can be read.'} It checks ${L.data.views.length > 1 ? 'the pages it follows' : 'the page it follows'}, not the whole app.</p>
     ${now.length ? `<ul class="rows">${now.map((t, n) => row(t, n, 'now')).join('')}</ul>` : ''}
-    ${old.length ? `<details><summary>${count(old.length, 'problem that is', 'problems that are')} solved</summary><ul class="rows">${old.map((t, n) => row(t, n, 'old')).join('')}</ul></details>` : ''}`, () => {
+    ${old.length ? `<details><summary>${count(old.length, 'problem that is', 'problems that are')} solved</summary><ul class="rows">${old.map((t, n) => row(t, n, 'old')).join('')}</ul></details>` : ''}${L.heavy?.html() ?? ''}`, () => {
+    L.heavy?.ready();
     for (const c of document.querySelectorAll('#room canvas')) { const [list, n] = c.dataset.of.split(' '), t = lists[list][n], [v, box, sha] = t.parts.map(p => p.boxes.at(-1)).find(([v, b]) => seen(b, t.view, v)); void piece(c, sha, t.view, box, endOf(v, t.view)); }
   });
 }
@@ -105,6 +106,12 @@ const quiet = s => s.replace(/[@#&\]!<`]/g, c => c + '\u200b').replace(/:\/\//g,
 function inHistory() {
   const i = vs().indexOf(L.shown), here = gather((troubles ?? []).filter(t => t.view === L.view && (t.since === i || t.until === i))), html = $('tip').textContent && !$('chg').hidden ? here.map(t => `<li class="${t.until === i ? '' : t.loud ? 'loud' : ''}"><b>${t.until === i ? 'Right' : 'Wrong'}</b><span>${esc(t.until === i ? `No longer: ${t.text}` : t.text)}</span></li>`).join('') : '';
   $('chk').hidden = !html; if ($('chk').dataset.is !== html) { $('chk').dataset.is = html; $('chk').innerHTML = html; }
+}
+
+/* Two pictures of the same page, one over the other. A slider takes the upper one away. */
+function pair(base, top, V, label) {
+  const high = Math.max(base.tall ?? V.height, top.tall ?? V.height), img = (o, alt) => `<img src="${o.src}" alt="${esc(alt)}">${o.rest ? `<img class="rest" loading="lazy" src="${o.rest}" alt="">` : ''}`;
+  return `<div class="paper" style="--p:${V.width / high};--f:${V.height / high * 100}%">${img(base, '')}<i class="top">${img(top, top.alt)}</i><div class="hand"><input type="range" min="0" max="100" value="0" aria-label="${label}"><i class="cut"></i></div></div>`;
 }
 
 /* ---- Try-outs ---- */
@@ -135,7 +142,7 @@ function tryouts() {
   if (!tries?.read) return put(`<h1>Try-outs</h1><p class="lead">${tries?.problem ? esc(tries.problem) : 'Looking for branches and pull requests…'}</p>`);
   const card = (t, n) => {
     const l = t.looks[L.view], shown = !!l?.picture, late = !t.made, list = late ? [] : l?.changes ?? [], others = late ? [] : D.views.map((_, i) => i).filter(i => i !== L.view && L.moved(t.looks[i])), from = [t.pull ? `Pull request #${t.pull}` : `Branch ${t.branch}`, count(t.commits, 'commit', 'commits'), day(t), t.author].join(', ');
-    return `<article class="card${t.state === 'waiting' ? ' busy' : ''}" data-n="${n}"><div class="pic">${shown ? `<div class="paper" style="--p:${V.width / Math.max(L.tall(L.last), l.tall ?? V.height)};--f:${V.height / Math.max(L.tall(L.last), l.tall ?? V.height) * 100}%"><img src="${L.shot(L.last)}" alt="">${L.rest(L.last) ? `<img class="rest" loading="lazy" src="${L.rest(L.last)}" alt="">` : ''}<i class="top"><img src="/shots/${L.view}/${t.shown}.png" alt="The app with “${esc(t.title)}”">${l.tall ? `<img class="rest" loading="lazy" src="/shots/${L.view}/${t.shown}.rest.png" alt="">` : ''}</i><div class="hand"><input type="range" min="0" max="100" value="0" aria-label="Slide to see the app of now"><i class="cut"></i></div></div>` : `<p class="none">${t.state === 'waiting' ? 'Taking its picture' : t.state === 'ready' ? 'It does not have this page.' : t.state === 'clash' ? 'It cannot be shown.' : esc(t.why ?? '')}</p>`}</div>
+    return `<article class="card${t.state === 'waiting' ? ' busy' : ''}" data-n="${n}"><div class="pic">${shown ? pair({src: L.shot(L.last), rest: L.rest(L.last), tall: L.tall(L.last)}, {src: `/shots/${L.view}/${t.shown}.png`, rest: l.tall ? `/shots/${L.view}/${t.shown}.rest.png` : null, tall: l.tall, alt: `The app with “${t.title}”`}, V, 'Slide to see the app of now') : `<p class="none">${t.state === 'waiting' ? 'Taking its picture' : t.state === 'ready' ? 'It does not have this page.' : t.state === 'clash' ? 'It cannot be shown.' : esc(t.why ?? '')}</p>`}</div>
       <h3>${esc(t.title)}</h3><p class="mute">${esc(from)}</p>${t.state === 'clash' ? `<p>${shown ? 'This is how it looks without your newest changes. ' : ''}${esc(t.why)} Ask whoever made it to bring it up to date.</p>` : ''}
       ${list.length ? `<ul>${list.slice(0, 5).map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${LABEL[c.type]}</b><span>${esc(c.text)}</span></li>`).join('')}${list.length > 5 ? `<li><b></b><span>And ${list.length - 5} more</span></li>` : ''}</ul>` : ''}
       ${others.length ? `<p class="mute">Also different ${others.map(i => `<button class="link" data-view="${i}">${esc(places([i]))}</button>`).join(', ')}</p>` : ''}
@@ -245,13 +252,13 @@ document.addEventListener('input', e => { const pic = e.target.closest('.card .p
 
 /* The history calls these after it drew itself, and after it heard from Lookback. */
 L.room = r => { more.push(r); };
-Object.assign(L, {quiet, put, get, off, piece, endOf, enter, redraw: () => { nav(); show(); }, now: () => room});
-L.look = () => { inHistory(); if (room === 'tryouts') show(); };
+Object.assign(L, {quiet, pair, wish, put, get, off, piece, endOf, enter, redraw: () => { nav(); show(); }, now: () => room});
+L.look = () => { inHistory(); if (room === 'tryouts') show(); if (room === 'checkup' && L.heavy?.moved()) show(); };
 L.wish = wish;
 L.refresh = async () => {
   const D = L.data; nav(); if (!D.ready || !vs().length) return;
   const now = `${D.commits.at(-1)} ${D.views.length}`; if (now === key) return; key = now;
   for (const m of more) if (m.has(D)) void m.load?.();
-  await examine(); inHistory(); nav(); if (room === 'checkup') show(); if (room === 'tryouts') void ask(); if (room === 'wishes') void read(); more.find(m => m.name === room)?.enter?.();
+  await Promise.all([examine(), L.heavy?.load()]); inHistory(); nav(); if (room === 'checkup') show(); if (room === 'tryouts') void ask(); if (room === 'wishes') void read(); more.find(m => m.name === room)?.enter?.();
 };
 }

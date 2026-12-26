@@ -139,7 +139,7 @@ export class Tryouts {
     if (whole && await this.#source.print(shown) === await this.#source.print(head)) { idea.state = 'same'; idea.why = 'Nothing you can see changes.'; return; }
     try {
       // On the day of the picture it is compared with, so that a page with a date does not look changed.
-      const date = this.#album.timeline.versions.at(-1)?.date ?? idea.date;
+      const date = this.#album.timeline.versions.length ? this.#album.day : idea.date;
       idea.looks = await this.#mine('taking the picture of a try-out', () => this.#album.sketch({ sha: shown, date, message: message(idea), author: idea.author }, camera, this.#source));
       idea.verdict = this.#album.verdict(shown); idea.lost = this.#album.lost(shown);
       if (!whole) { idea.state = 'clash'; return; }

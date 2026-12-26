@@ -38,7 +38,12 @@ export class Repo {
   }
 
   /** Brings this local copy up to date. It never sends anything. */
-  fetch(...more: string[]) { const flags = more.filter(m => m.startsWith('--')); return run('git', [...SESSION, '-C', this.dir, 'fetch', '--quiet', '--force', ...flags, 'origin', '+refs/heads/*:refs/heads/*', ...more.filter(m => !flags.includes(m))], { timeout: 120_000, env: silent }); }
+  fetch(...more: string[]): Promise<unknown> {
+    const flags = more.filter(m => m.startsWith('--')), job = () => run('git', [...SESSION, '-C', this.dir, 'fetch', '--quiet', '--force', ...flags, 'origin', '+refs/heads/*:refs/heads/*', ...more.filter(m => !flags.includes(m))], { timeout: 120_000, env: silent });
+    // Two at the same moment would be in each other's way.
+    return this.#fetching = this.#fetching.then(job, job);
+  }
+  #fetching: Promise<unknown> = Promise.resolve();
   /** Sends one commit, and what it needs, to the end of a branch. Without force: when the branch has
    * moved on, the other side refuses. */
   push(sha: string, branch: string) { return run('git', [...SESSION, '-C', this.dir, 'push', '--quiet', '--no-follow-tags', '--recurse-submodules=no', 'origin', `${sha}:refs/heads/${branch}`], { timeout: 300_000, env: silent }); }

@@ -9,7 +9,9 @@ import type { Camera } from './capture.ts';
 import { film } from './film.ts';
 import type { Project } from './github.ts';
 import type { News, Told } from './news.ts';
+import type { Lookout } from './online.ts';
 import { Refusal, type Done, type Draft, type Restorer } from './restore.ts';
+import type { Saved } from './saved.ts';
 import type { Source } from './source.ts';
 import type { Album, Version } from './timeline.ts';
 import type { Idea, Tryouts } from './tryouts.ts';
@@ -37,12 +39,16 @@ export type Extras = { port?: number;
   wishes?: Wishes | null;
   atlas?: Atlas | null;
   news?: News | null;
+  lookout?: Lookout | null;
+  saved?: Saved | null;
+  /** The picture for the README: draws it, puts it on GitHub, and says what to write. */
+  wall?: { draw: () => Promise<Buffer>; hang: () => Promise<boolean>; markdown: string; warning: string } | null;
   /** Puts the pictures of a try-out on its pull request. */
   post?: ((idea: Idea) => Promise<string | null>) | null;
   /** Port of the start page, when there is one to go back to. */
   home?: number | null };
 
-export async function serve(project: Project, source: Source, album: Album, { port = 0, restorer = null, studio = null, watcher = null, tryouts = null, wishes = null, atlas = null, news = null, post = null, home = null }: Extras = {}): Promise<Host> {
+export async function serve(project: Project, source: Source, album: Album, { port = 0, restorer = null, studio = null, watcher = null, tryouts = null, wishes = null, atlas = null, news = null, lookout = null, saved = null, wall = null, post = null, home = null }: Extras = {}): Promise<Host> {
   const server: Server = createServer((request, response) => {
     answer(request, response).catch(() => { if (!response.headersSent) response.writeHead(500); response.end(); });
   });
@@ -50,7 +56,7 @@ export async function serve(project: Project, source: Source, album: Album, { po
   const drafts = new Set<string>(), known = { has: (sha: string) => drafts.has(sha) || !!tryouts?.shows(sha) || project.commits.some(c => c.sha === sha) };
   /** Only the app's own page can read this, so no other page can ask for a change. */
   const key = randomBytes(24).toString('base64url');
-  let filming = false, posting = false;
+  let filming = false, posting = false, drawing: Promise<Buffer> | null = null;
 
   async function answer(request: IncomingMessage, response: ServerResponse) {
     const host = (request.headers.host ?? '').replace(/:\d+$/, ''), url = new URL(request.url ?? '/', 'http://localhost');
@@ -58,11 +64,19 @@ export async function serve(project: Project, source: Source, album: Album, { po
     const app = host === 'localhost' || host === '127.0.0.1';
     const reply = (status: number, body: object) => send(status, 'application/json', JSON.stringify(body));
     if (request.method === 'POST' && app) {
-      const wish = url.pathname === '/api/wish' && wishes, tell = url.pathname === '/api/news' && news, changes = /^\/api\/(restore|draft)$/.test(url.pathname) && restorer;
-      if (wish || tell || changes) {
+      const wish = url.pathname === '/api/wish' && wishes, tell = url.pathname === '/api/news' && news, retry = url.pathname === '/api/online' && lookout, name = url.pathname === '/api/saved' && saved, picture = url.pathname === '/api/portrait' && wall, changes = /^\/api\/(restore|draft)$/.test(url.pathname) && restorer;
+      if (wish || tell || retry || name || picture || changes) {
         const asked = await hear(request, reply, tell ? 60_000 : 12_000);
         if (!asked) return;
         if (tell) return announce(tell, asked, reply);
+        if (picture) return attempt(reply, 'Something went wrong. Look at the branches of the project on GitHub before trying again.', async () => { if (!restorer) throw new Refusal('Changes are off, so nothing is written on GitHub.'); return { fresh: await picture.hang() }; });
+        if (name) return attempt(reply, 'Something went wrong. Look at the saved versions before trying again.', async () => {
+          if (!restorer) throw new Refusal('Changes are off, so nothing is written on GitHub.');
+          if (asked.forget !== undefined) { await name.forget(String(asked.forget)); return {}; }
+          return name.save(String(asked.sha), String(asked.name ?? ''));
+        });
+        if (retry && asked.address !== undefined) return attempt(reply, 'The address could not be saved.', async () => { await retry.place(String(asked.address)); return {}; });
+        if (retry) return attempt(reply, 'Something went wrong. Look at the project on GitHub.', async () => { if (!restorer) throw new Refusal('Changes are off, so Lookback cannot start anything on GitHub.'); await retry.again(Number(asked.again)); return {}; });
         return wish ? want(wish, asked, reply) : change(restorer!, url.pathname === '/api/draft', asked, reply);
       }
     }
@@ -78,12 +92,12 @@ export async function serve(project: Project, source: Source, album: Album, { po
 
     if (url.pathname === '/' || url.pathname === '/film') return send(200, 'text/html; charset=utf-8', await readFile(new URL(url.pathname === '/' ? '../web/index.html' : '../web/film.html', import.meta.url)), {
       'content-security-policy': "default-src 'none'; img-src 'self' data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'" });
-    if (url.pathname === '/api/timeline') return send(200, 'application/json', JSON.stringify({ repo: project.repo, branch: project.branch, url: project.url, live: project.live, commits: project.commits.map(c => c.sha), ...album.timeline, ...(home && { home }), ...(tryouts && { tryouts: true }), ...(tryouts && post && { posts: true }), ...(wishes && { wishes: true }), ...(atlas && { map: true }), ...(news && { news: true }), hidden: project.hidden, ...(watcher && { watching: !watcher.stopped, stopped: watcher.stopped }), ...(studio && { films: true }), ...((restorer || studio) && { key }), ...(restorer && { restores: true, undo: restorer.canUndo, drafts: studio !== null }) }));
+    if (url.pathname === '/api/timeline') return send(200, 'application/json', JSON.stringify({ repo: project.repo, branch: project.branch, url: project.url, live: project.live, commits: project.commits.map(c => c.sha), ...album.timeline, ...(home && { home }), ...(tryouts && { tryouts: true }), ...(tryouts && post && { posts: true }), ...(wishes && { wishes: true }), ...(atlas && { map: true }), ...(news && { news: true }), ...(lookout && { online: true }), ...(saved && { saves: true }), ...(wall && { portrait: wall.markdown, warning: wall.warning }), hidden: project.hidden, ...(watcher && { watching: !watcher.stopped, stopped: watcher.stopped }), ...(studio && { films: true }), ...((restorer || studio) && { key }), ...(restorer && { restores: true, undo: restorer.canUndo, drafts: studio !== null }) }));
     if (url.pathname === '/api/plan' && restorer) {
       try { return send(200, 'application/json', JSON.stringify(await restorer.plan(url.searchParams.get('sha') ?? '', url.searchParams.get('head') ?? ''))); }
       catch (e) { if (!(e instanceof Refusal)) throw e; return send(409, 'application/json', JSON.stringify({ why: e.message })); }
     }
-    const part = /^\/(rooms\.(?:css|js)|(?:map|news)\.js)$/.exec(url.pathname);
+    const part = /^\/(rooms\.(?:css|js)|(?:map|news|online|weight)\.js)$/.exec(url.pathname);
     if (part) return send(200, `text/${part[1]!.endsWith('js') ? 'javascript' : 'css'}; charset=utf-8`, await readFile(new URL(`../web/${part[1]}`, import.meta.url)));
     if (url.pathname === '/engine.wasm') return send(200, 'application/wasm', await readFile(new URL('../src/engine.wasm', import.meta.url)));
     if (url.pathname === '/api/film' && studio) {
@@ -96,6 +110,7 @@ export async function serve(project: Project, source: Source, album: Album, { po
         finally { await camera.close(); }
       } finally { filming = false; }
     }
+    if (url.pathname === '/api/words') return reply(200, album.words(Number(url.searchParams.get('view') ?? 0)));
     if (url.pathname === '/api/things') return send(200, 'application/json', JSON.stringify(album.things(Number(url.searchParams.get('view') ?? 0))));
     if (url.pathname === '/api/tryouts' && tryouts) {
       // Taking these pictures may start builds, so only this page can ask for it.
@@ -116,9 +131,29 @@ export async function serve(project: Project, source: Source, album: Album, { po
     if (url.pathname === '/api/news' && news) {
       try { return reply(200, await news.list()); } catch { return reply(502, { why: 'GitHub did not answer. Try again in a moment.' }); }
     }
+    if (url.pathname === '/portrait.webp' && wall) {
+      // Drawing it takes a browser, so only this page can ask for it.
+      if (request.headers['x-lookback-key'] !== key || !album.timeline.ready) return send(409, 'text/plain', 'Wait until all pictures are taken.');
+      return send(200, 'image/webp', await (drawing ??= wall.draw().finally(() => { drawing = null; })), { 'cache-control': 'no-store' });
+    }
+    if (url.pathname === '/api/saved' && saved) {
+      try { return reply(200, { points: await saved.list() }); } catch { return reply(502, { why: 'GitHub did not answer. Try again in a moment.' }); }
+    }
+    if (url.pathname === '/api/online' && lookout) {
+      if (request.headers['x-lookback-key'] !== key || !album.timeline.ready) return reply(409, { why: 'Wait until all pictures are taken.' });
+      // Asking for the news alone is cheap. Looking at the website takes a browser.
+      if (!lookout.read && !lookout.busy || url.searchParams.has('again') || url.searchParams.has('news')) void lookout.look(url.searchParams.has('again'));
+      return reply(200, { ...lookout.now, visits: lookout.visits, busy: lookout.busy, read: lookout.read, problem: lookout.problem });
+    }
+    const [, seen, more] = /^\/online\/(\d{1,2})(\.rest)?\.png$/.exec(url.pathname) ?? [];
+    if (seen && lookout) {
+      const png = lookout.picture(Number(seen), !!more);
+      return png ? send(200, 'image/png', png, { 'cache-control': 'no-store' }) : send(404, 'text/plain', 'No picture.');
+    }
     if (url.pathname === '/api/wishes' && wishes) {
       try { return reply(200, { wishes: await wishes.list() }); } catch { return reply(502, { why: 'GitHub did not answer. Try again in a moment.' }); }
     }
+    if (url.pathname === '/api/weight') return reply(200, album.scales(Number(url.searchParams.get('view') ?? 0)));
     if (url.pathname === '/api/checkup') return send(200, 'application/json', JSON.stringify(album.checkup(Number(url.searchParams.get('view') ?? 0))));
     if (url.pathname === '/api/compare') {
       const changes = await album.compare(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '', Number(url.searchParams.get('view') ?? 0));
@@ -133,7 +168,7 @@ export async function serve(project: Project, source: Source, album: Album, { po
   }
 
   type Reply = (status: number, body: object) => void;
-  type Said = { sha?: unknown; head?: unknown; undo?: unknown; draft?: unknown; keep?: unknown; post?: unknown; how?: unknown; again?: unknown; shot?: unknown; text?: unknown; view?: unknown; box?: unknown; kind?: unknown; name?: unknown; tag?: unknown; told?: unknown };
+  type Said = { sha?: unknown; head?: unknown; undo?: unknown; draft?: unknown; keep?: unknown; post?: unknown; how?: unknown; again?: unknown; shot?: unknown; text?: unknown; view?: unknown; box?: unknown; kind?: unknown; name?: unknown; forget?: unknown; address?: unknown; tag?: unknown; told?: unknown };
   /** What the page asks for, when it really is the page of Lookback. */
   async function hear(request: IncomingMessage, reply: Reply, most: number): Promise<Said | null> {
     const origin = request.headers.origin, own = [`http://localhost:${request.socket.localPort}`, `http://127.0.0.1:${request.socket.localPort}`];
@@ -145,6 +180,11 @@ export async function serve(project: Project, source: Source, album: Album, { po
     if (said && typeof said === 'object') return said as Said;
     reply(400, { why: 'That could not be read.' });
     return null;
+  }
+
+  /** Does what a person asked for, and says why when it cannot be done. */
+  async function attempt(reply: Reply, otherwise: string, job: () => Promise<object>) {
+    try { return reply(200, await job()); } catch (e) { return reply(e instanceof Refusal ? 409 : 500, { why: e instanceof Refusal ? e.message : otherwise }); }
   }
 
   async function announce(news: News, asked: Said, reply: Reply) {
@@ -178,7 +218,7 @@ export async function serve(project: Project, source: Source, album: Album, { po
           drafts.add(made.commit.sha);
           const camera = await studio();
           // On the day of the picture it is compared with, so that a page with a date does not look changed.
-          try { looks = await album.sketch({ ...made.commit, date: album.timeline.versions.at(-1)?.date ?? made.commit.date }, camera, source); }
+          try { looks = await album.sketch({ ...made.commit, date: album.timeline.versions.length ? album.day : made.commit.date }, camera, source); }
           catch (e) { throw new Refusal(`Without this change the app cannot be shown, so it is better left alone. ${e instanceof Error ? e.message.split('\n')[0] : ''}`); }
           finally { await camera.close(); }
         });

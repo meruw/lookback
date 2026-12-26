@@ -10,9 +10,12 @@ import { Builder } from './build.ts';
 import { Camera } from './capture.ts';
 import { GitHubDesk, GitHubHub, readProject, readPull, readPulls, type Project } from './github.ts';
 import { News } from './news.ts';
+import { Lookout } from './online.ts';
+import { hang, markdown, portrait, warning } from './portrait.ts';
 import { letter, report, unbuilt, words } from './pull.ts';
 import { Repo } from './repo.ts';
 import { Refusal, Restorer } from './restore.ts';
+import { Saved } from './saved.ts';
 import { serve, type Host } from './server.ts';
 import { Source } from './source.ts';
 import { Album, viewsOf, type Timeline, type Version } from './timeline.ts';
@@ -37,14 +40,14 @@ const FIRST = 4173;
 
 export class Session {
   readonly name: string; readonly settings: Settings; readonly project: Project; readonly album: Album; readonly camera: Camera; readonly host: Host; readonly answers: Answers | null;
-  readonly watcher: Watcher | null; readonly #tryouts: Tryouts; readonly #atlas: Atlas; readonly #builder: Builder; readonly #source: Source; readonly #studio: () => Promise<Camera>; readonly #say: (text: string) => void;
+  readonly watcher: Watcher | null; readonly #tryouts: Tryouts; readonly #atlas: Atlas; readonly #lookout: Lookout; readonly #builder: Builder; readonly #source: Source; readonly #studio: () => Promise<Camera>; readonly #say: (text: string) => void;
   /** Ends when every picture is taken. */
   readonly filled: Promise<Timeline>;
   #closed = false;
 
-  private constructor(name: string, settings: Settings, say: (text: string) => void, parts: { project: Project; album: Album; camera: Camera; host: Host; answers: Answers | null; watcher: Watcher | null; tryouts: Tryouts; atlas: Atlas; builder: Builder; source: Source; studio: () => Promise<Camera> }) {
+  private constructor(name: string, settings: Settings, say: (text: string) => void, parts: { project: Project; album: Album; camera: Camera; host: Host; answers: Answers | null; watcher: Watcher | null; tryouts: Tryouts; atlas: Atlas; lookout: Lookout; builder: Builder; source: Source; studio: () => Promise<Camera> }) {
     this.name = name; this.settings = settings; this.#say = say;
-    this.project = parts.project; this.album = parts.album; this.camera = parts.camera; this.host = parts.host; this.answers = parts.answers; this.watcher = parts.watcher; this.#tryouts = parts.tryouts; this.#atlas = parts.atlas; this.#builder = parts.builder; this.#source = parts.source; this.#studio = parts.studio;
+    this.project = parts.project; this.album = parts.album; this.camera = parts.camera; this.host = parts.host; this.answers = parts.answers; this.watcher = parts.watcher; this.#tryouts = parts.tryouts; this.#atlas = parts.atlas; this.#lookout = parts.lookout; this.#builder = parts.builder; this.#source = parts.source; this.#studio = parts.studio;
     this.filled = this.#fill();
   }
 
@@ -63,13 +66,14 @@ export class Session {
       const studio = async () => { const c = await Camera.open(settings.language); c.answers = answers; return c; };
       const watcher = settings.watch ? new Watcher(project, repo, source, album, studio, () => hub.head(), turn) : null;
       const tryouts = new Tryouts({ project, repo, source, album, studio, turn, pulls: () => readPulls(name), tidy: () => builder.tidy() }), wishes = new Wishes(project, album, studio, new GitHubDesk(name), join(cache, 'wishes'));
+      const lookout = new Lookout({ project, album, studio, desk: new GitHubDesk(name), file: join(cache, 'address.txt') });
       const news = new News({ project, repo, album, studio, desk: new GitHubDesk(name) });
       const atlas = new Atlas({ project, repo, source, studio, turn, dir: join(cache, 'map'), phone: settings.phone, tag, tidy: () => builder.tidy() });
-      const at = async (port: number, tries: number): Promise<Host> => serve(project, source, album, { port, restorer, studio, watcher, tryouts, wishes, atlas, news, home, post: idea => report({ project, album, idea, studio, desk: new GitHubDesk(name), pull: idea.pull! }) }).catch((e: NodeJS.ErrnoException) => {
+      const at = async (port: number, tries: number): Promise<Host> => serve(project, source, album, { port, restorer, studio, watcher, tryouts, wishes, atlas, news, lookout, saved: new Saved({ project, repo, album, desk: new GitHubDesk(name) }), wall: { draw: async () => { const c = await studio(); try { return await portrait(album, c); } finally { await c.close(); } }, hang: async () => { const c = await studio(); try { return await hang(project, album, c, new GitHubDesk(name)); } finally { await c.close(); } }, markdown: markdown(project), warning: warning(project, answers !== null) }, home, post: idea => report({ project, album, idea, studio, desk: new GitHubDesk(name), pull: idea.pull! }) }).catch((e: NodeJS.ErrnoException) => {
         if (e.code === 'EADDRINUSE' && tries && settings.port === undefined) return at(port + 1, tries - 1);
         throw e;
       });
-      return new Session(name, settings, say, { project, album, camera, host: await at(settings.port ?? (home === null ? FIRST : home + 1), 30), answers, watcher, tryouts, atlas, builder, source, studio });
+      return new Session(name, settings, say, { project, album, camera, host: await at(settings.port ?? (home === null ? FIRST : home + 1), 30), answers, watcher, tryouts, atlas, lookout, builder, source, studio });
     } catch (e) { await camera.close(); throw e; }
   }
 
@@ -100,6 +104,9 @@ export class Session {
     catch (e) { if (!(e instanceof Refusal)) throw e; return { url: null, text: `${text ? words(text) : nothing}\n\nGitHub did not let Lookback write this on the pull request.` }; }
   }
 
+  /** Keeps the picture of the README up to date. Answers whether it was another one. */
+  hang(): Promise<boolean> { return hang(this.project, this.album, this.camera, new GitHubDesk(this.name)); }
+
   /** Starts to look for new versions, once the known ones have their pictures. */
   watch(): void {
     if (this.#closed || !this.watcher || !this.album.timeline.versions.length) return;
@@ -124,11 +131,11 @@ export class Session {
     if (this.#closed) return;
     this.#closed = true;
     // Whoever still takes pictures needs the local address, so they have to hear it first.
-    const walk = this.#atlas.stop(), tries = this.#tryouts.stop();
+    const walk = this.#atlas.stop(), tries = this.#tryouts.stop(), look = this.#lookout.stop();
     this.watcher?.stop(); this.host.close(); this.album.stop();
     await Promise.all([this.#builder.stop(), this.rest()]);
     // The next one may use the same folders.
-    await Promise.all([this.filled.catch(() => {}), tries, walk]);
+    await Promise.all([this.filled.catch(() => {}), tries, walk, look]);
   }
 }
 

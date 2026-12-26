@@ -7,7 +7,9 @@ import type { Builder } from './build.ts';
 import { alive, type Project } from './github.ts';
 import { TYPES, type Repo, type Served } from './repo.ts';
 
-export type Place = { at: (page: string) => string; stop?: () => Promise<void> };
+export type Place = {
+  /** Where it comes from: files as they are, a build made here, or a copy that is published. */
+  kind: 'files' | 'built' | 'published'; at: (page: string) => string; stop?: () => Promise<void> };
 const bare = (page: string) => page.replace(/^\//, '');
 type Way = { how: 'ready' } | { how: 'app'; app: App } | { how: 'none' };
 
@@ -55,14 +57,14 @@ export class Source {
 
   async place(sha: string, worker: number, twins: string[] = []): Promise<Place> {
     const way = await this.#way(sha);
-    if (way.how === 'ready') return { at: page => this.local(sha, page) };
+    if (way.how === 'ready') return { kind: 'files', at: page => this.local(sha, page) };
     if (way.how === 'none') throw new Error('There is no web page in this version.');
-    if (this.#builder.has(sha)) return { at: page => this.local(sha, page) };
+    if (this.#builder.has(sha)) return { kind: 'built', at: page => this.local(sha, page) };
     const link = await this.#published(sha, twins);
-    if (link) return { at: page => new URL(`./${bare(page)}`, link).href };
+    if (link) return { kind: 'published', at: page => new URL(`./${bare(page)}`, link).href };
     if (!this.#mayBuild) throw new Error('This version has to be built first. Start Lookback with --build if you trust this repository.');
     const running = await this.#builder.build(sha, way.app, worker);
-    return running ? { at: page => new URL(`./${bare(page)}`, running.url).href, stop: running.stop } : { at: page => this.local(sha, page) };
+    return running ? { kind: 'built', at: page => new URL(`./${bare(page)}`, running.url).href, stop: running.stop } : { kind: 'built', at: page => this.local(sha, page) };
   }
 
   /** Where a person can open this version later, if anywhere. */

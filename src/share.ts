@@ -60,7 +60,7 @@ export async function share(project: Project, album: Album, camera: Camera, fold
 
   const order = project.commits.map(c => c.sha), liveAt = project.live ? order.indexOf(project.live) : -1;
   const data = {
-    repo: project.repo, branch: project.branch, link: project.hidden ? null : `https://github.com/${project.repo}`, count: order.length, ready: true, failed: [], views, between, things: views.map((_, view) => album.things(view)),
+    repo: project.repo, branch: project.branch, link: project.hidden ? null : `https://github.com/${project.repo}`, count: order.length, ready: true, failed: [], views, between, things: views.map((_, view) => album.things(view)), words: views.map((_, view) => album.words(view)),
     commits: versions.map(v => v.sha), live: liveAt < 0 ? null : versions.findLast(v => order.indexOf(v.sha) <= liveAt)?.sha ?? null,
     versions: versions.map((v, i) => ({ sha: v.sha, date: v.date, title: v.title, unseen: v.unseen.map(() => ''), looks: looks[i]! }))
   };

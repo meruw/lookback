@@ -8,7 +8,10 @@ import type { Repo } from './repo.ts';
 import { Refusal, type Hub } from './restore.ts';
 import type { Pull } from './tryouts.ts';
 import type { Desk as NewsDesk, Release } from './news.ts';
+import type { Desk as OnlineDesk, Put, Run } from './online.ts';
+import { BRANCH, FILE, type Desk as WallDesk, type Hung } from './portrait.ts';
 import { MARK, type Desk as PullDesk } from './pull.ts';
+import type { Desk as SavedDesk } from './saved.ts';
 import type { Desk as WishDesk, Written } from './wishes.ts';
 
 const run = promisify(execFile);
@@ -22,6 +25,8 @@ export type Project = {
   /** Path the site lives under, such as "/blog/". */
   base: string;
   url: string | null;
+  /** The address in the About box, and the one of GitHub Pages. */
+  homepage?: string | null; pages?: string | null;
   /** Whether this person may add commits here. */
   writable: boolean;
   /** Whether other people cannot open the repository. */
@@ -86,6 +91,9 @@ async function api<T>(path: string): Promise<T> {
   return JSON.parse(stdout) as T;
 }
 
+/** Logs are plain text, and as long as they want. */
+const readLog = (path: string) => run('gh', ['api', '--allow-escape-sequences', path], { maxBuffer: 64 * 1024 * 1024, timeout: 30_000 }).catch(() => run('gh', ['api', path], { maxBuffer: 64 * 1024 * 1024, timeout: 30_000 }));
+
 /** Answers of GitHub that a person can act on. */
 function refusal(why: string): Refusal | null {
   if (/protected branch|rule violations|required status/i.test(why)) return new Refusal('This branch is protected on GitHub, so Lookback cannot add to it. Nothing was changed.');
@@ -96,14 +104,14 @@ function refusal(why: string): Refusal | null {
 }
 
 /** Writes to GitHub. Used only by GitHubHub. */
-function send<T>(method: 'POST' | 'PATCH', path: string, body: object): Promise<T> {
+function send<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body: object): Promise<T> {
   return new Promise((done, fail) => {
     const child = spawn('gh', ['api', '--method', method, path, '--input', '-'], { windowsHide: true, timeout: 30_000 });
     let out = '', err = '';
     child.stdout.on('data', (b: Buffer) => { out += b.toString(); }); child.stderr.on('data', (b: Buffer) => { err += b.toString(); });
     child.on('error', fail);
     child.on('close', code => {
-      if (code === 0) return done(JSON.parse(out) as T);
+      if (code === 0) return done((out.trim() ? JSON.parse(out) : null) as T);
       fail(refusal(`${out} ${err}`) ?? new Error(err.trim() || 'GitHub did not answer.'));
     });
     child.stdin.end(JSON.stringify(body));
@@ -162,7 +170,7 @@ export async function readPull(repo: string, number: number): Promise<Pull & { o
 }
 
 /** Writes issues and drafts of releases, and keeps the pictures that belong to them. */
-export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk {
+export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk, OnlineDesk, SavedDesk, WallDesk {
   readonly #at: string; readonly #repo: string;
   constructor(repo: string) { this.#repo = repo; this.#at = `repos/${repo}/issues`; }
   async find(sha: string) { return (await api<{ number: number; body: string | null }[]>(`${this.#at}?state=all&per_page=100`)).find(i => i.body?.includes(sha) && i.body.includes('Written by [Lookback]'))?.number ?? null; }
@@ -197,6 +205,60 @@ export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk {
     return (await (comment === null ? send<{ html_url: string }>('POST', `${this.#at}/${pull}/comments`, { body }) : send<{ html_url: string }>('PATCH', `${this.#at}/comments/${comment}`, { body }))).html_url;
   }
 
+  async hung(): Promise<Hung> {
+    const at = `repos/${this.#repo}`, ref = await maybe<{ object: { sha: string } }>(`${at}/git/ref/heads/${BRANCH}`);
+    if (!ref) return null;
+    const { message, parents, tree } = await api<{ message: string; parents: unknown[]; tree: { sha: string } }>(`${at}/git/commits/${ref.object.sha}`), { tree: files } = await api<{ tree: { path: string }[] }>(`${at}/git/trees/${tree.sha}`);
+    // Only one commit with only these files. Anything else belongs to somebody.
+    const ours = !parents.length && /^Made with Lookback\.$/m.test(message) && files.every(f => f.path === FILE || f.path === 'vercel.json');
+    return { ours, print: ours ? /^Picture: ([0-9a-f]{16})$/m.exec(message)?.[1] ?? null : null };
+  }
+  async hang(picture: Buffer, print: string, message: string): Promise<void> {
+    const at = `repos/${this.#repo}/git`, there = await this.hung();
+    if (there && !there.ours) throw new Refusal(`The branch ${BRANCH} is no longer the one that Lookback made. It is left alone.`);
+    const blob = await send<{ sha: string }>('POST', `${at}/blobs`, { content: picture.toString('base64'), encoding: 'base64' });
+    // Services that publish every branch would try to build this one.
+    const tree = await send<{ sha: string }>('POST', `${at}/trees`, { tree: [{ path: FILE, mode: '100644', type: 'blob', sha: blob.sha }, { path: 'vercel.json', mode: '100644', type: 'blob', content: '{ "git": { "deploymentEnabled": false } }\n' }] });
+    // A person may keep their address private. A workflow has no person behind it, and GitHub names it.
+    const me = await optional<{ login: string; id: number }>('user'), who = me && { name: me.login, email: `${me.id}+${me.login}@users.noreply.github.com`, date: new Date().toISOString() };
+    const commit = await send<{ sha: string }>('POST', `${at}/commits`, { message, tree: tree.sha, parents: [], ...(who && { author: who, committer: who }) });
+    // The only branch that is ever forced. It holds one picture and no history, so that it stays small.
+    await (there ? send('PATCH', `${at}/refs/heads/${BRANCH}`, { sha: commit.sha, force: true }) : send('POST', `${at}/refs`, { ref: `refs/heads/${BRANCH}`, sha: commit.sha }));
+  }
+  async mark(ref: string, name: string, sha: string): Promise<void> {
+    const at = `repos/${this.#repo}/git`, { login, id } = await api<{ login: string; id: number }>('user');
+    // Without a name, GitHub would write down the address that the person may keep private.
+    const tag = await send<{ sha: string }>('POST', `${at}/tags`, { tag: ref.split('/').at(-1), message: name, object: sha, type: 'commit', tagger: { name: login, email: `${id}+${login}@users.noreply.github.com`, date: new Date().toISOString() } });
+    await send('POST', `${at}/refs`, { ref, sha: tag.sha });
+  }
+  async unmark(ref: string): Promise<void> { await send('DELETE', `repos/${this.#repo}/git/${ref}`, {}); }
+
+  async puts(): Promise<Put[]> {
+    const all = await maybe<{ id: number; sha: string; environment: string; created_at: string; production_environment?: boolean }[]>(`repos/${this.#repo}/deployments?per_page=30`) ?? [];
+    // Services make a copy of every branch, to try it. Visitors only get the real one.
+    const real = all.filter(d => (d.production_environment !== false || d.environment === 'github-pages') && !/preview|staging|development|\btest\b/i.test(d.environment)).slice(0, 6);
+    const puts = await Promise.all(real.map(async (d): Promise<Put | null> => {
+      const [last] = await maybe<{ state: string; environment_url: string | null; target_url: string | null; log_url: string | null }[]>(`repos/${this.#repo}/deployments/${d.id}/statuses?per_page=1`) ?? [], from = /\/actions\/runs\/(\d+)/.exec(last?.log_url || last?.target_url || '')?.[1];
+      // Nobody ever said what became of it. After an hour, nobody will.
+      if (!last && Date.now() - new Date(d.created_at).getTime() > 3_600_000) return null;
+      return { sha: d.sha, date: d.created_at, place: d.environment, done: /^(success|inactive)$/.test(last?.state ?? '') ? true : /^(failure|error)$/.test(last?.state ?? '') ? false : null, url: last?.environment_url || null, run: from ? Number(from) : null };
+    }));
+    return puts.filter(p => p !== null);
+  }
+  async runs(branch: string): Promise<Run[]> {
+    type Listed = { id: number; workflow_id: number; name: string | null; path: string; event: string; head_sha: string; created_at: string; html_url: string; status: string; conclusion: string | null };
+    const all = await maybe<{ workflow_runs: Listed[] }>(`repos/${this.#repo}/actions/runs?branch=${encodeURIComponent(branch)}&per_page=60`);
+    return (all?.workflow_runs ?? []).filter(r => r.event !== 'pull_request').map(r => ({ id: r.id, workflow: r.workflow_id, name: r.name ?? '', path: r.path, sha: r.head_sha, date: r.created_at, url: r.html_url, state: r.status !== 'completed' ? 'running' : r.conclusion === 'success' ? 'done' : /^(failure|timed_out|startup_failure)$/.test(r.conclusion ?? '') ? 'failed' : 'stopped' }));
+  }
+  async trouble(run: number): Promise<{ step: string; said: string } | null> {
+    const { jobs } = await api<{ jobs: { id: number; name: string; conclusion: string | null; steps?: { name: string; conclusion: string | null }[] }[] }>(`repos/${this.#repo}/actions/runs/${run}/jobs?per_page=100`), job = jobs.find(j => /^(failure|timed_out)$/.test(j.conclusion ?? ''));
+    if (!job) return null;
+    // Logs go away after some weeks. Then the name of the step is all there is.
+    const { stdout } = await readLog(`repos/${this.#repo}/actions/jobs/${job.id}/logs`).catch(() => ({ stdout: '' }));
+    return { step: job.steps?.find(s => s.conclusion === 'failure')?.name ?? job.name, said: stdout };
+  }
+  async again(run: number): Promise<void> { await send('POST', `repos/${this.#repo}/actions/runs/${run}/rerun-failed-jobs`, {}); }
+
   async releases(): Promise<Release[]> {
     const all = await api<{ tag_name: string; name: string | null; draft: boolean; published_at: string | null; html_url: string }[]>(`repos/${this.#repo}/releases?per_page=100`);
     return all.map(r => ({ tag: r.tag_name, name: r.name || r.tag_name, draft: r.draft, date: r.published_at, url: r.html_url }));
@@ -227,6 +289,9 @@ type IssueNode = { number: number; title: string; body: string; state: string; s
 type Issues = { data: { repository: { issues: { nodes: IssueNode[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } } };
 const ISSUES = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){issues(first:100,after:$after,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number title body state stateReason createdAt closedAt timelineItems(last:1,itemTypes:[CLOSED_EVENT]){nodes{...on ClosedEvent{closer{...on Commit{oid}...on PullRequest{mergeCommit{oid}}}}}}pageInfo{hasNextPage endCursor}}}}`;
 
+/** For things a repository may not have. Anything else that goes wrong is no answer, and must not be taken
+ * for one. */
+const maybe = <T>(path: string) => api<T>(path).catch((e: unknown) => { const why = `${(e as { stderr?: string }).stderr ?? ''} ${String(e)}`; if (/HTTP (404|403|409|410|451)/.test(why) && !/rate limit/i.test(why)) return null; throw e; });
 /** For things a repository may not have, or that this session may not see. */
 const optional = <T>(path: string) => api<T>(path).catch(() => null);
 
@@ -266,6 +331,7 @@ export async function readProject(repo: string, max: number): Promise<Project> {
     folder: (site?.source?.path ?? '').replace(/^\/|\/$/g, ''),
     base: site ? new URL(site.html_url).pathname.replace(/\/?$/, '/') : '/',
     url,
+    homepage: info.homepage || null, pages: site?.html_url ?? null,
     live: deployments?.[0]?.sha ?? null,
     commits,
     links: await readLinks(repo, new Set(commits.map(c => c.sha))).catch(() => new Map<string, string>())

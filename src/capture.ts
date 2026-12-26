@@ -1,15 +1,20 @@
 // Takes the picture of one version, and the list of things a person could see on it.
 import { createHash } from 'node:crypto';
-import { chromium, type Browser, type LaunchOptions, type Page as BrowserPage } from 'playwright-core';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
+import { chromium, type Browser, type LaunchOptions, type Page as BrowserPage, type Request } from 'playwright-core';
 import type { Answers } from './answers.ts';
 import { checkup, listen, ownErrors, readLetters, type Facts, type Letter } from './checkup.ts';
 import type { Box, Item, Kind, Page } from './diff.ts';
 import { join } from './pictures.ts';
+import { weigh } from './weight.ts';
 
 /** The two screens people use. Phones have finer screens, so their pictures have more pixels. */
 export const SCREENS = { computer: { width: 1280, height: 800, scale: 1 }, phone: { width: 390, height: 844, scale: 2 } };
 export type Screen = keyof typeof SCREENS;
 const TURNS = 6;
+/** Letters of a page that are kept for finding words. */
+const WORDS = 40_000;
 /** How far down pictures go, in screens. Browsers draw at most 16384 pixels, and nobody scrolls that far. */
 export const DEEP = 10;
 /** What people see when they open the page, and what comes below it when they scroll. */
@@ -75,8 +80,9 @@ export class Camera {
   /** The same picture as WebP, several times smaller. The browser already knows how. */
   shrink(png: Buffer): Promise<Buffer> { return this.circle({ png, rest: null }, [], 1, 'image/webp'); }
 
-  /** With `deep`, also what comes below the first screen. */
-  async shoot(url: string, date: string, screen: Screen = 'computer', steps: string[] = [], deep = true): Promise<Capture> {
+  /** With `deep`, also what comes below the first screen. `live` is a website as visitors have it, which
+   * may read from other places than its own. */
+  async shoot(url: string, date: string, screen: Screen = 'computer', steps: string[] = [], deep = true, live = false): Promise<Capture> {
     const { host: home, origin } = new URL(url), answers = this.answers, { width, height, scale } = SCREENS[screen], phone = screen === 'phone';
     const context = await this.#browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block', acceptDownloads: false, ...(this.#language && { locale: this.#language }) });
     const facts: Facts = { missing: new Map(), sizes: new Map(), errors: [], phone, blocked: false };
@@ -88,7 +94,7 @@ export class Camera {
         const said = data && !TRACKERS.test(host) ? answers?.find(request.method(), request.url(), request.postData() ?? '', origin) : null;
         if (said) return route.fulfill({ status: said.status, contentType: said.type, body: Buffer.from(said.base64, 'base64'), headers: { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' } });
         // Clicking through an app must never change anything, neither on a server nor in a database.
-        const reads = /^(GET|HEAD)$/.test(request.method()), fine = reads && host === home || (request.method() === 'GET' && ['stylesheet', 'font', 'script', 'image', 'media'].includes(type) && !TRACKERS.test(host));
+        const reads = /^(GET|HEAD)$/.test(request.method()), fine = reads && (host === home || live && data && !TRACKERS.test(host)) || (request.method() === 'GET' && ['stylesheet', 'font', 'script', 'image', 'media'].includes(type) && !TRACKERS.test(host));
         if (!fine && data && !TRACKERS.test(host)) missing++;
         if (!fine && type === 'script') facts.blocked = true;
         // "aborted" keeps the page where it is. Any other reason would show an error page instead.
@@ -115,6 +121,8 @@ export class Camera {
       page.on('pageerror', e => { facts.errors.push(e.message || String(e)); });
       page.on('response', r => { const type = r.request().resourceType(); if (/^(image|stylesheet|script|font)$/.test(type) && (r.status() === 404 || r.status() === 410)) facts.missing.set(r.url(), type); });
       page.on('requestfinished', r => { if (r.resourceType() === 'image' && /^http/.test(r.url())) r.sizes().then(s => { facts.sizes.set(r.url(), s.responseBodySize); }, () => {}); });
+      const loads: Promise<{ url: string; type: string; bytes: number }>[] = [];
+      page.on('requestfinished', r => { if (/^http/.test(r.url())) loads.push(bytesOf(r).then(bytes => ({ url: r.url(), type: r.resourceType(), bytes }))); });
       page.on('response', r => { if (r.status() >= 400 && /^(fetch|xhr)$/.test(r.request().resourceType()) && !answers?.find(r.request().method(), r.url(), r.request().postData() ?? '', origin)) missing++; });
       page.on('dialog', dialog => { dialog.dismiss().catch(() => {}); });
       const answer = await page.goto(url, { waitUntil: 'load', timeout: 20_000 }).catch((e: unknown) => { throw /Timeout .* exceeded/.test(String(e)) ? new Error('It took too long to open.', { cause: e }) : e; });
@@ -148,13 +156,15 @@ export class Camera {
         if (still) break;
         await wait(250);
       }
+      // From here on, pictures arrive that only those get who scroll down.
+      const weight = weigh(await Promise.all(loads), origin);
       const seen = await calm(page, () => page.evaluate(look, null)), shrunk = width / seen.width, letters: Letter[] = [];
       // A page that was not made for phones is drawn smaller there. Then its first screen says enough.
       let rest: Buffer | null = null, tall = height;
       if (deep && shrunk === 1 && seen.height > height + LITTLE && await page.evaluate(scrolls)) {
         // A page that leaves for another one on the way starts again, and then its first screen is enough.
         const more = await further(page, traffic, screen, picture).catch(() => 'gone' as const);
-        if (more === 'gone') { await context.close(); return await this.shoot(url, date, screen, steps, false); }
+        if (more === 'gone') { await context.close(); return await this.shoot(url, date, screen, steps, false, live); }
         if (more) {
           rest = more.rest; tall = more.tall; seen.height = Math.max(seen.height, more.tall);
           seen.items = [...seen.items.filter(i => i.box[1] < height), ...more.items]; letters.push(...more.letters);
@@ -163,16 +173,27 @@ export class Camera {
       const errors = ownErrors(facts, origin).length, unanswered = missing;
       // Without its data, an app may complain about things that are fine.
       if (unanswered) facts.errors = [];
-      const ways = await calm(page, () => page.evaluate(waysOut));
+      const ways = await calm(page, () => page.evaluate(waysOut)), text = await calm(page, () => page.evaluate(most => (document.body?.innerText ?? '').replace(/\s+/g, ' ').trim().slice(0, most), WORDS));
       const problems = await calm(page, () => checkup(page, png, facts, seen.width, rest && { png: rest, letters, from: height }));
       // Phones draw a page that was not made for them on a wider sheet, and shrink it to fit.
       if (shrunk !== 1) {
         for (const i of [...seen.items, ...problems]) if (i.box) i.box = i.box.map(n => Math.round(n * shrunk)) as typeof i.box;
         seen.width = width; seen.height = Math.round(seen.height * shrunk);
       }
-      return { png, rest, page: { ...seen, fold: height, tall, ...(rest && { rest: createHash('sha256').update(rest).digest('hex').slice(0, 16) }), errors, missing: unanswered, problems, ...(blocked && { blocked }) }, ways };
+      return { png, rest, page: { ...seen, fold: height, tall, ...(rest && { rest: createHash('sha256').update(rest).digest('hex').slice(0, 16) }), errors, missing: unanswered, problems, weight, text, ...(blocked && { blocked }) }, ways };
     } finally { await context.close(); }
   }
+}
+
+const pack = promisify(gzip);
+/** How much of a file goes over the line. Websites send text packed, and this computer does not, so it is
+ * packed here to know. */
+async function bytesOf(request: Request): Promise<number> {
+  try {
+    const answer = await request.response(), size = (await request.sizes()).responseBodySize, head = answer ? await answer.allHeaders() : {};
+    if (!answer || head['content-encoding'] || !/text|javascript|json|xml|svg|wasm/.test(head['content-type'] ?? '')) return Math.max(0, size);
+    return (await pack(await answer.body())).length;
+  } catch { return 0; }
 }
 
 /** A page that is only this much taller than the screen has nothing more to show. */
@@ -350,7 +371,7 @@ function waysOut(): Ways {
 
 /** Runs inside the page. Lists what people can see on it, or only what begins between two heights and was
  * not in the list yet. */
-function look(between: [from: number, to: number] | null): Omit<Page, 'fold' | 'tall' | 'errors' | 'missing' | 'blocked' | 'problems'> {
+function look(between: [from: number, to: number] | null): Omit<Page, 'fold' | 'tall' | 'errors' | 'missing' | 'blocked' | 'problems' | 'weight' | 'text'> {
   const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
   /** Kept for what else has to be asked about the same things. */
   const own = window as unknown as Record<symbol, unknown>, kept = (between ? own[Symbol.for('lookback seen')] : []) as [HTMLElement, Kind, string][], tops = (between ? own[Symbol.for('lookback tops')] : []) as number[], before = new Set(kept.map(k => k[0]));
