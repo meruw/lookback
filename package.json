@@ -1,6 +1,6 @@
 {
   "name": "lookback",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A visual history of what your app looked like, read from GitHub.",
   "license": "MIT",
