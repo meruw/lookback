@@ -2,7 +2,6 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { BuildError } from './build.ts';
 import { NoPage, SCREENS, type Camera, type Capture, type Screen } from './capture.ts';
 import { comparePages, type Change, type Page } from './diff.ts';
 import type { Commit, Project } from './github.ts';
@@ -93,12 +92,7 @@ export class Album {
       } catch { return await read(i, 'none') === null ? undefined : null; }
     }));
     if (!shots.includes(undefined)) return shots as Shot[];
-    const known = await read(0, 'txt');
-    if (known) throw new BuildError(known);
-    const place = await source.place(commit.sha, worker, twins).catch(async (e: unknown) => {
-      if (e instanceof BuildError) await writeFile(this.#file(commit.sha, 0, 'txt'), e.message);
-      throw e;
-    });
+    const place = await source.place(commit.sha, worker, twins);
     try {
       for (const [i, v] of views.entries()) {
         if (shots[i] !== undefined) continue;

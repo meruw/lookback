@@ -110,8 +110,16 @@ export class Builder {
     return null;
   }
 
-  /** Leaves the finished site in its own folder, or starts it when it needs a server. */
+  /** Leaves the finished site in its own folder, or starts it when it needs a server. A version that
+   * does not build is remembered: trying again takes long and ends the same way. */
   async build(sha: string, app: App, worker: number): Promise<Running | null> {
+    const note = `${this.site(sha)}.txt`, known = await readFile(note, 'utf8').catch(() => null);
+    if (known !== null) throw new BuildError(known);
+    try { return await this.#build(sha, app, worker); }
+    catch (e) { if (e instanceof BuildError) { await mkdir(dirname(note), { recursive: true }); await writeFile(note, e.message); } throw e; }
+  }
+
+  async #build(sha: string, app: App, worker: number): Promise<Running | null> {
     const tree = await this.#checkout(worker, sha), here = join(tree, app.folder), part = `${this.site(sha)}.part`;
     await mkdir(join(this.#dir, 'home'), { recursive: true });
     if (this.#envFile) await cp(this.#envFile, join(here, '.env.local'));

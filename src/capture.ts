@@ -1,5 +1,6 @@
 // Takes the picture of one version, and the list of things a person could see on it.
-import { chromium, type Browser } from 'playwright-core';
+import { chromium, type Browser, type LaunchOptions } from 'playwright-core';
+import type { Answers } from './answers.ts';
 import type { Item, Kind, Page } from './diff.ts';
 
 /** The two screens people use. Phones have finer screens, so their pictures have more pixels. */
@@ -10,21 +11,26 @@ export type Capture = { png: Buffer; page: Page };
 /** The version works, but it does not have this page. */
 export class NoPage extends Error {}
 
-const TRACKERS = /(^|\.)(google-analytics|googletagmanager|doubleclick|hotjar|segment|mixpanel|plausible|clarity|sentry|goatcounter|umami)\./;
+export const TRACKERS = /(^|\.)(google-analytics|googletagmanager|doubleclick|hotjar|segment|mixpanel|plausible|clarity|sentry|goatcounter|umami)\./;
+
+/** Uses a browser that is already installed; nothing is downloaded. */
+export async function launch(options: LaunchOptions): Promise<Browser> {
+  let last: unknown;
+  for (const channel of ['msedge', 'chrome']) {
+    try { return await chromium.launch({ ...options, channel }); } catch (error) { last = error; }
+  }
+  throw new Error('Lookback needs Google Chrome or Microsoft Edge to take pictures.', { cause: last });
+}
 
 export class Camera {
   readonly #browser: Browser; readonly #language: string | undefined;
+  /** What the server of the app would say, when the person showed it. */
+  answers: Answers | null = null;
   private constructor(browser: Browser, language?: string) { this.#browser = browser; this.#language = language; }
 
-  /** Uses a browser that is already installed; nothing is downloaded. Apps that speak several
-   * languages are asked for `language`, or for the one of this computer. */
+  /** Apps that speak several languages are asked for `language`, or for the one of this computer. */
   static async open(language?: string): Promise<Camera> {
-    const args = ['--enable-unsafe-swiftshader', '--hide-scrollbars', '--mute-audio'];
-    let last: unknown;
-    for (const channel of ['msedge', 'chrome']) {
-      try { return new Camera(await chromium.launch({ channel, args }), language); } catch (error) { last = error; }
-    }
-    throw new Error('Lookback needs Microsoft Edge or Google Chrome to take pictures.', { cause: last });
+    return new Camera(await launch({ args: ['--enable-unsafe-swiftshader', '--hide-scrollbars', '--mute-audio'] }), language);
   }
 
   close() { return this.#browser.close(); }
@@ -45,22 +51,26 @@ export class Camera {
   }
 
   async shoot(url: string, date: string, screen: Screen = 'computer'): Promise<Capture> {
-    const home = new URL(url).host, { width, height, scale } = SCREENS[screen], phone = screen === 'phone';
+    const { host: home, origin } = new URL(url), answers = this.answers, { width, height, scale } = SCREENS[screen], phone = screen === 'phone';
     const context = await this.#browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block', acceptDownloads: false, ...(this.#language && { locale: this.#language }) });
     let errors = 0, missing = 0;
     try {
       // Old versions may load fonts and libraries, but never send anything anywhere.
       await context.route('**/*', route => {
-        const request = route.request(), host = new URL(request.url()).host, type = request.resourceType();
+        const request = route.request(), host = new URL(request.url()).host, type = request.resourceType(), data = type === 'fetch' || type === 'xhr';
+        const said = data && !TRACKERS.test(host) ? answers?.find(request.method(), request.url(), request.postData() ?? '', origin) : null;
+        if (said) return route.fulfill({ status: said.status, contentType: said.type, body: Buffer.from(said.base64, 'base64'), headers: { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' } });
         const fine = host === home || (request.method() === 'GET' && ['stylesheet', 'font', 'script', 'image', 'media'].includes(type) && !TRACKERS.test(host));
-        if (!fine && (type === 'fetch' || type === 'xhr') && !TRACKERS.test(host)) missing++;
+        if (!fine && data && !TRACKERS.test(host)) missing++;
         return fine ? route.continue() : route.abort();
       });
       // The page believes it is the day of its commit, and chance always rolls the same dice,
       // so two pictures of the same version come out the same.
       // Always at noon: some apps look different at night, and that is not a change someone made.
-      const time = new Date(date);
-      time.setHours(12, 0, 0, 0);
+      // With recorded data it is the moment of the recording, so that the data is not from the future.
+      const time = new Date(answers?.date ?? date);
+      if (!answers) time.setHours(12, 0, 0, 0);
+      await answers?.prepare(context, origin);
       // The real clock of the screen, kept before the page gets its own.
       await context.addInitScript(() => { const next = requestAnimationFrame.bind(window); Object.defineProperty(window, Symbol.for('lookback'), { value: () => new Promise(done => next(() => next(done))) }); });
       // Stopped from the very first moment, so a busy computer cannot change what the page does.
@@ -72,7 +82,7 @@ export class Camera {
       });
       const page = await context.newPage();
       page.on('pageerror', () => { errors++; });
-      page.on('response', r => { if (r.status() >= 400 && /^(fetch|xhr)$/.test(r.request().resourceType())) missing++; });
+      page.on('response', r => { if (r.status() >= 400 && /^(fetch|xhr)$/.test(r.request().resourceType()) && !answers?.find(r.request().method(), r.url(), r.request().postData() ?? '', origin)) missing++; });
       page.on('dialog', dialog => { dialog.dismiss().catch(() => {}); });
       const answer = await page.goto(url, { waitUntil: 'load', timeout: 20_000 });
       if (answer?.status() === 404) throw new NoPage('This page is not in this version.');

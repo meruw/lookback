@@ -70,10 +70,13 @@ test('a version that does not build says why', () => {
   assert.deepEqual(timeline.failed.map(f => [f.title, f.why]), [['Break it', 'It did not build. Error: label is broken']]);
 });
 test('a version that does not build is not tried again', async () => {
-  const again = new Album(join(dir, 'shots')), never = new Source(project, repo, ['/'], builder, true);
-  never.place = sha => { throw new Error(`Tried to prepare ${sha} again.`); };
-  const second = await again.fill(project, never, camera, 2);
-  assert.deepEqual([second.versions.length, second.failed.map(f => f.why)], [3, ['It did not build. Error: label is broken']]);
+  // Another album, as if the person had asked for another page or language.
+  const broken = timeline.failed[0]!.sha, other = new Album(join(dir, 'other shots'));
+  writeFileSync(`${builder.site(broken)}.txt`, 'It did not build. This is what was remembered.');
+  const again = new Source(project, repo, ['/'], builder, true);
+  again.local = source.local;
+  const second = await other.fill(project, again, camera, 2);
+  assert.deepEqual([second.versions.length, second.failed.map(f => f.why)], [3, ['It did not build. This is what was remembered.']]);
 });
 test('builds do not see the environment of this computer', async () => {
   const page = await source.read(project.commits[0]!.sha, '/');
