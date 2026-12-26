@@ -114,7 +114,12 @@ export class Camera {
         if (still) break;
         await wait(250);
       }
-      const seen = await page.evaluate(look);
+      const seen = await page.evaluate(look), shrunk = width / seen.width;
+      // Phones draw a page that was not made for them on a wider sheet, and shrink it to fit.
+      if (shrunk !== 1) {
+        for (const i of seen.items) i.box = i.box.map(n => Math.round(n * shrunk)) as typeof i.box;
+        seen.width = width; seen.height = Math.round(seen.height * shrunk);
+      }
       return { png, page: { ...seen, fold: height, errors, missing } };
     } finally { await context.close(); }
   }

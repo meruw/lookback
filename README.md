@@ -8,7 +8,7 @@
 
 ![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) [![Tests](https://img.shields.io/github/actions/workflow/status/meruw/lookback/test.yml?branch=main&label=tests&color=121212)](https://github.com/meruw/lookback/actions/workflows/test.yml) ![Windows, macOS and Linux](https://img.shields.io/badge/Windows-macOS%20%7C%20Linux-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
 
-**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Limits](#limits)
+**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Automatic](#a-history-that-updates-itself) · [Limits](#limits)
 
 </div>
 
@@ -24,9 +24,10 @@ Lookback reads the history of a GitHub repository and shows it the way people sa
 
 - **One picture per version.** Commits that changed nothing visible are folded away, so the 247 commits of the app above become 28 versions worth looking at.
 - **Changes in plain words.** You read *Title "It starts with a song." now says "Choose the song"* instead of `+12 −40`, and see it circled on the picture. A new drawing or another color counts too, even when no word changed.
+- **Phones and inner pages.** Follow several pages, on a computer and on a phone. If a button is lost only on phones, you see it.
 - **Old versions that still run.** Open most of them in your browser and click around.
 - **A way back.** Return to any version with one new commit. Nothing is deleted, and you can undo it.
-- **A link to show it.** Save the whole history as a web page and share it with anyone.
+- **A link to show it.** Save the whole history as a web page and share it with anyone, or let GitHub keep it up to date.
 - **No AI and no account to create.** The comparison follows fixed rules, and the pictures stay on your computer.
 
 ![One version of the app. A title has a red circle around it, and a dashed one marks where a line of text used to be. Next to it, a list says what is gone and what changed.](docs/words.webp)
@@ -59,6 +60,8 @@ Then try your own project:
 | Is plain HTML, or has a public address for each deployment | `npx github:meruw/lookback you/your-app` |
 | Has to be built first (React, Vite, Next.js and similar) | `npx github:meruw/lookback you/your-app --build` |
 | Is yours, and you want to be able to go back | `npx github:meruw/lookback you/your-app --restore` |
+| Is used on phones | `npx github:meruw/lookback you/your-app --phone` |
+| Is empty without its server, or needs a sign-in | `npx github:meruw/lookback you/your-app --record https://your-app.com` |
 
 > [!WARNING]
 > `--build` installs and runs the project's own code on your computer. Use it only with repositories you trust.
@@ -72,7 +75,11 @@ Then try your own project:
 | `--restore` | Allow going back to a version. Needs write access to the repository | off |
 | `--app` | Folder of the web app, such as `apps/web` | found automatically |
 | `--env` | A file with the public settings the app needs, used as `.env.local` while building | none |
-| `--page` | Page to follow, such as `about/` | the home page |
+| `--page` | Page to follow, such as `about/`. Repeat it to follow several | the home page |
+| `--phone` | Follow how the app looks on a phone too | off |
+| `--record` | Address of your app. Show it once, so that old versions have data | none |
+| `--answers` | File to keep what was recorded in | a temporary folder |
+| `--forget` | Delete what was recorded | |
 | `--lang` | Language to ask the app for, such as `en-US`, if it speaks several | the one of your computer |
 | `--max` | How many commits to go back, up to 1000 | `100` |
 | `--jobs` | How many versions to prepare at the same time | up to 4 |
@@ -95,7 +102,8 @@ Lookback keeps its copy of the repository and its pictures in a `lookback` folde
 | Next.js, exported as a static site | Yes | Yes | `--build` |
 | Next.js with its own server | Yes | No | `--build` |
 | Other tools with a `build` script, such as Astro or Create React App | Should work, less tested | Should work | `--build` |
-| Apps that show little without their API or database | Only what appears without data. Lookback marks them | Same | As above |
+| Apps that get their data from an API, also behind a sign-in | Yes, after you [show them once](#apps-with-a-server-or-a-sign-in) | Yes, without data | `--record` |
+| Pages that a server puts together with data, as Rails, Django or WordPress do | No | No | |
 
 ## How it works
 
@@ -141,6 +149,20 @@ It is written in Rust without dependencies and runs as WebAssembly, a single fil
 
 Requests and the copy of the repository go through the session of the GitHub CLI, so Lookback never sees your token.
 
+## Apps with a server or a sign-in
+
+Many apps are an empty shell until their server answers, and old versions have no server. So you show the app once:
+
+```sh
+npx github:meruw/lookback you/your-app --record https://your-app.com
+```
+
+A browser window opens. Sign in if you need to, go to the page you want to follow, wait until it is complete, and close the window. Lookback writes down what the server answered and gives the same answers to every version, which also starts signed in. No server or database has to run. An address on your computer works too, such as `http://localhost:5173`.
+
+The data stays on your computer. Before it is saved, Lookback takes out the signatures of tokens, keys, and cookies that scripts cannot read, so the file does not open your account. What the pages show is in it, though, and in the pictures: record with made-up data if you want to share the history. `--forget` deletes it.
+
+A version that asks for something nobody recorded still shows a gap, and Lookback marks it.
+
 ## Going back
 
 With `--restore`, every earlier version has a **Go back to this version** button. After you confirm, Lookback adds one commit to the default branch with the files of that version.
@@ -160,9 +182,41 @@ This saves a folder with a web page, the pictures and what changed between any t
 
 Whoever opens the page sees the pictures and the titles of their commits, also when the repository is private. Names of people, code, and versions that did not build are left out. Lookback only saves the folder. Publishing it is up to you.
 
+## A history that updates itself
+
+GitHub can take the pictures of every new version and publish the page, with nothing installed anywhere. Add this file to your repository as `.github/workflows/history.yml`:
+
+```yaml
+name: History
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.lookback.outputs.url }}
+    steps:
+      - id: lookback
+        uses: meruw/lookback@v0
+        with:
+          build: true  # only if the app has to be built
+```
+
+Then open **Settings → Pages** once and choose **GitHub Actions** as the source. The first run takes a picture of every version, and later ones only of what is new.
+
+- **It never replaces your website.** If the repository already publishes one, Lookback stops and says so. Add `publish: false` to get only a folder with the page, and put it where you like.
+- **Private repositories** need a paid plan for GitHub Pages. With `publish: false` they work on any plan. Remember that the page is public either way.
+- **More settings:** `phone` (on by default), `pages`, `app`, `language`, `settings`, `answers` and `max`. They are explained in [`action.yml`](action.yml). A file for `answers` becomes part of your repository, so record it with made-up data.
+
 ## Privacy and safety
 
-- Lookback runs on your computer and only answers to your computer. It uploads nothing, except the commit you ask for when you go back.
+- Lookback runs on your computer and only answers to your computer. It uploads nothing, except the commit you ask for when you go back. As a GitHub Action it runs on GitHub instead, and publishes the page if you let it.
 - Without `--restore` it cannot write to GitHub.
 - While it takes pictures, old versions may load fonts, scripts and images from the web, but their background requests to other sites are blocked. **Open version** runs the old page normally, without that block.
 - Builds get none of your tokens or settings, and install scripts are off. They are not isolated from your computer, though.
@@ -172,7 +226,8 @@ Whoever opens the page sees the pictures and the titles of their commits, also w
 
 Lookback is an early prototype.
 
-- It follows one page at one window size, once the page has settled. Animations are not followed.
+- It follows pages that have an address. A screen that only appears after a click is not followed.
+- Its pictures show the first screen of a page once it has settled. Further down it only notices words, buttons and links. Animations are not followed.
 - It follows the main line of the default branch. Work on other branches appears when it is merged.
 - Many published copies ask for a sign-in or have been deleted. Those versions need `--build`.
 - A build is stopped after three minutes. Versions that did not build are listed with the reason and not tried again.
@@ -208,7 +263,9 @@ The tests need Chrome or Edge and never touch a real repository. On GitHub they 
 | [`src/diff.ts`](src/diff.ts) | Says what changed, in plain words |
 | [`src/timeline.ts`](src/timeline.ts) | Turns commits into versions |
 | [`src/restore.ts`](src/restore.ts) | Goes back, and undoes it |
+| [`src/answers.ts`](src/answers.ts) | Writes down what a server answers, and gives it to old versions |
 | [`src/share.ts`](src/share.ts) | Saves a history as a web page |
+| [`action.yml`](action.yml), [`action/start.ts`](action/start.ts) | Lookback as a GitHub Action |
 | [`src/trouble.ts`](src/trouble.ts) | Explains what went wrong in one sentence |
 | [`src/server.ts`](src/server.ts), [`web/index.html`](web/index.html) | The local app |
 

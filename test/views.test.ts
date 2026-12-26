@@ -2,14 +2,18 @@
 // that appears later and goes away again.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
 import { Builder } from '../src/build.ts';
-import { Camera } from '../src/capture.ts';
+import { Camera, type Capture } from '../src/capture.ts';
 import type { Project } from '../src/github.ts';
+import { comparePictures } from '../src/pictures.ts';
 import { Repo } from '../src/repo.ts';
 import { serve, type Host } from '../src/server.ts';
 import { share } from '../src/share.ts';
@@ -63,6 +67,16 @@ test('what breaks only on a phone is noticed, and so are pages that come and go'
 test('circles on a phone are where the thing was', () => {
   const [box] = timeline.versions[1]!.looks[1]!.changes[0]!.boxes;
   assert.ok(box![0] < 60 && box![0] + box![2] < 390, JSON.stringify(box));
+});
+test('they are also right on pages that were not made for phones', async () => {
+  const extra = '<button style="position:absolute;left:400px;top:900px;width:300px;height:120px;border:0;background:#c00">Book</button>';
+  const web = createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><title>Old</title><h1>Book a court</h1>${q.url === '/with' ? extra : ''}`); }).listen(0, '127.0.0.1');
+  await once(web, 'listening');
+  const [a, b] = await Promise.all(['', 'with'].map(p => camera.shoot(`http://127.0.0.1:${(web.address() as AddressInfo).port}/${p}`, '2026-11-01', 'phone'))) as [Capture, Capture];
+  web.close();
+  const { width, regions } = comparePictures(a.png, b.png), button = b.page.items.find(i => i.name === 'Book')!;
+  assert.equal(b.page.width, 390);
+  for (const [i, n] of regions[0]!.box.entries()) assert.ok(Math.abs(n / (width / 390) - button.box[i]!) <= 2, `${regions[0]!.box} ${button.box}`);
 });
 test('the album remembers missing pages too', async () => {
   const again = new Album(join(dir, 'shots'), views), blind = { shoot: () => { throw new Error('Nothing should be photographed again.'); } } as unknown as Camera;

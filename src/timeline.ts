@@ -48,7 +48,7 @@ export class Album {
 
   #file(sha: string, view: number, ending: string) {
     const { page, screen } = this.timeline.views[view]!;
-    return join(this.#dir, `${sha}-${createHash('sha256').update(`${EDITION} ${page} ${this.#tag}${screen === 'phone' ? ' on a phone' : ''}`).digest('hex').slice(0, 8)}.${ending}`);
+    return join(this.#dir, `${sha}-${createHash('sha256').update(`${EDITION} ${page} ${this.#tag}${screen === 'phone' ? ' as a phone' : ''}`).digest('hex').slice(0, 8)}.${ending}`);
   }
   /** Versions that came back look like the version they came from. */
   readonly #same = new Map<string, string>();
