@@ -28,7 +28,7 @@ before(async () => {
   });
   const project: Project = { repo: 'test/courts', branch: 'main', folder: '', base: '/', writable: false, hidden: false, url: null, live: null, commits, links: new Map() };
   const [repo, eye] = await Promise.all([Repo.open(work, join(dir, 'repo.git')), Camera.open()]), source = new Source(project, repo, ['/'], new Builder(repo, dir)), album = new Album(join(dir, 'shots'), viewsOf(['/'], true));
-  camera = eye; host = await serve(project, source, album, 0, null, () => Camera.open());
+  camera = eye; host = await serve(project, source, album, { studio: () => Camera.open() });
   await album.fill(project, source, camera);
 });
 after(async () => { host?.close(); await camera?.close(); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });

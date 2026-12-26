@@ -21,7 +21,7 @@ const inside = (folder: string, name: string) => folder ? `${folder}/${name}` : 
 /** A page that still points at source code cannot be shown as it is. */
 export const isSource = (html: string) => /<script[^>]+src=["'][^"']*(\/src\/|\.tsx?["'?]|\.jsx["'?])/i.test(html);
 
-export async function findApp(repo: Repo, sha: string, wanted?: string): Promise<App | null> {
+export async function findApp(repo: Pick<Repo, 'files' | 'text'>, sha: string, wanted?: string): Promise<App | null> {
   const files = await repo.files(sha), found: (App & { rank: number })[] = [];
   const manifests = [...files.keys()].filter(p => /(^|\/)package\.json$/.test(p) && !p.includes('node_modules/')).slice(0, 60);
   await Promise.all(manifests.map(async path => {

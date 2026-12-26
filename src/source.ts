@@ -73,10 +73,51 @@ export class Source {
     return link && new URL(bare(page), link).href;
   }
 
+  /** Whether a page that is not among the files may still be there for visitors: GitHub makes some out
+   * of Markdown, and one address may be shared by the websites of several projects. */
+  async elsewhere(sha: string, urlPath: string): Promise<boolean> {
+    const { url, folder, base } = this.#project;
+    if (await this.#redirects(sha)) return true;
+    if ((await this.#way(sha)).how === 'ready') {
+      const files = await this.#repo.files(sha), at = (name: string) => files.has(folder ? `${folder}/${name}` : name), bare = decode(urlPath.startsWith(base) ? urlPath.slice(base.length) : urlPath).replace(/^\/+|\/+$|\.html$/g, '');
+      if (!at('.nojekyll') && (at('_config.yml') || [`${bare}.md`, `${bare}/index.md`, `${bare}/README.md`].some(n => at(n.replace(/^\//, ''))))) return true;
+    }
+    if (url === null || !/^https?:/.test(url)) return false;
+    // A path may be written so that it leads to another website. That one is not ours to ask.
+    const real = new URL(url), at = new URL(url);
+    at.pathname = urlPath.replace(/^\/[/.\\]*/, '/'); at.search = at.hash = '';
+    return at.origin === real.origin && there(at.href);
+  }
+
+  /** Whether the host of the app sends people from some addresses to others. Then nobody here can tell
+   * which ones exist. */
+  readonly #sent = new Map<string, Promise<boolean>>();
+  #redirects(sha: string): Promise<boolean> {
+    let answer = this.#sent.get(sha);
+    if (!answer) this.#sent.set(sha, answer = this.#repo.files(sha).then(async files => {
+      for (const path of files.keys()) {
+        if (path.includes('node_modules/')) continue;
+        if (/(^|\/)_redirects$/.test(path)) return true;
+        if (/(^|\/)(vercel\.json|netlify\.toml|firebase\.json|staticwebapp\.config\.json|\.htaccess|next\.config\.\w+)$/.test(path) && /redirect|rewrite|"routes"|cleanUrls/i.test(await this.#repo.text(sha, path).catch(() => ''))) return true;
+      }
+      return false;
+    }));
+    return answer;
+  }
+
   async read(sha: string, urlPath: string, asPage = true): Promise<Served | null> {
     if ((await this.#way(sha)).how === 'ready') return this.#repo.read(sha, this.#project.folder, this.#project.base, urlPath);
     return this.#builder.has(sha) ? readSite(this.#builder.site(sha), this.#project.base, urlPath, asPage) : null;
   }
+}
+
+const decode = (path: string) => { try { return decodeURIComponent(path); } catch { return path; } };
+const asked = new Map<string, Promise<boolean>>();
+/** Whether the published website has this page today. */
+function there(url: string): Promise<boolean> {
+  let answer = asked.get(url);
+  if (!answer) asked.set(url, answer = fetch(url, { signal: AbortSignal.timeout(6_000) }).then(r => { void r.body?.cancel(); return r.ok; }, () => true));
+  return answer;
 }
 
 /** Files of a finished build. Visits to unknown addresses get the main page, as single-page apps expect; requests for data do not. */
@@ -87,7 +128,8 @@ export async function readSite(root: string, base: string, urlPath: string, asPa
   const short = base !== '/' && (path + '/').startsWith(base) ? '/' + path.slice(base.length) : path;
   // A build may expect to live under a folder that GitHub did not tell us about.
   const guesses = [short, path.replace(/^\/[^/]+(?=\/)/, '')].flatMap(p => [p, p.replace(/\/?$/, '/index.html'), p + '.html']);
-  if (asPage && !extname(path)) guesses.push('/index.html');
+  // "/docs/v1.2" and "/u/john.doe" are pages too: only known endings are files.
+  if (asPage && !(extname(path).toLowerCase() in TYPES)) guesses.push('/index.html');
   for (const guess of guesses) {
     const file = normalize(join(root, guess));
     if (!file.startsWith(normalize(root) + sep)) continue;

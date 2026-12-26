@@ -1,7 +1,8 @@
 // Takes the picture of one version, and the list of things a person could see on it.
 import { chromium, type Browser, type LaunchOptions, type Page as BrowserPage } from 'playwright-core';
 import type { Answers } from './answers.ts';
-import type { Item, Kind, Page } from './diff.ts';
+import { checkup, listen, ownErrors, type Facts } from './checkup.ts';
+import type { Box, Item, Kind, Page } from './diff.ts';
 
 /** The two screens people use. Phones have finer screens, so their pictures have more pixels. */
 export const SCREENS = { computer: { width: 1280, height: 800, scale: 1 }, phone: { width: 390, height: 844, scale: 2 } };
@@ -38,25 +39,34 @@ export class Camera {
   /** An empty page of the same browser, to draw on. */
   stage(): Promise<BrowserPage> { return this.#browser.newPage({ viewport: { width: 1000, height: 660 }, deviceScaleFactor: 1 }); }
 
-  /** The same picture as WebP, several times smaller. The browser already knows how. */
-  async shrink(png: Buffer): Promise<Buffer> {
+  /** The picture with a red ring around a place. `width` is how wide the page is, in its own points. */
+  async circle(png: Buffer, box: Box | null, width: number, type: 'image/png' | 'image/webp'): Promise<Buffer> {
     const page = await this.#browser.newPage();
     try {
-      return Buffer.from(await page.evaluate(async data => {
-        const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), canvas = new OffscreenCanvas(picture.width, picture.height);
-        canvas.getContext('2d')!.drawImage(picture, 0, 0);
-        const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/webp', quality: .9 })).arrayBuffer());
+      return Buffer.from(await page.evaluate(async ({ data, box, width, type }) => {
+        const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), canvas = new OffscreenCanvas(picture.width, picture.height), pen = canvas.getContext('2d')!, k = picture.width / width;
+        pen.drawImage(picture, 0, 0);
+        if (box) {
+          const [x, y, w, h] = box.map(n => n * k) as [number, number, number, number], p = 9 * k;
+          pen.beginPath(); pen.roundRect(Math.max(3 * k, x - p), Math.max(3 * k, y - p), Math.min(w + 2 * p, picture.width - 6 * k), Math.min(h + 2 * p, picture.height - 6 * k), Math.min(h / 2 + p, 26 * k));
+          for (const [color, line] of [['#fff', 9], ['#e0301a', 5]] as const) { pen.strokeStyle = color; pen.lineWidth = line * k; pen.stroke(); }
+        }
+        const bytes = new Uint8Array(await (await canvas.convertToBlob({ type, quality: .9 })).arrayBuffer());
         let text = '';
         for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
         return btoa(text);
-      }, png.toString('base64')), 'base64');
+      }, { data: png.toString('base64'), box, width, type }), 'base64');
     } finally { await page.close(); }
   }
+
+  /** The same picture as WebP, several times smaller. The browser already knows how. */
+  shrink(png: Buffer): Promise<Buffer> { return this.circle(png, null, 1, 'image/webp'); }
 
   async shoot(url: string, date: string, screen: Screen = 'computer', steps: string[] = []): Promise<Capture> {
     const { host: home, origin } = new URL(url), answers = this.answers, { width, height, scale } = SCREENS[screen], phone = screen === 'phone';
     const context = await this.#browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block', acceptDownloads: false, ...(this.#language && { locale: this.#language }) });
-    let errors = 0, missing = 0;
+    const facts: Facts = { missing: new Map(), sizes: new Map(), errors: [], phone, blocked: false };
+    let missing = 0;
     try {
       // Old versions may load fonts and libraries, but never send anything anywhere, home included.
       await context.route('**/*', route => {
@@ -66,6 +76,7 @@ export class Camera {
         // Clicking through an app must never change anything, neither on a server nor in a database.
         const reads = /^(GET|HEAD)$/.test(request.method()), fine = reads && host === home || (request.method() === 'GET' && ['stylesheet', 'font', 'script', 'image', 'media'].includes(type) && !TRACKERS.test(host));
         if (!fine && data && !TRACKERS.test(host)) missing++;
+        if (!fine && type === 'script') facts.blocked = true;
         // "aborted" keeps the page where it is. Any other reason would show an error page instead.
         return fine ? route.continue() : route.abort(type === 'document' ? 'aborted' : 'failed');
       });
@@ -85,8 +96,11 @@ export class Camera {
         let seed = 0x2f6e2b1;
         Math.random = () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       });
+      await context.addInitScript(listen);
       const page = await context.newPage();
-      page.on('pageerror', () => { errors++; });
+      page.on('pageerror', e => { facts.errors.push(e.message || String(e)); });
+      page.on('response', r => { const type = r.request().resourceType(); if (/^(image|stylesheet|script|font)$/.test(type) && (r.status() === 404 || r.status() === 410)) facts.missing.set(r.url(), type); });
+      page.on('requestfinished', r => { if (r.resourceType() === 'image' && /^http/.test(r.url())) r.sizes().then(s => { facts.sizes.set(r.url(), s.responseBodySize); }, () => {}); });
       page.on('response', r => { if (r.status() >= 400 && /^(fetch|xhr)$/.test(r.request().resourceType()) && !answers?.find(r.request().method(), r.url(), r.request().postData() ?? '', origin)) missing++; });
       page.on('dialog', dialog => { dialog.dismiss().catch(() => {}); });
       const answer = await page.goto(url, { waitUntil: 'load', timeout: 20_000 });
@@ -120,13 +134,16 @@ export class Camera {
         if (still) break;
         await wait(250);
       }
-      const seen = await calm(page, () => page.evaluate(look)), shrunk = width / seen.width;
+      const seen = await calm(page, () => page.evaluate(look)), shrunk = width / seen.width, errors = ownErrors(facts, origin).length, unanswered = missing;
+      // Without its data, an app may complain about things that are fine.
+      if (unanswered) facts.errors = [];
+      const problems = await calm(page, () => checkup(page, png, facts, seen.width));
       // Phones draw a page that was not made for them on a wider sheet, and shrink it to fit.
       if (shrunk !== 1) {
-        for (const i of seen.items) i.box = i.box.map(n => Math.round(n * shrunk)) as typeof i.box;
+        for (const i of [...seen.items, ...problems]) if (i.box) i.box = i.box.map(n => Math.round(n * shrunk)) as typeof i.box;
         seen.width = width; seen.height = Math.round(seen.height * shrunk);
       }
-      return { png, page: { ...seen, fold: height, errors, missing, ...(blocked && { blocked }) } };
+      return { png, page: { ...seen, fold: height, errors, missing: unanswered, problems, ...(blocked && { blocked }) } };
     } finally { await context.close(); }
   }
 }
@@ -184,8 +201,11 @@ function spotOf(name: string): { x: number; y: number } | null {
 }
 
 /** Runs inside the page. */
-function look(): Omit<Page, 'fold' | 'errors' | 'missing' | 'blocked'> {
+function look(): Omit<Page, 'fold' | 'errors' | 'missing' | 'blocked' | 'problems'> {
   const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+  /** Kept for what else has to be asked about the same things. */
+  const kept: [HTMLElement, Kind, string][] = [];
+  Object.defineProperty(window, Symbol.for('lookback seen'), { value: kept, configurable: true });
   const items: Item[] = [], solid = (c: string) => c !== 'transparent' && !/, 0\)$/.test(c);
   const all = 'button,[role=button],input,select,textarea,h1,h2,h3,[role=heading],a[href],img,svg[role=img],canvas,video,p,li,blockquote,figcaption';
   for (const el of document.querySelectorAll<HTMLElement>(all)) {
@@ -222,11 +242,14 @@ function look(): Omit<Page, 'fold' | 'errors' | 'missing' | 'blocked'> {
     let area = r;
     if (kind === 'text' || kind === 'heading') { const words = document.createRange(); words.selectNodeContents(el); const w = words.getBoundingClientRect(); if (w.width > 0 && w.height > 0) area = w; }
     const href = tag === 'a' ? (el as HTMLAnchorElement).getAttribute('href') ?? '' : '';
+    kept.push([el, kind, name]);
     items.push({ kind, name: name.slice(0, 300), box: [Math.round(area.left), Math.round(area.top + scrollY), Math.round(area.width), Math.round(area.height)],
       size: parseFloat(css.fontSize), color: css.color, back: solid(css.backgroundColor) ? css.backgroundColor : '', key: el.id || href, covered });
     if (items.length >= 600) break;
   }
   const body = getComputedStyle(document.body), root = getComputedStyle(document.documentElement);
   return { items, back: solid(body.backgroundColor) ? body.backgroundColor : solid(root.backgroundColor) ? root.backgroundColor : 'rgb(255, 255, 255)',
-    font: body.fontFamily.split(',')[0]!.replace(/["']/g, '').toLowerCase(), width: innerWidth, height: document.documentElement.scrollHeight };
+    font: body.fontFamily.split(',')[0]!.replace(/["']/g, '').toLowerCase(),
+    // What the picture shows. A page that sticks out is wider than that, and one for computers is shrunk.
+    width: Math.round(visualViewport?.width ?? innerWidth), height: document.documentElement.scrollHeight };
 }

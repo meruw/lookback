@@ -7,6 +7,7 @@
 mod color;
 mod compare;
 mod film;
+mod legible;
 mod motion;
 mod picture;
 mod regions;
@@ -106,6 +107,17 @@ pub unsafe extern "C" fn seek(from: *const Picture, x: usize, y: usize, width: u
 pub unsafe extern "C" fn unlike(a: *const Picture, ax: usize, ay: usize, aw: usize, ah: usize, b: *const Picture, bx: usize, by: usize, bw: usize, bh: usize) -> u32 {
     let (from, to) = (Area { x: ax, y: ay, width: aw, height: ah }, Area { x: bx, y: by, width: bw, height: bh });
     (unsafe { seek::unlike(&*a, from, &*b, to) } * 100.0) as u32
+}
+
+/// How well letters of a color stand out there, in hundredths, from 100 to 2100. 0 when they cannot
+/// be judged. `ink` is red, green, blue and how solid the letters are, from the lowest byte up.
+///
+/// # Safety
+/// `picture` must come from `open_picture` or `open_pixels`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn legible(picture: *const Picture, x: usize, y: usize, width: usize, height: usize, ink: u32) -> u32 {
+    let found = legible::contrast(unsafe { &*picture }, Area { x, y, width, height }, ink, f64::from(ink >> 24) / 255.0);
+    found.map_or(0, |c| (c * 100.0) as u32)
 }
 
 /// A new film. It stays until `film_close`.

@@ -10,43 +10,74 @@ import type { Project } from './github.ts';
 import { Refusal, type Done, type Draft, type Restorer } from './restore.ts';
 import type { Source } from './source.ts';
 import type { Album, Version } from './timeline.ts';
+import type { Tryouts } from './tryouts.ts';
 import type { Watcher } from './watch.ts';
+import type { Asked, Wishes } from './wishes.ts';
 
 const LATER = 'It is done, but its picture could not be added. Start Lookback again to see it.';
 
+/** Other websites may send people here with a link, and nothing else. What they could learn from an
+ * answer they cannot read, such as whether a picture exists, is theirs neither. */
+export function stranger(request: IncomingMessage): boolean {
+  const from = request.headers['sec-fetch-site'];
+  return from !== undefined && from !== 'same-origin' && from !== 'none' && !(request.method === 'GET' && request.headers['sec-fetch-mode'] === 'navigate' && request.headers['sec-fetch-dest'] === 'document');
+}
+
 export type Host = { port: number; close: () => void };
 
-export async function serve(project: Project, source: Source, album: Album, port = 0, restorer: Restorer | null = null, studio: (() => Promise<Camera>) | null = null, watcher: Watcher | null = null): Promise<Host> {
+export type Extras = { port?: number;
+  /** Changes the project, when the person allowed it. */
+  restorer?: Restorer | null;
+  /** Another camera, for pictures that are asked for later. */
+  studio?: (() => Promise<Camera>) | null;
+  watcher?: Watcher | null;
+  tryouts?: Tryouts | null;
+  wishes?: Wishes | null;
+  /** Port of the start page, when there is one to go back to. */
+  home?: number | null };
+
+export async function serve(project: Project, source: Source, album: Album, { port = 0, restorer = null, studio = null, watcher = null, tryouts = null, wishes = null, home = null }: Extras = {}): Promise<Host> {
   const server: Server = createServer((request, response) => {
     answer(request, response).catch(() => { if (!response.headersSent) response.writeHead(500); response.end(); });
   });
   /** Drafts are not in the project, but people may look at them. */
-  const drafts = new Set<string>(), known = { has: (sha: string) => drafts.has(sha) || project.commits.some(c => c.sha === sha) };
+  const drafts = new Set<string>(), known = { has: (sha: string) => drafts.has(sha) || !!tryouts?.ideas.some(i => i.shown === sha) || project.commits.some(c => c.sha === sha) };
   /** Only the app's own page can read this, so no other page can ask for a change. */
   const key = randomBytes(24).toString('base64url');
   let filming = false;
 
   async function answer(request: IncomingMessage, response: ServerResponse) {
     const host = (request.headers.host ?? '').replace(/:\d+$/, ''), url = new URL(request.url ?? '/', 'http://localhost');
-    const send = (status: number, type: string, body: string | Buffer, more = {}) => { response.writeHead(status, { 'content-type': type, 'x-content-type-options': 'nosniff', ...more }); response.end(body); };
+    const send = (status: number, type: string, body: string | Buffer, more = {}) => { response.writeHead(status, { 'content-type': type, 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin', ...more }); response.end(body); };
     const app = host === 'localhost' || host === '127.0.0.1';
-    if (request.method === 'POST' && app && /^\/api\/(restore|draft)$/.test(url.pathname) && restorer) return change(restorer, url.pathname === '/api/draft', request, (status, body) => send(status, 'application/json', JSON.stringify(body)));
+    const reply = (status: number, body: object) => send(status, 'application/json', JSON.stringify(body));
+    if (request.method === 'POST' && app) {
+      const wish = url.pathname === '/api/wish' && wishes, changes = /^\/api\/(restore|draft)$/.test(url.pathname) && restorer;
+      if (wish || changes) {
+        const asked = await hear(request, reply);
+        if (!asked) return;
+        return wish ? want(wish, asked, reply) : change(restorer!, url.pathname === '/api/draft', asked, reply);
+      }
+    }
     if (request.method !== 'GET') return send(405, 'text/plain', 'Lookback only reads.');
 
     const old = /^v([0-9a-f]{40})\.localhost$/.exec(host)?.[1];
     if (old) {
-      const file = known.has(old) ? await source.read(old, url.pathname, /^(document|iframe)$/.test(String(request.headers['sec-fetch-dest'] ?? 'document'))) : null;
+      const visit = request.headers['x-lookback-visit'] === 'page', file = known.has(old) ? await source.read(old, url.pathname, visit || /^(document|iframe)$/.test(String(request.headers['sec-fetch-dest'] ?? 'document'))) : null;
+      if (visit && !file && known.has(old) && await source.elsewhere(old, url.pathname)) return send(204, 'text/plain', '');
       return file ? send(200, file.type, file.body) : send(404, 'text/plain', 'This version does not have that page.');
     }
-    if (!app) return send(403, 'text/plain', 'Unknown address.');
+    if (!app || stranger(request)) return send(403, 'text/plain', app ? 'Only Lookback itself can ask for this.' : 'Unknown address.');
 
     if (url.pathname === '/' || url.pathname === '/film') return send(200, 'text/html; charset=utf-8', await readFile(new URL(url.pathname === '/' ? '../web/index.html' : '../web/film.html', import.meta.url)), {
-      'content-security-policy': "default-src 'none'; img-src 'self' data:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'" });
-    if (url.pathname === '/api/timeline') return send(200, 'application/json', JSON.stringify({ repo: project.repo, branch: project.branch, url: project.url, live: project.live, commits: project.commits.map(c => c.sha), ...album.timeline, ...(watcher && { watching: !watcher.stopped, stopped: watcher.stopped }), ...(studio && { films: true }), ...((restorer || studio) && { key }), ...(restorer && { restores: true, undo: restorer.canUndo, drafts: studio !== null }) }));
+      'content-security-policy': "default-src 'none'; img-src 'self' data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'" });
+    if (url.pathname === '/api/timeline') return send(200, 'application/json', JSON.stringify({ repo: project.repo, branch: project.branch, url: project.url, live: project.live, commits: project.commits.map(c => c.sha), ...album.timeline, ...(home && { home }), ...(tryouts && { tryouts: true }), ...(wishes && { wishes: true }), hidden: project.hidden, ...(watcher && { watching: !watcher.stopped, stopped: watcher.stopped }), ...(studio && { films: true }), ...((restorer || studio) && { key }), ...(restorer && { restores: true, undo: restorer.canUndo, drafts: studio !== null }) }));
     if (url.pathname === '/api/plan' && restorer) {
       try { return send(200, 'application/json', JSON.stringify(await restorer.plan(url.searchParams.get('sha') ?? '', url.searchParams.get('head') ?? ''))); }
       catch (e) { if (!(e instanceof Refusal)) throw e; return send(409, 'application/json', JSON.stringify({ why: e.message })); }
     }
+    const part = /^\/(rooms\.(js|css))$/.exec(url.pathname);
+    if (part) return send(200, `text/${part[2] === 'js' ? 'javascript' : 'css'}; charset=utf-8`, await readFile(new URL(`../web/${part[1]}`, import.meta.url)));
     if (url.pathname === '/engine.wasm') return send(200, 'application/wasm', await readFile(new URL('../src/engine.wasm', import.meta.url)));
     if (url.pathname === '/api/film' && studio) {
       // Filming takes a while, so other pages must not be able to start it. Only this one can send the key.
@@ -59,6 +90,16 @@ export async function serve(project: Project, source: Source, album: Album, port
       } finally { filming = false; }
     }
     if (url.pathname === '/api/things') return send(200, 'application/json', JSON.stringify(album.things(Number(url.searchParams.get('view') ?? 0))));
+    if (url.pathname === '/api/tryouts' && tryouts) {
+      // Taking these pictures may start builds, so only this page can ask for it.
+      if (request.headers['x-lookback-key'] !== key || !album.timeline.ready) return reply(409, { why: 'Wait until all pictures are taken.' });
+      if (!tryouts.busy && (!tryouts.read || tryouts.head !== project.commits.at(-1)?.sha || url.searchParams.has('again'))) void tryouts.look(url.searchParams.has('again'));
+      return reply(200, { ideas: tryouts.ideas, busy: tryouts.busy, read: tryouts.read, strangers: tryouts.strangers, more: tryouts.more, problem: tryouts.problem, head: tryouts.head });
+    }
+    if (url.pathname === '/api/wishes' && wishes) {
+      try { return reply(200, { wishes: await wishes.list() }); } catch { return reply(502, { why: 'GitHub did not answer. Try again in a moment.' }); }
+    }
+    if (url.pathname === '/api/checkup') return send(200, 'application/json', JSON.stringify(album.checkup(Number(url.searchParams.get('view') ?? 0))));
     if (url.pathname === '/api/compare') {
       const changes = await album.compare(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '', Number(url.searchParams.get('view') ?? 0));
       return changes ? send(200, 'application/json', JSON.stringify(changes)) : send(404, 'application/json', '[]');
@@ -71,15 +112,33 @@ export async function serve(project: Project, source: Source, album: Album, port
     return send(404, 'text/plain', 'Nothing here.');
   }
 
+  type Reply = (status: number, body: object) => void;
+  type Said = { sha?: unknown; head?: unknown; undo?: unknown; draft?: unknown; keep?: unknown; how?: unknown; again?: unknown; shot?: unknown; text?: unknown; view?: unknown; box?: unknown; kind?: unknown; name?: unknown };
+  /** What the page asks for, when it really is the page of Lookback. */
+  async function hear(request: IncomingMessage, reply: Reply): Promise<Said | null> {
+    const origin = request.headers.origin, own = [`http://localhost:${request.socket.localPort}`, `http://127.0.0.1:${request.socket.localPort}`];
+    if (!origin || !own.includes(origin) || request.headers['x-lookback-key'] !== key || request.headers['content-type'] !== 'application/json') { reply(403, { why: 'Only Lookback itself can ask for this.' }); return null; }
+    const parts: Buffer[] = [];
+    let length = 0;
+    for await (const part of request as AsyncIterable<Buffer>) { parts.push(part); length += part.length; if (length > 12_000) { reply(413, { why: 'That is too long.' }); return null; } }
+    const said = (() => { try { return JSON.parse(Buffer.concat(parts).toString()) as unknown; } catch { return null; } })();
+    if (said && typeof said === 'object') return said as Said;
+    reply(400, { why: 'That could not be read.' });
+    return null;
+  }
+
+  async function want(wishes: Wishes, asked: Said, reply: Reply) {
+    try {
+      if (asked.how !== 'copy' && !restorer) throw new Refusal('Changes are off, so nothing is written on GitHub. Copy the wish for your agent instead.');
+      if (asked.again !== undefined) { await wishes.again(Number(asked.again), String(asked.text ?? '')); return reply(200, { again: Number(asked.again) }); }
+      const wish = { text: String(asked.text ?? ''), sha: String(asked.sha), ...(typeof asked.shot === 'string' && { shot: asked.shot }), view: Number(asked.view), box: Array.isArray(asked.box) && asked.box.length === 4 ? asked.box.map(Number) : null, kind: typeof asked.kind === 'string' ? asked.kind : null, name: String(asked.name ?? '') } as Asked;
+      return asked.how === 'copy' ? reply(200, { text: await wishes.copy(wish) }) : reply(200, { number: await wishes.make(wish) });
+    } catch (e) { return reply(e instanceof Refusal ? 409 : 500, { why: e instanceof Refusal ? e.message : 'Something went wrong. Look at the issues of the project on GitHub before trying again.' }); }
+  }
+
   /** The last thing that was offered to a person. Only that can be made real. */
   let draft: Draft | null = null;
-  async function change(restorer: Restorer, sketch: boolean, request: IncomingMessage, reply: (status: number, body: object) => void) {
-    const origin = request.headers.origin, own = [`http://localhost:${request.socket.localPort}`, `http://127.0.0.1:${request.socket.localPort}`];
-    if (!origin || !own.includes(origin) || request.headers['x-lookback-key'] !== key || request.headers['content-type'] !== 'application/json') return reply(403, { why: 'Only Lookback itself can ask for this.' });
-    let text = '';
-    for await (const part of request) { text += String(part); if (text.length > 2000) return reply(413, { why: 'That is too long.' }); }
-    let asked: { sha?: unknown; head?: unknown; undo?: unknown; draft?: unknown };
-    try { asked = JSON.parse(text) as typeof asked; } catch { return reply(400, { why: 'That could not be read.' }); }
+  async function change(restorer: Restorer, sketch: boolean, asked: Said, reply: Reply) {
     const { versions, ready } = album.timeline, head = String(asked.head), looked = versions.at(-1)?.sha;
     try {
       if (!ready || !looked) throw new Refusal('Wait until all pictures are taken.');
@@ -90,7 +149,8 @@ export async function serve(project: Project, source: Source, album: Album, port
         const made = await restorer.draft(String(asked.sha), head, async made => {
           drafts.add(made.commit.sha);
           const camera = await studio();
-          try { looks = await album.sketch(made.commit, camera, source); }
+          // On the day of the picture it is compared with, so that a page with a date does not look changed.
+          try { looks = await album.sketch({ ...made.commit, date: album.timeline.versions.at(-1)?.date ?? made.commit.date }, camera, source); }
           catch (e) { throw new Refusal(`Without this change the app cannot be shown, so it is better left alone. ${e instanceof Error ? e.message.split('\n')[0] : ''}`); }
           finally { await camera.close(); }
         });
@@ -103,6 +163,14 @@ export async function serve(project: Project, source: Source, album: Album, port
         let note: string | undefined;
         const commit = await restorer.keep(draft, looked, commit => { try { album.accept(commit, true); } catch { note = LATER; } });
         draft = null;
+        return reply(200, { sha: commit.sha, note });
+      }
+      if (asked.keep !== undefined && tryouts) {
+        const chosen = await tryouts.real(String(asked.keep), head, restorer);
+        // People can still open it after the other try-outs are gone.
+        drafts.add(String(asked.keep));
+        let note: string | undefined;
+        const commit = await restorer.keep(chosen, looked, commit => { try { chosen.seen ? album.accept(commit) : album.fold(commit); } catch { note = LATER; } });
         return reply(200, { sha: commit.sha, note });
       }
       if (asked.undo !== true && !versions.some(v => v.sha === asked.sha)) throw new Refusal('Lookback does not know that version.');

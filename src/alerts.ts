@@ -2,6 +2,7 @@
 // and in which version, and closes it when the thing is back.
 import { readFile, writeFile } from 'node:fs/promises';
 import type { Project } from './github.ts';
+import { plain } from './markdown.ts';
 import type { Album, Version, View } from './timeline.ts';
 
 /** Where issues are written. */
@@ -14,8 +15,6 @@ export interface Desk {
 type Open = { issue: number; view: string; who: string[] };
 type State = { last: string; date: string; open: Open[] };
 
-/** Text of other people, so that it cannot become a link, an image or a call to somebody. */
-const plain = (text: string) => text.replace(/[\\`*_{}[\]<>()#+!|~]/g, c => `\\${c}`).replace(/@/g, '@\u200b');
 const place = (v: View) => `${v.name}${v.screen === 'phone' ? ' on a phone' : ''}`;
 const id = (v: View) => `${v.name} ${v.screen}`;
 

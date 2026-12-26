@@ -1,6 +1,7 @@
 // Compares what a person could see on two versions of a page and says it in plain words.
 // It never looks at code: only at the visible things each page was made of, and at the pictures for
 // what has no words.
+import type { Problem } from './checkup.ts';
 import type { Differences, Region } from './pictures.ts';
 
 export type Kind = 'button' | 'field' | 'heading' | 'link' | 'picture' | 'text';
@@ -12,20 +13,22 @@ export type Page = { items: Item[]; back: string; font: string; width: number; h
   /** Requests for data that nobody answered, because the app's server is not here. */
   missing: number;
   /** The thing to click that was not there, so this is another screen than the one asked for. */
-  blocked?: string };
+  blocked?: string;
+  /** What is wrong here although the page opens. */
+  problems: Problem[] };
 export type Change = { type: 'gone' | 'new' | 'changed'; text: string; loud: boolean; boxes: Box[];
   /** What was lost, as "kind name", so that it can be recognized when it comes back. */
   who?: string[] };
 
-const WORD: Record<Kind, [one: string, many: string]> = {
+export const WORD: Record<Kind, [one: string, many: string]> = {
   button: ['Button', 'buttons'], field: ['Field', 'fields'], heading: ['Title', 'titles'],
   link: ['Link', 'links'], picture: ['Picture', 'pictures'], text: ['Text', 'paragraphs']
 };
 const KINDS = Object.keys(WORD) as Kind[];
-const clip = (s: string, n = 48) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
+export const clip = (s: string, n = 48) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
 
 /** Where something is, as a person would point at it. */
-function place([x, y, w, h]: Box, { width, fold }: Page): string {
+export function place([x, y, w, h]: Box, { width, fold }: Pick<Page, 'width' | 'fold'>): string {
   const third = (at: number, all: number) => at < all / 3 ? 0 : at < all * 2 / 3 ? 1 : 2, column = third(x + w / 2, width), row = third(y + h / 2, fold);
   if (y >= fold) return 'further down';
   if (row === 1) return ['on the left', 'in the middle', 'on the right'][column]!;

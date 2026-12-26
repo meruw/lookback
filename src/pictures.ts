@@ -9,6 +9,7 @@ type Engine = {
   reserve(length: number): number;
   open_picture(lines: number, length: number, width: number, height: number): number; close_picture(picture: number): void;
   diff(before: number, after: number): number; forget(answer: number): void;
+  legible(picture: number, x: number, y: number, width: number, height: number, ink: number): number;
   film_new(width: number, height: number): number; film_frame(film: number, picture: number, time: number): number;
   film_end(film: number): number; film_bytes(film: number): number; film_close(film: number): void;
 };
@@ -44,6 +45,18 @@ function open(png: Buffer): Picture {
   const at = engine.open_picture(room, lines.length, width, height);
   if (!at) throw wrong;
   return { png, at, width, height };
+}
+
+/** Where words are on a page, and their color: red, green, blue and how solid they are, up to 255. */
+export type Letters = { box: Box; ink: [red: number, green: number, blue: number, alpha: number] };
+
+/** The contrast of words with what is really behind them, from 1 to 21, or 0 when it cannot be told.
+ * `scale` is how many pixels a point of the page has. */
+export function legible(png: Buffer, all: Letters[], scale = 1): number[] {
+  if (!all.length) return [];
+  const { at } = open(png);
+  try { return all.map(({ box, ink: [r, g, b, a] }) => { const [x, y, w, h] = box.map(n => Math.max(0, Math.round(n * scale))) as Box; return engine.legible(at, x, y, w, h, (r | g << 8 | b << 16 | a << 24) >>> 0) / 100; }); }
+  finally { engine.close_picture(at); }
 }
 
 /** Writes pictures of the same size one after the other into an animated GIF. */

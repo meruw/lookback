@@ -3,8 +3,11 @@
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Desk } from './alerts.ts';
+import { findApp, isSource } from './apps.ts';
 import type { Repo } from './repo.ts';
 import { Refusal, type Hub } from './restore.ts';
+import type { Pull } from './tryouts.ts';
+import type { Desk as WishDesk, Written } from './wishes.ts';
 
 const run = promisify(execFile);
 
@@ -85,6 +88,7 @@ async function api<T>(path: string): Promise<T> {
 function refusal(why: string): Refusal | null {
   if (/protected branch|rule violations|required status/i.test(why)) return new Refusal('This branch is protected on GitHub, so Lookback cannot add to it. Nothing was changed.');
   if (/not a fast.?forward|non-fast-forward|fetch first|stale info/i.test(why)) return new Refusal('Someone else changed the project at the same moment. Nothing was changed.');
+  if (/HTTP 410|issues are disabled|issues has been disabled/i.test(why)) return new Refusal('Issues are turned off in this project on GitHub, so there is no place for a wish. Copy it for your agent instead.');
   if (/HTTP 40[134]|permission denied|error: 40[13]/i.test(why)) return new Refusal('GitHub did not let you change this project. Nothing was changed.');
   return null;
 }
@@ -120,14 +124,71 @@ export class GitHubHub implements Hub {
   async me() { const { login, id } = await api<{ login: string; id: number }>('user'); return { name: login, email: `${id}+${login}@users.noreply.github.com` }; }
 }
 
+/** A project of the person, as the start page lists them. */
+export type Mine = { name: string; about: string; hidden: boolean; pushed: string; language: string | null; color: string | null; writable: boolean; /** Whether it probably has a page to show. */ web: boolean };
+const MINE = 'query{viewer{login repositories(first:100,ownerAffiliations:[OWNER,COLLABORATOR,ORGANIZATION_MEMBER],orderBy:{field:PUSHED_AT,direction:DESC}){nodes{nameWithOwner description isPrivate isArchived isEmpty pushedAt homepageUrl viewerPermission primaryLanguage{name color}}}}}';
+const WEB = /^(html|css|scss|less|javascript|typescript|vue|svelte|astro|mdx|ejs|pug|handlebars|elm)$/i;
+
+export async function readMine(): Promise<{ login: string; repos: Mine[] }> {
+  type Node = { nameWithOwner: string; description: string | null; isPrivate: boolean; isArchived: boolean; isEmpty: boolean; pushedAt: string; homepageUrl: string | null; viewerPermission: string | null; primaryLanguage: { name: string; color: string | null } | null };
+  const { stdout } = await run('gh', ['api', 'graphql', '-f', `query=${MINE}`], { maxBuffer: 16 * 1024 * 1024, timeout: 30_000 });
+  const { login, repositories } = (JSON.parse(stdout) as { data: { viewer: { login: string; repositories: { nodes: Node[] } } } }).data.viewer;
+  return { login, repos: repositories.nodes.filter(n => !n.isEmpty).map(n => ({ name: n.nameWithOwner, about: n.description ?? '', hidden: n.isPrivate, pushed: n.pushedAt, language: n.primaryLanguage?.name ?? null, color: n.primaryLanguage?.color ?? null, writable: !n.isArchived && /^(ADMIN|MAINTAIN|WRITE)$/.test(n.viewerPermission ?? ''), web: !!n.homepageUrl || WEB.test(n.primaryLanguage?.name ?? '') })) };
+}
+
+/** Looks at the newest files of a project without downloading it. */
+export async function peek(name: string): Promise<{ writable: boolean; hidden: boolean; about: string; builds: boolean; page: boolean }> {
+  const info = await api<{ default_branch: string; description: string | null; archived: boolean; private: boolean; permissions?: { push: boolean } }>(`repos/${name}`);
+  const [tree, site] = await Promise.all([api<{ tree: { path: string; type: string; sha: string }[] }>(`repos/${name}/git/trees/${encodeURIComponent(info.default_branch)}?recursive=1`), optional<{ source?: { path: string } }>(`repos/${name}/pages`)]);
+  const files = new Map(tree.tree.filter(f => f.type === 'blob').map(f => [f.path, f.sha]));
+  const text = async (_: string, path: string) => Buffer.from((await api<{ content: string }>(`repos/${name}/git/blobs/${files.get(path)}`)).content, 'base64').toString('utf8');
+  const folder = (site?.source?.path ?? '').replace(/^\/|\/$/g, ''), page = [folder, ''].map(f => f ? `${f}/index.html` : 'index.html').find(p => files.has(p)), ready = !!page && !isSource(await text('', page));
+  const app = ready ? null : await findApp({ files: async () => files, text }, info.default_branch);
+  return { writable: !info.archived && info.permissions?.push === true, hidden: info.private, about: info.description ?? '', builds: !!app, page: ready || !!app };
+}
+
+/** The open pull requests of a project. */
+export async function readPulls(repo: string): Promise<Pull[]> {
+  const all = await optional<{ number: number; title: string; head: { ref: string; repo: { full_name: string } | null } }[]>(`repos/${repo}/pulls?state=open&per_page=100`);
+  return (all ?? []).map(p => ({ number: p.number, title: p.title, branch: p.head.ref, own: p.head.repo?.full_name.toLowerCase() === repo.toLowerCase() }));
+}
+
 /** Writes and closes issues. */
-export class GitHubDesk implements Desk {
-  readonly #at: string;
-  constructor(repo: string) { this.#at = `repos/${repo}/issues`; }
+export class GitHubDesk implements Desk, WishDesk {
+  readonly #at: string; readonly #repo: string;
+  constructor(repo: string) { this.#repo = repo; this.#at = `repos/${repo}/issues`; }
   async find(sha: string) { return (await api<{ number: number; body: string | null }[]>(`${this.#at}?state=all&per_page=100`)).find(i => i.body?.includes(sha) && i.body.includes('Written by [Lookback]'))?.number ?? null; }
   async open(title: string, body: string) { return (await send<{ number: number }>('POST', this.#at, { title, body })).number; }
   async close(issue: number, comment: string) { await send('POST', `${this.#at}/${issue}/comments`, { body: comment }); await send('PATCH', `${this.#at}/${issue}`, { state: 'closed', state_reason: 'completed' }); }
+  async reopen(issue: number, comment: string) { await send('PATCH', `${this.#at}/${issue}`, { state: 'open' }); await send('POST', `${this.#at}/${issue}/comments`, { body: comment }); }
+
+  async issues(): Promise<Written[]> {
+    const [owner, name] = this.#repo.split('/') as [string, string];
+    const all: IssueNode[] = [];
+    for (let after: string | null = null, page = 0; page < 5; page++) {
+      const { stdout }: { stdout: string } = await run('gh', ['api', 'graphql', '-f', `query=${ISSUES}`, '-f', `owner=${owner}`, '-f', `name=${name}`, ...(after ? ['-f', `after=${after}`] : [])], { maxBuffer: 64 * 1024 * 1024, timeout: 30_000 });
+      const { nodes, pageInfo }: Issues['data']['repository']['issues'] = (JSON.parse(stdout) as Issues).data.repository.issues;
+      all.push(...nodes); after = pageInfo.endCursor;
+      if (!pageInfo.hasNextPage) break;
+    }
+    return all.map(i => { const c = i.timelineItems.nodes[0]?.closer; return { number: i.number, title: i.title, body: i.body, open: i.state === 'OPEN', dropped: i.stateReason === 'NOT_PLANNED' || i.stateReason === 'DUPLICATE', date: i.createdAt, closed: i.closedAt, by: c?.oid ?? c?.mergeCommit?.oid ?? null }; });
+  }
+
+  // Pictures get a place of their own, away from branches and tags: it starts no workflow, and
+  // nobody downloads it with the code.
+  async keep(picture: Buffer, name: string): Promise<string> {
+    const at = `repos/${this.#repo}/git`, ref = 'lookback/pictures', before = (await optional<{ object: { sha: string } }>(`${at}/ref/${ref}`))?.object.sha;
+    const blob = await send<{ sha: string }>('POST', `${at}/blobs`, { content: picture.toString('base64'), encoding: 'base64' });
+    const tree = await send<{ sha: string }>('POST', `${at}/trees`, { ...(before && { base_tree: before }), tree: [{ path: name, mode: '100644', type: 'blob', sha: blob.sha }] });
+    const commit = await send<{ sha: string }>('POST', `${at}/commits`, { message: 'Keep a picture for a wish\n\nMade with Lookback.', tree: tree.sha, parents: before ? [before] : [] });
+    await (before ? send('PATCH', `${at}/refs/${ref}`, { sha: commit.sha, force: false }) : send('POST', `${at}/refs`, { ref: `refs/${ref}`, sha: commit.sha }));
+    return `https://github.com/${this.#repo}/blob/${commit.sha}/${name}?raw=true`;
+  }
 }
+
+type IssueNode = { number: number; title: string; body: string; state: string; stateReason: string | null; createdAt: string; closedAt: string | null; timelineItems: { nodes: { closer: { oid?: string; mergeCommit?: { oid: string } | null } | null }[] } };
+type Issues = { data: { repository: { issues: { nodes: IssueNode[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } } };
+const ISSUES = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){issues(first:100,after:$after,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number title body state stateReason createdAt closedAt timelineItems(last:1,itemTypes:[CLOSED_EVENT]){nodes{...on ClosedEvent{closer{...on Commit{oid}...on PullRequest{mergeCommit{oid}}}}}}pageInfo{hasNextPage endCursor}}}}`;
 
 /** For things a repository may not have, or that this session may not see. */
 const optional = <T>(path: string) => api<T>(path).catch(() => null);

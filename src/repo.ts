@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { dirname, extname } from 'node:path';
 import { promisify } from 'node:util';
+import { Refusal } from './turn.ts';
 
 const run = promisify(execFile);
 /** Lets git use the session of the GitHub CLI, so private repositories need no setup of their own. */
@@ -37,11 +38,30 @@ export class Repo {
   }
 
   /** Brings this local copy up to date. It never sends anything. */
-  fetch() { return run('git', [...SESSION, '-C', this.dir, 'fetch', '--quiet', '--force', 'origin', '+refs/heads/*:refs/heads/*'], { timeout: 120_000, env: silent }); }
+  fetch(...more: string[]) { return run('git', [...SESSION, '-C', this.dir, 'fetch', '--quiet', '--force', ...more, 'origin', '+refs/heads/*:refs/heads/*'], { timeout: 120_000, env: silent }); }
   /** Sends one commit, and what it needs, to the end of a branch. Without force: when the branch has
    * moved on, the other side refuses. */
   push(sha: string, branch: string) { return run('git', [...SESSION, '-C', this.dir, 'push', '--quiet', '--no-follow-tags', '--recurse-submodules=no', 'origin', `${sha}:refs/heads/${branch}`], { timeout: 300_000, env: silent }); }
-  git(...args: string[]) { return run('git', ['-C', this.dir, ...args], { timeout: 120_000 }); }
+  git(...args: string[]) { return run('git', ['-C', this.dir, ...args], { timeout: 120_000, maxBuffer: 256 * 1024 * 1024 }); }
+  /** Stores a commit in this copy only. With the same `date` it always gets the same name. */
+  async commit(tree: string, parents: string[], message: string, { name, email }: { name: string; email: string }, date?: string): Promise<string> {
+    const when = date ? { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : {};
+    const { stdout } = await run('git', ['-C', this.dir, '-c', 'commit.gpgsign=false', 'commit-tree', tree, ...parents.flatMap(p => ['-p', p]), '-m', message], { timeout: 120_000, env: { ...process.env, GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email, ...when } });
+    return stdout.trim();
+  }
+  async tree(of: string) { return (await this.git('rev-parse', '--verify', `${of}^{tree}`)).stdout.trim(); }
+  /** The files of `head` together with what `other` changed. No file is touched. When both changed
+   * the same places, it answers with the names of those files. */
+  async merge(head: string, other: string): Promise<{ tree: string } | { clash: string[] }> {
+    const { clean, out } = await this.git('merge-tree', '--write-tree', '-z', '--name-only', '--no-messages', head, other).then(r => ({ clean: true, out: r.stdout }), (e: { code?: number; stdout?: string; stderr?: string }) => {
+      if (e.code === 129 || /usage:/i.test(e.stderr ?? '')) throw new Refusal('This needs Git 2.38 or newer. Nothing was changed.');
+      if (e.code !== 1 || !e.stdout) throw e;
+      return { clean: false, out: e.stdout };
+    });
+    const [tree, ...files] = out.split('\0').filter(Boolean) as [string, ...string[]];
+    return clean ? { tree } : { clash: files };
+  }
+  async changed(from: string, to: string): Promise<string[]> { return (await this.git('diff', '--name-only', '-z', '--no-renames', from, to)).stdout.split('\0').filter(Boolean); }
   gitIn(dir: string, ...args: string[]) { return run('git', ['-C', dir, ...args], { timeout: 120_000, maxBuffer: 16 * 1024 * 1024 }); }
 
   /** Path to blob id, for every file of a commit. */

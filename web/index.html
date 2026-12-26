@@ -117,7 +117,7 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "pan
 </head>
 <body>
 <div id="app">
-<header><b>Lookback</b><a id="repo" target="_blank" rel="noopener"></a><div id="views" hidden></div><span class="mute" id="state" role="status"></span><span id="eye" hidden>Watching</span></header>
+<header><b id="brand">Lookback</b><a id="repo" target="_blank" rel="noopener"></a><nav id="rooms" aria-label="Rooms" hidden></nav><div id="views" hidden></div><span class="mute" id="state" role="status"></span><span id="eye" hidden>Watching</span></header>
 <main>
   <div id="wait"><h1>Reading the project</h1><p id="why">The first pictures take a few seconds.</p></div>
   <div id="left" hidden>
@@ -177,7 +177,9 @@ const when = v => many(v) ? `${day(v)}, ${clock(v)}` : day(v);
 const saved = window.LOOKBACK ?? null, short = v => v.sha.slice(0, 12);
 /* What is looked at: one page on one kind of screen. A version may lack a page. */
 let view = 0;
-const lk = (v, i = view) => v.looks[i], shot = v => saved ? `pictures/${lk(v).picture}` : `/shots/${view}/${v.sha}.png`;
+const lk = (v, i = view) => v.looks[i], shot = (v, i = view) => saved ? `pictures/${lk(v, i).picture}` : `/shots/${i}/${v.sha}.png`;
+/* What another room asked to point at: these places, as long as that version is on screen. */
+let pinned = null;
 const kinds = key => [...new Set(D.views.map(v => v[key]))], moved = l => !!l && (l.changes.length > 0 || l.differs >= .002);
 const viewName = v => [kinds('name').length > 1 && v.name, kinds('screen').length > 1 && (v.screen === 'phone' ? 'phone' : 'computer')].filter(Boolean).join(' on a ');
 function choose(i) { view = i; things = null; life = null; seek.turn = null; $('toast').hidden = true; between = null; only = null; views(); film(); cmp ? compare() : look(); }
@@ -229,14 +231,15 @@ function look() {
   const keep = document.activeElement?.id || document.activeElement?.dataset?.act;
   const canGoBack = D.restores && D.ready && a !== last();
   $('acts').innerHTML = (life && !cmp ? '<button data-act="life">Back to the versions</button>' : '') + (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>` : '') + (cmp && a !== b ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
-    + `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${cmp ? 'Stop comparing' : 'Compare'}</button>${l?.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a>` : ''}</div>`;
+    + `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${cmp ? 'Stop comparing' : 'Compare'}</button>${l?.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a>` : ''}</div>` + (D.wishes && D.ready && !cmp && l?.picture ? '<button data-act="wish">Ask for a change</button>' : '');
   if (keep === 'cmp') document.querySelector('[data-act=cmp]').focus(); else if (keep === 'to') $('to')?.focus();
-  two ? $('marks').replaceChildren() : life ? marks(life.at[i] ? [{type: 'new', boxes: [life.at[i]]}] : []) : marks(list);
+  two ? $('marks').replaceChildren() : pinned?.sha === a.sha && pinned.view === view ? $('marks').innerHTML = pinned.boxes.map(b => ring(b)).join('') : life ? marks(life.at[i] ? [{type: 'new', boxes: [life.at[i]]}] : []) : marks(list);
   for (const el of document.querySelectorAll('#film button')) {
     const on = el.dataset.v === a.sha; el.setAttribute('aria-current', on);
     if (on) { const box = $('film'), li = el.parentNode; if (li.offsetLeft < box.scrollLeft || li.offsetLeft + li.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = li.offsetLeft - box.clientWidth / 2 + li.offsetWidth / 2; }
   }
   $('gh').textContent = `commit ${a.sha.slice(0, 7)} on ${D.branch}`;
+  rooms.look?.();
 }
 async function compare() {
   between = null; look(); if (!cmp) return;
@@ -268,7 +271,7 @@ function under([x, y], version) {
   for (const t of things ?? []) for (const s of t.seen) if (s[0] === version && x >= s[1] && y >= s[2] && x <= s[1] + s[3] && y <= s[2] + s[4] && (!best || s[3] * s[4] < best.s[3] * best.s[4])) best = {t, s};
   return best && best.s[3] * best.s[4] < D.views[view].width * D.views[view].height * .5 ? best : null;
 }
-const index = () => vs().indexOf(at(sel) ?? last()), image = v => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = shot(v); });
+const index = () => vs().indexOf(at(sel) ?? last()), load = src => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = src; }), image = v => load(shot(v));
 
 $('stage').addEventListener('pointermove', async e => {
   if (cmp || !D?.ready || e.pointerType === 'touch') return;
@@ -289,7 +292,7 @@ $('stage').addEventListener('click', async e => {
 });
 const nameAt = (t, version) => t.seen.filter(s => s[0] <= version && s[5] !== undefined).at(-1)?.[5] ?? t.name;
 
-function tell(title, places, note) {
+function tell(title, places, note, thing) {
   const events = [], all = vs(), first = places.findIndex(Boolean);
   let before = null;
   for (let i = Math.max(0, first); i < all.length; i++) {
@@ -306,11 +309,11 @@ function tell(title, places, note) {
     if (box) before = box;
   }
   const count = places.filter(Boolean).length, end = places.findLastIndex(Boolean);
-  life = {id: ++tell.id, title, at: places, events, note: note ?? `In ${count} of ${all.length} versions. ${end === all.length - 1 ? 'Still here now.' : `Not seen since ${when(all[end + 1])}.`}`};
+  life = {...thing, id: ++tell.id, title, at: places, events, note: note ?? `In ${count} of ${all.length} versions. ${end === all.length - 1 ? 'Still here now.' : `Not seen since ${when(all[end + 1])}.`}`};
   drawn = ''; film(); look(); faces(life); looks(life);
 }
 tell.id = 0;
-function trail(t) { const places = Array(vs().length).fill(null); for (const s of t.seen) places[s[0]] = Object.assign(s.slice(1, 5), s[5] === undefined ? {} : {name: s[5]}); tell(called(t), places); }
+function trail(t) { const places = Array(vs().length).fill(null); for (const s of t.seen) places[s[0]] = Object.assign(s.slice(1, 5), s[5] === undefined ? {} : {name: s[5]}); tell(called(t), places, undefined, {kind: t.kind, name: t.name}); }
 
 /* A small picture of the thing at every turn of its life. */
 async function faces(of) {
@@ -391,7 +394,7 @@ function lifeLook(a, i, two) {
   for (const b of document.querySelectorAll('#events button')) b.setAttribute('aria-current', life.events[b.dataset.n] === now);
   for (const [n, el] of document.querySelectorAll('#film button').entries()) el.classList.toggle('has', !!life.at[n]);
 }
-function pick(sha) { sel = sha; follow = false; only = null; if (to === sha) to = null; cmp ? compare() : look(); }
+function pick(sha) { sel = sha; follow = false; only = null; pinned = null; if (to === sha) to = null; cmp ? compare() : look(); }
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -404,6 +407,7 @@ document.addEventListener('click', e => {
   if (b.dataset.v) pick(b.dataset.v);
   else if (b.dataset.act === 'back') askBack();
   else if (b.dataset.act === 'only') askOnly();
+  else if (b.dataset.act === 'wish') rooms.wish?.({v: at(sel) ?? last(), box: life?.at[index()] ?? null, kind: life?.kind ?? null, name: life?.at.slice(0, index() + 1).findLast(p => p?.name !== undefined)?.name ?? life?.name ?? ''});
   else if (b.dataset.act === 'undo') change({undo: true, head: D.commits.at(-1)});
   else if (b.dataset.act === 'cmp') { life = null; cmp = !cmp; x = 50; only = null; compare(); }
 });
@@ -486,13 +490,22 @@ async function refresh() {
     for (const id of ['left', 'panel', 'film']) $(id).hidden = !some; $('wait').hidden = some;
     $('lost').hidden = !some || !D.failed.length;
     if (!$('lost').open) { $('lost').firstElementChild.textContent = `${count(D.failed.length, 'version', 'versions')} without a picture`; $('lost').lastElementChild.innerHTML = D.failed.map(f => `<li>${esc(f.title)}<span>${esc(f.why)}</span></li>`).join(''); }
-    $('state').textContent = D.ready ? `${count(D.count ?? D.commits.length, 'commit', 'commits')}, ${count(vs().length, 'version', 'versions')} you can see` : D.total ? `Taking pictures: ${D.done} of ${D.total}` : 'Reading the history';
+    $('state').textContent = D.ready ? `${count(D.count ?? D.commits.length, 'commit', 'commits')}, ${count(vs().length, 'version', 'versions')}${saved ? ' you can see' : ''}` : D.total ? `Taking pictures: ${D.done} of ${D.total}` : 'Reading the history';
     if (some) { if (follow) sel = last().sha; if (!$('views').firstChild) views(); film(); look(); }
     else if (D.ready) { $('wait').firstElementChild.textContent = 'No pictures to show'; $('why').textContent = D.failed[0]?.why ?? 'This project has no web page to open.'; }
+    rooms.refresh?.();
   } catch { $('state').textContent = 'Lookback has stopped. Start it again to continue.'; }
   if (!D?.ready || D.watching) setTimeout(refresh, D?.ready ? 3000 : 600);
 }
-refresh();
+/* The other rooms of the local app: what is wrong, what could be, and what people want. A shared
+   history has only this one. */
+const rooms = window.lookback = {
+  $, esc, post, say, count, change, ring, viewName, when, day, moved, load,
+  get data() { return D; }, get view() { return view; }, get last() { return last(); }, get shown() { return at(sel) ?? last(); },
+  shot, go(i, v, boxes) { if (i !== view) choose(i); cmp = false; life = null; drawn = ''; pick(v.sha); pinned = boxes?.length ? {sha: v.sha, view: i, boxes} : null; film(); look(); }
+};
+if (saved) refresh();
+else { const s = document.createElement('script'); s.src = '/rooms.js'; s.onload = s.onerror = refresh; document.head.append(s); document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/rooms.css">'); }
 }
 </script>
 </body>

@@ -36,6 +36,12 @@ export class Builder {
   readonly #repo: Repo; readonly #dir: string; readonly #envFile: string | undefined;
   readonly #trees = new Map<number, Promise<string>>();
 
+  /** Programs that are building right now. */
+  readonly #running = new Set<number>();
+  #stopped = false;
+  /** Ends every build at once, because nobody waits for them any more. */
+  async stop(): Promise<void> { this.#stopped = true; await Promise.all([...this.#running].map(end)); }
+
   /** Tells builds with different settings apart. Empty when there are none. */
   readonly tag: string;
 
@@ -59,19 +65,23 @@ export class Builder {
 
   #run(args: string[], cwd: string, env: NodeJS.ProcessEnv, limit: number): Promise<void> {
     return new Promise((done, fail) => {
+      if (this.#stopped) { fail(new Error('Lookback was closed.')); return; }
       const child = spawn(process.execPath, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: process.platform !== 'win32' });
       let tail = '', late = false;
       const hear = (b: Buffer) => { tail = (tail + b.toString()).slice(-6000); };
       child.stdout.on('data', hear); child.stderr.on('data', hear);
+      const { pid } = child;
+      if (pid) this.#running.add(pid);
       try { if (child.pid) setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* Not essential. */ }
       const timer = setTimeout(() => { late = true; void end(child.pid); }, limit);
       child.on('error', fail);
-      child.on('close', code => { clearTimeout(timer); code === 0 ? done() : fail(new Error(late ? TOO_LONG : reason(tail), { cause: tail })); });
+      child.on('close', code => { clearTimeout(timer); if (pid) this.#running.delete(pid); code === 0 ? done() : fail(new Error(late ? TOO_LONG : reason(tail), { cause: tail })); });
     });
   }
 
   /** Every worker keeps one folder and moves it from commit to commit, so packages are reused. */
   async #checkout(worker: number, sha: string): Promise<string> {
+    if (this.#stopped) throw new Error('Lookback was closed.');
     let tree = this.#trees.get(worker);
     if (!tree) {
       tree = (async () => {
@@ -116,7 +126,7 @@ export class Builder {
     const note = `${this.site(sha)}.txt`, known = await readFile(note, 'utf8').catch(() => null);
     if (known !== null) throw new BuildError(known);
     try { return await this.#build(sha, app, worker); }
-    catch (e) { if (e instanceof BuildError) { await mkdir(dirname(note), { recursive: true }); await writeFile(note, e.message); } throw e; }
+    catch (e) { if (e instanceof BuildError && !this.#stopped) { await mkdir(dirname(note), { recursive: true }); await writeFile(note, e.message); } throw e; }
   }
 
   async #build(sha: string, app: App, worker: number): Promise<Running | null> {

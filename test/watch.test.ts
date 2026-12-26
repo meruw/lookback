@@ -38,7 +38,7 @@ before(async () => {
   album = new Album(join(dir, 'shots'), views);
   copy = repo; place = source;
   watcher = new Watcher(project, repo, source, album, studio, async () => git('rev-parse', 'main'), turn);
-  host = await serve(project, source, album, 0, null, studio, watcher);
+  host = await serve(project, source, album, { studio, watcher });
   await album.fill(project, source, camera);
 });
 after(async () => { watcher?.stop(); host?.close(); await camera?.close(); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
@@ -133,6 +133,8 @@ test('people see new versions arrive', async () => {
     await at.locator('#toast').getByText('Button “Book” is gone since “Hide it again”').waitFor({ timeout: 20_000 });
     assert.equal(await at.locator('#film button').count(), before + 1);
     assert.equal(await at.locator('#title').innerText(), 'Hide it again');
+    // The page may hear of it a moment before the terminal does.
+    for (let turn = 0; !told.length && turn < 50; turn++) await new Promise(done => setTimeout(done, 100));
     assert.deepEqual(told, ['Hide it again']);
     git('reset', '--quiet', '--hard', 'HEAD~2'); commit('Another story', { 'index.html': page('<p>New</p>') });
     await at.locator('#eye').getByText('Stopped').waitFor({ timeout: 20_000 });

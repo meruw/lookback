@@ -51,7 +51,7 @@ beforeEach(async () => {
   project = { repo: 'test/courts', branch: 'main', folder: '', base: '/', writable: true, hidden: false, url: null, live: null, commits: [...commits], links: new Map() };
   repo = await Repo.open(origin, join(dir, 'repo.git')); restorer = new Restorer(project, repo, hub);
   const source = new Source(project, repo, ['/'], new Builder(repo, dir)); album = new Album(join(dir, 'shots'));
-  host = await serve(project, source, album, 0, restorer, () => Camera.open());
+  host = await serve(project, source, album, { restorer, studio: () => Camera.open() });
   await album.fill(project, source, camera);
 });
 afterEach(() => { host.close(); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });

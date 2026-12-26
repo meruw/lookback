@@ -18,10 +18,18 @@ const ask = (args: string[], env: NodeJS.ProcessEnv = {}) => new Promise<{ code:
 });
 
 test('help and version answer without doing anything', async () => {
-  const [help, version, nothing] = await Promise.all([ask(['--help']), ask(['--version']), ask([])]);
+  const [help, version, nothing] = await Promise.all([ask(['--help']), ask(['--version']), ask(['--once'])]);
   assert.equal(help.code, 0); assert.match(help.text, /--share <folder>/);
   assert.equal(version.code, 0); assert.match(version.text, /^\d+\.\d+\.\d+$/);
-  assert.equal(nothing.code, 1); assert.match(nothing.text, /<owner>\/<repo>/);
+  assert.equal(nothing.code, 1); assert.match(nothing.text, /^Say which project, such as owner\/repo/);
+});
+test('without a project it offers a page to choose one, and waits', async () => {
+  const child = spawn(process.execPath, [main, '--port', '0'], { env: { ...process.env, LOOKBACK_CACHE: dir } });
+  try {
+    const text = await new Promise<string>((done, fail) => { let all = ''; child.stdout.on('data', (b: Buffer) => { all += b.toString(); if (all.includes('Ctrl+C')) done(all); }); child.on('close', () => { fail(new Error(`It ended: ${all}`)); }); });
+    const page = await fetch(/http:\/\/localhost:\d+/.exec(text)![0]);
+    assert.equal(page.status, 200); assert.match(await page.text(), /See what your app looked like/);
+  } finally { child.removeAllListeners('close'); child.kill(); }
 });
 test('mistakes in the command are explained in one line', async () => {
   const full = join(dir, 'full'); mkdirSync(full); writeFileSync(join(full, 'mine.txt'), 'mine');

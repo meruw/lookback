@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lookback</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#151515,#f3f3f3);--mute:light-dark(#5f5f5f,#b3b3b3);--line:light-dark(#d9d9d9,#3d3d40);--soft:light-dark(#f1f1f1,#2a2a2d);--film:light-dark(#121212,#050505);--hole:light-dark(#ffffff,#3a3a3d);--red:light-dark(#d42a14,#ff6a52);--redbg:#d42a14}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
+button,input,textarea,select{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600;cursor:pointer}
+button:hover{background:var(--soft)}button:disabled{opacity:.55;cursor:default}
+.main{background:var(--redbg);border-color:var(--redbg);color:#fff}.main:hover{background:#b3210e}
+.link{min-height:0;padding:0;border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-weight:500}.link:hover{background:none}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+.mute{color:var(--mute);font-size:14px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px;padding:10px clamp(16px,4vw,56px);min-height:64px;border-bottom:1px solid var(--line)}
+header b{font-size:20px;font-stretch:80%;font-weight:800}
+main{max-width:1180px;margin-inline:auto;padding:clamp(28px,6vh,64px) clamp(16px,4vw,56px) 70px}
+h1{font-size:clamp(30px,5vw,54px);line-height:1.03;font-weight:780;font-stretch:84%;letter-spacing:-.01em;max-width:16ch;text-wrap:balance}
+#find{display:flex;gap:10px;margin:26px 0 0;max-width:720px}
+#find input{flex:1;min-height:54px;padding:0 16px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);font-size:18px}
+#find button{min-height:54px;padding:0 24px}
+#why{margin-top:12px;color:var(--red);font-weight:600;white-space:pre-line}
+h2{margin:46px 0 14px;font-size:20px;font-weight:700}
+#film{background:var(--film);color:#fff;margin-inline:calc(50% - 50vw);padding-inline:max(clamp(16px,4vw,56px),calc(50vw - 534px));overflow-x:auto;scrollbar-color:#777 transparent}
+#film ul{display:flex}
+#film li{flex:0 0 266px;padding:24px 9px;background:repeating-linear-gradient(90deg,transparent 0 7px,var(--hole) 7px 18px,transparent 18px 26px) 0 7px/100% 9px no-repeat,repeating-linear-gradient(90deg,transparent 0 7px,var(--hole) 7px 18px,transparent 18px 26px) 0 calc(100% - 7px)/100% 9px no-repeat}
+#film button{display:block;width:100%;padding:0;border:0;background:none;color:#fff;text-align:left;border-radius:3px}
+#film .shot{display:grid;place-items:center;aspect-ratio:8/5;border-radius:3px;background:#262626;color:#aaa;font-size:13px;overflow:hidden}
+#film img{display:block;width:100%;height:100%;object-fit:cover;opacity:.9}#film button:hover img{opacity:1}
+#film strong{display:block;padding-top:8px;font-size:16px;line-height:1.25;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#film small{display:flex;justify-content:space-between;gap:8px;color:#b8b8b8;font-size:13px}#film .link{display:inline;width:auto;color:#fff;font-size:13px;text-decoration:underline}
+.list li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;width:100%;padding:13px 6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left;font-weight:400}
+.list li button:hover{background:var(--soft)}.list li:last-child button{border-bottom:1px solid var(--line)}
+.list strong{font-size:17px;font-weight:650;overflow-wrap:anywhere}.list p{grid-column:1;color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list span{grid-row:1/3;grid-column:2;align-self:center;color:var(--mute);font-size:14px;text-align:right;white-space:nowrap}
+.list i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+details{margin-top:26px}summary{cursor:pointer;font-weight:600;min-height:32px}
+footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;margin-top:60px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+dialog{width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:26px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px #0008}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0;font-size:26px;line-height:1.12;font-stretch:88%;font-weight:760;overflow-wrap:anywhere}
+.opt{display:grid;grid-template-columns:22px 1fr;gap:2px 12px;padding:13px 0;border-top:1px solid var(--line);cursor:pointer}
+.opt input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--redbg);grid-row:1/3}
+.opt b{font-weight:650}.opt span{grid-column:2;color:var(--mute);font-size:14px;line-height:1.4}.opt em{font-style:normal;color:var(--red);font-weight:650}
+.opt:has(:disabled){cursor:default;opacity:.6}
+#set{margin-top:14px;border-bottom:1px solid var(--line)}
+dialog details{margin:14px 0 0}dialog label.f{display:block;margin-top:14px;font-weight:650}dialog label.f span{display:block;font-weight:400;color:var(--mute);font-size:14px}
+dialog textarea,dialog label.f input,dialog select{display:block;width:100%;margin-top:6px;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#rec{display:flex;gap:8px;align-items:end}#rec label{flex:1}
+.end{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;flex-wrap:wrap}
+#dwhy{margin-top:14px;color:var(--red);font-weight:600}#dwhy.ok{color:var(--ink)}
+@media(max-width:640px){#find{flex-direction:column}.list li button{grid-template-columns:minmax(0,1fr)}.list span{grid-row:auto;grid-column:1;text-align:left}#film li{flex-basis:220px}#rec{display:block}#rec button{margin-top:8px}}
+</style>
+</head>
+<body>
+<header><b>Lookback</b><span class="mute" id="who" role="status">Asking GitHub for your projects…</span></header>
+<main>
+  <h1>See what your app looked like, any day</h1>
+  <form id="find"><input id="q" autocomplete="off" spellcheck="false" aria-label="Find a project, or paste its address on GitHub" placeholder="Find a project, or paste its address"><button class="main">Open</button></form>
+  <p id="why" role="alert" hidden></p>
+  <section id="recent" hidden><h2>Where you were</h2><div id="film"><ul></ul></div></section>
+  <section id="yours" hidden><h2>Your projects</h2><ul class="list" id="web"></ul><details id="rest" hidden><summary></summary><ul class="list"></ul></details></section>
+  <footer><span>Pictures stay on this computer. Nothing on GitHub changes unless you allow it.</span><button class="link" id="desk">Put Lookback on my desktop</button></footer>
+</main>
+<dialog id="up" aria-labelledby="name">
+  <h2 id="name"></h2><p class="mute" id="about"></p>
+  <form method="dialog">
+    <div id="set">
+      <label class="opt"><input type="checkbox" name="phone"><b>Show it on a phone too</b><span>Things often break only there.</span></label>
+      <label class="opt" id="ob"><input type="checkbox" name="build"><b>Build it on this computer</b><span></span></label>
+      <label class="opt"><input type="checkbox" name="watch"><b>Keep looking for new versions</b><span>They appear by themselves while you or an agent work.</span></label>
+      <label class="opt" id="or"><input type="checkbox" name="restore"><b>Let me change the app from here</b><span></span></label>
+    </div>
+    <details><summary>More</summary>
+      <label class="f">Screens to follow<span>One per line. For a screen behind clicks, write the way: / &gt; Start &gt; Settings</span><textarea name="pages" rows="2" placeholder="/"></textarea></label>
+      <label class="f">How far to go back<select name="max"><option value="100">100 commits</option><option value="250">250 commits</option><option value="1000">1000 commits</option></select></label>
+      <label class="f">Language to ask the app for<span>Such as en-US, if it speaks several.</span><input name="language" placeholder="The one of this computer"></label>
+      <div id="rec"><label class="f">Is it empty without its server, or behind a sign-in?<span>Show it once in a window. Old versions get the same data, which stays on this computer.</span><input id="addr" placeholder="https://your-app.com" inputmode="url" autocomplete="off"></label><button type="button" id="show">Show it once</button></div>
+    </details>
+    <p id="dwhy" role="status" hidden></p>
+    <div class="end"><button value="no" formnovalidate>Cancel</button><button type="button" class="main" id="go">Open</button></div>
+  </form>
+</dialog>
+<script>
+{
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), form = document.querySelector('#up form');
+let H = {repos: [], recent: [], open: []}, chosen = null, base = {};
+const ago = date => { const days = Math.floor((Date.now() - new Date(date)) / 864e5); return days < 1 ? 'today' : days < 2 ? 'yesterday' : days < 31 ? `${days} days ago` : new Date(date).toLocaleDateString('en-US', {month: 'short', year: 'numeric'}); };
+const nameOf = text => text.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '').replace(/^([^/]+\/[^/?#]+).*$/, '$1').replace(/\.git$/, '');
+const post = (path, what) => fetch(path, {method: 'POST', headers: {'content-type': 'application/json', 'x-lookback-key': H.key}, body: JSON.stringify(what)}).then(r => r.json()).catch(() => ({why: 'Lookback has stopped. Start it again.'}));
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+function tell(el, text, ok) { el.hidden = !text; el.textContent = text ?? ''; el.classList.toggle('ok', !!ok); }
+
+function draw() {
+  const q = $('q').value.trim().toLowerCase(), word = nameOf(q), fits = r => !q || r.name.toLowerCase().includes(word) || r.about.toLowerCase().includes(q), row = r => `<li><button data-set="${esc(r.name)}"><strong>${esc(r.name)}</strong><p>${esc(r.about || 'No description')}</p><span>${r.language ? `<i style="background:${/^#[0-9a-f]{3,8}$/i.test(r.color ?? '') ? r.color : 'var(--mute)'}"></i>${esc(r.language)}, ` : ''}${r.hidden ? 'private, ' : ''}${ago(r.pushed)}</span></button></li>`;
+  const seen = H.recent.filter(r => !q || r.name.toLowerCase().includes(word)), web = H.repos.filter(r => r.web && fits(r)), rest = H.repos.filter(r => !r.web && fits(r));
+  $('recent').hidden = !seen.length;
+  document.querySelector('#film ul').innerHTML = seen.map(r => `<li><button data-open="${esc(r.name)}"><span class="shot"><img src="/covers/${esc(r.name)}.png" alt=""></span><strong>${esc(r.name.split('/')[1])}</strong></button><small><span>${H.open.some(o => same(o.name, r.name)) ? 'Open now' : ago(r.at)}</span><button class="link" data-set="${esc(r.name)}">Settings</button></small></li>`).join('');
+  for (const i of document.querySelectorAll('#film img')) i.onerror = () => { i.parentNode.textContent = 'No picture yet'; };
+  $('yours').hidden = !web.length && !rest.length; $('web').innerHTML = web.map(row).join('');
+  $('rest').hidden = !rest.length; $('rest').firstElementChild.textContent = `${rest.length} that may have no page to show`; $('rest').lastElementChild.innerHTML = rest.map(row).join('');
+  if (q && !web.length) $('rest').open = true;
+}
+async function load() {
+  H = await fetch('/api/home').then(r => r.json()).catch(() => ({repos: [], recent: [], open: [], problem: 'Lookback has stopped. Start it again.'}));
+  $('who').textContent = H.login ? `Signed in to GitHub as ${H.login}` : 'Not connected to GitHub'; tell($('why'), H.problem); draw(); fromAddress();
+}
+
+/* Settings of one project. What it needs is found out while the person reads. */
+async function ask(name, more = {}) {
+  const known = H.recent.find(r => same(r.name, name)), s = {...H.usual, ...known?.settings, ...more}; chosen = name; base = s;
+  $('name').textContent = name; $('about').textContent = 'Having a look at it…'; tell($('dwhy')); $('go').disabled = false; $('go').textContent = known ? 'Open with these' : 'Open';
+  for (const k of ['phone', 'build', 'watch', 'restore']) form.elements[k].checked = !!s[k];
+  form.elements.restore.disabled = false; form.elements.pages.value = (s.pages ?? []).join('\n'); for (const o of form.elements.max.querySelectorAll('[data-own]')) o.remove(); if (s.max && ![100, 250, 1000].includes(s.max)) form.elements.max.insertAdjacentHTML('afterbegin', `<option data-own value="${+s.max}">${+s.max} commits</option>`); form.elements.max.value = s.max ?? 100; form.elements.language.value = s.language ?? ''; $('addr').value = '';
+  $('ob').lastElementChild.innerHTML = 'Needed by apps made with React, Vite, Next.js and similar. It runs the code of the project, so do it only if you trust it.'; $('or').lastElementChild.textContent = 'Go back, undo one change, keep a try-out, save a wish. It asks every time, and nothing is ever deleted.';
+  if (!$('up').open) $('up').showModal();
+  const p = await fetch(`/api/peek?name=${encodeURIComponent(name)}`).then(r => r.json()).catch(() => ({}));
+  if (chosen !== name || !$('up').open) return;
+  $('about').textContent = p.why ?? (p.page ? p.about || (p.hidden ? 'Private project' : 'Public project') : 'Lookback did not find a web page in it, so there may be nothing to show.');
+  if (p.why) return;
+  if (p.builds) { $('ob').lastElementChild.innerHTML = '<em>This app needs it.</em> It runs the code of the project on this computer, so do it only if you trust it.'; if (!known && p.writable) form.elements.build.checked = true; }
+  else if (p.page) $('ob').lastElementChild.textContent = 'This app does not need it.';
+  if (!p.writable) { form.elements.restore.checked = false; form.elements.restore.disabled = true; $('or').lastElementChild.textContent = 'You cannot add to this project on GitHub.'; }
+}
+const settings = () => ({...Object.fromEntries(['phone', 'build', 'watch', 'restore'].map(k => [k, form.elements[k].checked])), pages: form.elements.pages.value.split('\n'), max: +form.elements.max.value, language: form.elements.language.value.trim(), ...(base.app && {app: base.app})});
+async function open(name, how, say) {
+  say(`Opening ${name}. The first time takes a little longer.`, true);
+  const got = await post('/api/open', {name, settings: how});
+  if (got.why) { say(got.why); return false; }
+  location.href = `http://localhost:${got.port}/`; return true;
+}
+$('go').addEventListener('click', async () => { $('go').disabled = true; if (!await open(chosen, settings(), (t, ok) => tell($('dwhy'), t, ok))) $('go').disabled = false; });
+$('show').addEventListener('click', async () => {
+  $('show').disabled = $('go').disabled = true; tell($('dwhy'), 'A window is opening. Sign in if you need to, go to the screen you want to follow, wait until it is complete, and close the window.', true);
+  const got = await post('/api/record', {name: chosen, address: $('addr').value.trim(), settings: settings()}); $('show').disabled = $('go').disabled = false;
+  tell($('dwhy'), got.why ?? `Done: ${got.count} ${got.count === 1 ? 'answer' : 'answers'} of the server written down. You can open the project now.`, !got.why);
+  if (!got.why && !form.elements.pages.value.trim()) form.elements.pages.value = got.last;
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.set) return ask(b.dataset.set);
+  if (b.dataset.open) { const r = H.recent.find(r => r.name === b.dataset.open); return open(r.name, r.settings, (t, ok) => { $('why').classList.toggle('ok', !!ok); tell($('why'), t); scrollTo({top: 0}); }); }
+});
+$('q').addEventListener('input', () => { tell($('why')); draw(); });
+$('find').addEventListener('submit', e => {
+  e.preventDefault(); const name = nameOf($('q').value), only = [...document.querySelectorAll('#web [data-set],#rest [data-set]')];
+  if (/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(name)) return ask(name);
+  if (name && only.length) return ask(only[0].dataset.set);
+  tell($('why'), 'Write the name of a project as owner/project, or paste its address on GitHub.');
+});
+$('desk').addEventListener('click', async () => { const got = await post('/api/shortcut', {}); $('desk').outerHTML = `<b>${esc(got.why ?? `Done. Next time, open “${got.file}” on your desktop.`)}</b>`; });
+/* A project that is open links here to change its settings. */
+function fromAddress() { const at = new URLSearchParams(location.hash.slice(1)), name = at.get('settings'); if (!name) return; history.replaceState(null, '', '/'); void ask(name, at.has('build') ? {build: true} : {}); }
+addEventListener('hashchange', fromAddress);
+addEventListener('pageshow', e => { if (e.persisted) void load(); });
+void load();
+}
+</script>
+</body>
+</html>

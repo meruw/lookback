@@ -27,11 +27,14 @@ export { Refusal };
 type Then<T> = (made: T) => Promise<void> | void;
 
 const DATABASE = /(^|\/)(migrations?|prisma|drizzle|supabase)\/|(^|\/)schema\.(sql|prisma|rb)$|\.sql$/i;
+export const touchesData = (files: string[]) => files.some(f => DATABASE.test(f));
+/** The first names of a list, and how many more there are. */
+export const some = (files: string[]) => `${files.slice(0, 3).join(', ')}${files.length > 3 ? ` and ${files.length - 3} more files` : ''}`;
 const MOVED = 'The project changed on GitHub after Lookback read it. Nothing was done. Start Lookback again to see the newest version first.';
 const ARRIVED = 'A new version is just arriving. Nothing was done. Look at it first, and then try again.';
 /** A title that is quoted in a new commit must not do its work again: close an issue, call somebody,
  * or keep the project from being published. */
-const quiet = (title: string) => title.replace(/\[(skip ci|ci skip|no ci|skip actions|actions skip)\]/gi, '($1)').replace(/#(?=\d)/g, '# ').replace(/\bGH-(?=\d)/gi, 'GH ').replace(/@(?=\w)/g, '@ ').replace(/(issues|pull)\/(?=\d)/g, '$1 ');
+export const quiet = (title: string) => title.replace(/\[(skip ci|ci skip|no ci|skip actions|actions skip)\]/gi, '($1)').replace(/#(?=\d)/g, '# ').replace(/\bGH-(?=\d)/gi, 'GH ').replace(/@(?=\w)/g, '@ ').replace(/(issues|pull)\/(?=\d)/g, '$1 ');
 const day = (date: string) => new Date(date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
 export class Restorer {
@@ -47,9 +50,9 @@ export class Restorer {
   /** `head` is the newest version on the screen of the person who asks. */
   async plan(sha: string, head: string): Promise<Plan> {
     this.#known(sha);
-    if (!this.#turn.free || head !== this.#newest) throw new Refusal(ARRIVED);
-    const { stdout } = await this.#repo.git('diff', '--name-only', '-z', '--no-renames', this.#newest, sha), files = stdout.split('\0').filter(Boolean);
-    return { sha, head: this.#newest, files: files.length, database: files.some(f => DATABASE.test(f)) };
+    if (this.#turn.changing || head !== this.#newest) throw new Refusal(ARRIVED);
+    const files = await this.#repo.changed(this.#newest, sha);
+    return { sha, head: this.#newest, files: files.length, database: touchesData(files) };
   }
 
   /** `head` is the newest version the person was looking at when they said yes. */
@@ -75,23 +78,23 @@ export class Restorer {
     if (head !== this.#newest || await this.#hub.head() !== head) throw new Refusal(MOVED);
     const parent = await this.#repo.git('rev-parse', '--verify', '--quiet', `${sha}^1`).then(r => r.stdout.trim(), () => null);
     if (!parent) throw new Refusal('This is where the project starts, so there is nothing to go back to.');
-    const { name, email } = await this.#hub.me(), as = ['-c', `user.name=${name}`, '-c', `user.email=${email}`, '-c', 'commit.gpgsign=false'];
+    const me = await this.#hub.me();
     // The newest files, minus what this change did: a merge with a commit that only takes it back.
-    // No file is touched, and nobody ever sees that commit.
-    const back = (await this.#repo.git(...as, 'commit-tree', `${parent}^{tree}`, '-p', sha, '-m', 'back')).stdout.trim();
-    const merged = await this.#repo.git('merge-tree', '--write-tree', '-z', '--name-only', '--no-messages', head, back).then(r => ({ clean: true, out: r.stdout }), (e: { code?: number; stdout?: string; stderr?: string }) => {
-      if (e.code === 129 || /usage:/i.test(e.stderr ?? '')) throw new Refusal('Undoing a single change needs Git 2.38 or newer. Nothing was changed.');
-      if (e.code !== 1 || !e.stdout) throw e;
-      return { clean: false, out: e.stdout };
-    });
-    const [tree, ...files] = merged.out.split('\0').filter(Boolean) as [string, ...string[]];
-    if (!merged.clean) throw new Refusal(`Later changes touched the same places, so this one cannot be undone by itself. It is about ${files.slice(0, 3).join(', ')}${files.length > 3 ? ` and ${files.length - 3} more files` : ''}. Nothing was changed.`);
-    if (tree === (await this.#repo.git('rev-parse', '--verify', `${head}^{tree}`)).stdout.trim()) throw new Refusal('Nothing is left of this change, so there is nothing to undo.');
+    // Nobody ever sees that commit.
+    const merged = await this.#repo.merge(head, await this.#repo.commit(`${parent}^{tree}`, [sha], 'back', me));
+    if ('clash' in merged) throw new Refusal(`Later changes touched the same places, so this one cannot be undone by itself. It is about ${some(merged.clash)}. Nothing was changed.`);
+    if (merged.tree === await this.#repo.tree(head)) throw new Refusal('Nothing is left of this change, so there is nothing to undo.');
     const title = quiet(target.message.split('\n')[0]!.trim());
     const message = `Undo "${title}"\n\nTakes out what ${sha.slice(0, 7)} did and keeps everything that came later.\n\nMade with Lookback.`;
-    const { stdout } = await this.#repo.git(...as, 'commit-tree', tree, '-p', head, '-m', message), made = stdout.trim();
-    const changed = (await this.#repo.git('diff', '--name-only', '-z', '--no-renames', head, made)).stdout.split('\0').filter(Boolean);
-    return { commit: { sha: made, date: new Date().toISOString(), message, author: name }, head, files: changed.length, database: changed.some(f => DATABASE.test(f)) };
+    const made = await this.#repo.commit(merged.tree, [head], message, me), changed = await this.#repo.changed(head, made);
+    return { commit: { sha: made, date: new Date().toISOString(), message, author: me.name }, head, files: changed.length, database: touchesData(changed) };
+  }
+
+  /** Turns a merge that was shown in a preview into a commit that can be kept. */
+  async join(tree: string, other: string, head: string, message: string): Promise<Draft> {
+    if (head !== this.#newest) throw new Refusal(MOVED);
+    const me = await this.#hub.me(), sha = await this.#repo.commit(tree, [head, other], message, me), changed = await this.#repo.changed(head, sha);
+    return { commit: { sha, date: new Date().toISOString(), message, author: me.name }, head, files: changed.length, database: touchesData(changed) };
   }
 
   /** Makes a draft real. `looked` is the newest version the person has a picture of. */
@@ -116,8 +119,8 @@ export class Restorer {
   async #move(sha: string, head: string, message: string, finish: (commit: Commit) => Done, then?: Then<Done>): Promise<Done> {
     return this.#turn.take('changing the project', async () => {
       if (head !== this.#newest || await this.#hub.head() !== head) throw new Refusal(MOVED);
-      const tree = async (of: string) => (await this.#repo.git('rev-parse', '--verify', `${of}^{tree}`)).stdout.trim(), wanted = await tree(sha);
-      if (wanted === await tree(head)) throw new Refusal('The newest version already has exactly these files.');
+      const wanted = await this.#repo.tree(sha);
+      if (wanted === await this.#repo.tree(head)) throw new Refusal('The newest version already has exactly these files.');
       const commit = await this.#hub.commit(wanted, head, message);
       await this.#hub.advance(commit.sha);
       this.#project.commits.push(commit);

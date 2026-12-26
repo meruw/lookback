@@ -55,7 +55,7 @@ beforeEach(async () => {
   hub = new FolderHub(); restorer = new Restorer(project, repo, hub);
   const source = new Source(project, repo, ['/'], new Builder(repo, dir));
   album = new Album(join(dir, 'shots'));
-  host = await serve(project, source, album, 0, restorer);
+  host = await serve(project, source, album, { restorer });
   await album.fill(project, source, camera);
 });
 afterEach(() => { host.close(); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
