@@ -1,272 +1,2815 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<title>The history of flowers4u</title>
-<meta name="description" content="28 versions of flowers4u, from the first to the latest. See what changed in each one.">
+  <head>
+    <meta charset="utf-8" />
+    <title>The history of flowers4u</title>
+<meta name="description" content="29 versions of flowers4u, from the first to the latest. See what changed in each one.">
 <meta property="og:title" content="The history of flowers4u">
-<meta property="og:description" content="28 versions of flowers4u, from the first to the latest. See what changed in each one.">
+<meta property="og:description" content="29 versions of flowers4u, from the first to the latest. See what changed in each one.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://meruw.dev/lookback/">
-<meta property="og:image" content="https://meruw.dev/lookback/pictures/654c64569ab3.webp">
+<meta property="og:image" content="https://meruw.dev/lookback/pictures/1939a81f360789ce.webp">
 <meta name="twitter:card" content="summary_large_image">
 <script src="history.js"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#151515,#f3f3f3);--mute:light-dark(#5f5f5f,#b3b3b3);--line:light-dark(#d9d9d9,#3d3d40);--soft:light-dark(#f1f1f1,#2a2a2d);--film:light-dark(#121212,#050505);--hole:light-dark(#ffffff,#3a3a3d);--red:light-dark(#d42a14,#ff6a52);--redbg:#d42a14}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
-#app{min-height:100%;display:flex;flex-direction:column}
-h1,p,ul,ol{margin:0}ul,ol{padding:0;list-style:none}
-h1{font-size:clamp(23px,2.2vw,30px);line-height:1.12;font-weight:750;font-stretch:88%;text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;flex:none;-webkit-box-orient:vertical;overflow:hidden}
-button,input,select,.btn{font:inherit;color:inherit}
-button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600;cursor:pointer;text-decoration:none}
-button:hover,.btn:hover{background:var(--soft)}
-.main{background:var(--redbg);border-color:var(--redbg);color:#fff}.main:hover{background:#b3210e}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-[hidden]{display:none!important}
-.mute{color:var(--mute);font-size:14px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding:10px clamp(16px,2.4vw,32px);min-height:64px;border-bottom:1px solid var(--line)}
-header b{font-size:20px;font-stretch:80%;font-weight:800}
-header a{color:var(--mute);margin-right:auto;overflow-wrap:anywhere}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template-areas:"stage panel" "film film";grid-template-rows:1fr auto;gap:20px clamp(20px,2.4vw,36px);padding-top:20px}
-#left{grid-area:stage;padding-left:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:6px;align-items:center}
-#stage{position:relative;width:min(100%,calc((100vh - 372px)*1.6));min-width:min(100%,460px);aspect-ratio:8/5;border-radius:4px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--line),0 14px 34px #0003}
-#stage>img,#stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-#over{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
-#marks{pointer-events:none}
-#marks path{fill:none;stroke:#e0301a;stroke-width:5;stroke-linecap:round}
-#marks .gone{stroke-dasharray:14 12}
-#split{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
-#bar{position:absolute;inset-block:0;left:var(--x,50%);width:4px;margin-left:-2px;background:#e0301a;pointer-events:none}
-#bar::after{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#e0301a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 15l-7 7 7 7M27 15l7 7-7 7'/%3E%3C/svg%3E")}
-#split:focus-visible+#bar{outline:3px solid #fff;outline-offset:2px}
-.tag{position:absolute;bottom:12px;padding:4px 10px;background:#121212;color:#fff;font-size:14px;font-weight:600;border-radius:3px;pointer-events:none}
-#ta{left:12px}#tb{right:12px}
-#under{display:flex;align-items:center;gap:20px;width:min(100%,calc((100vh - 372px)*1.6));min-width:min(100%,460px)}
-#play{flex:none;width:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
-#play svg{width:18px;height:18px;fill:currentColor}
-#play[aria-pressed=true] .go,#play[aria-pressed=false] .halt{display:none}
-#scrub{flex:1;height:44px;margin:0;accent-color:var(--redbg);cursor:grab}
-#mk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;white-space:nowrap;cursor:pointer}
-input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--redbg);flex:none}
-#panel{grid-area:panel;padding-right:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:12px;height:calc((100vh - 372px) + 50px);min-height:340px}
-#chg{overflow-y:auto;border-block:1px solid var(--line);flex:0 1 auto;scrollbar-width:thin}
-#chg:empty{display:none}
-#chg li{display:flex;gap:10px;padding:6px 4px;font-size:15px;line-height:1.35}
-#chg li+li{border-top:1px solid var(--line)}
-#chg li[data-i]:hover{background:var(--soft)}
-#chg b{width:66px;flex:none;font-weight:600;color:var(--mute)}
-#chg span{overflow-wrap:anywhere}
-#chg .loud,#chg .loud b{color:var(--red);font-weight:700}
-#acts{display:grid;gap:8px;margin-top:2px}
-#acts .set{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
-#acts .set>*{padding:0 8px;white-space:nowrap}
-select{min-height:44px;width:100%;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px}
-#film{grid-area:film;background:var(--film);color:#fff;overflow-x:auto;scrollbar-color:#777 transparent}
-#film ol{padding:0 clamp(16px,2.4vw,32px);display:flex;min-height:138px}
-#film li{flex:1 0 118px;max-width:158px;padding:20px 5px;background:repeating-linear-gradient(90deg,transparent 0 6px,var(--hole) 6px 15px,transparent 15px 21px) 0 6px/100% 8px no-repeat,repeating-linear-gradient(90deg,transparent 0 6px,var(--hole) 6px 15px,transparent 15px 21px) 0 calc(100% - 6px)/100% 8px no-repeat}
-#film button{position:relative;display:block;width:100%;padding:0;border:0;background:none;color:#fff;text-align:left;border-radius:2px}
-#film img{display:block;width:100%;aspect-ratio:8/5;border-radius:2px;opacity:.86;background:#333}
-#film button:hover img,#film [aria-current=true] img{opacity:1}
-#film button>span{display:flex;justify-content:space-between;gap:6px;padding-top:5px;font-size:13px;line-height:1.3;font-weight:500;font-stretch:85%;white-space:nowrap}
-#film em{position:absolute;top:5px;right:5px;padding:0 6px;border-radius:2px;background:#d42a14;color:#fff;font-style:normal;font-weight:700}#film em:empty{display:none}
-#film .ring{display:none;position:absolute;inset:-7px -5px auto;width:calc(100% + 10px);height:calc(100% - 10px)}
-#film [aria-current=true] .ring{display:block}
-.ring path{fill:none;stroke:#ff4a31;stroke-width:3.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
-footer{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;padding:10px clamp(16px,2.4vw,32px);font-size:14px;color:var(--mute)}
-footer b{color:var(--ink);font-weight:600}footer a{color:inherit}
-#lost{position:relative}#lost summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-#lost ul{position:absolute;bottom:30px;left:0;z-index:5;width:min(460px,calc(100vw - 32px));max-height:50vh;overflow:auto;padding:4px 16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px #0005}
-#lost li{padding:9px 0}#lost li+li{border-top:1px solid var(--line)}#lost li span{display:block;color:var(--mute);overflow-wrap:anywhere}
-dialog{width:min(480px,calc(100vw - 32px));padding:24px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px #0008}
-dialog::backdrop{background:#0009}
-dialog h2{margin:0 0 10px;font-size:23px;line-height:1.15;font-stretch:90%}
-dialog p{margin:0 0 12px}
-dialog .warn{color:var(--red);font-weight:600}
-dialog form{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-#toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:8px 10px 8px 18px;background:#121212;color:#fff;border:1px solid #666;border-radius:8px;box-shadow:0 10px 30px #0008;z-index:9}
-#toast button{background:#fff;color:#121212;border:0;flex:none}
-#wait{grid-column:1/-1;align-self:center;justify-self:center;max-width:560px;padding:24px;text-align:center;display:grid;gap:10px}
-@media(max-width:900px){
-main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "film" "panel";grid-template-rows:auto;gap:12px;padding-top:14px}
-#left,#panel{padding-inline:clamp(16px,2.4vw,32px)}#stage,#under{width:100%}#panel{height:auto;min-height:0}#chg{max-height:none}
-}
-@media(max-width:560px){.tag{bottom:5px;padding:1px 7px;font-size:13px}#ta{left:5px}#tb{right:5px}}
-</style>
-</head>
-<body>
-<div id="app">
-<header><b>Lookback</b><a id="repo" target="_blank" rel="noopener"></a><span class="mute" id="state" role="status"></span></header>
-<main>
-  <div id="wait"><h1>Reading the project</h1><p id="why">The first pictures take a few seconds.</p></div>
-  <div id="left" hidden>
-    <div id="stage">
-      <img id="base" alt=""><img id="over" alt=""><svg id="marks" viewBox="0 0 1280 800" aria-hidden="true"></svg>
-      <input id="split" type="range" min="0" max="100" value="50" aria-label="Slide between the two versions">
-      <div id="bar"></div><span class="tag" id="ta"></span><span class="tag" id="tb"></span>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#ffffff, #1c1c1e);
+        --ink: light-dark(#151515, #f3f3f3);
+        --mute: light-dark(#5f5f5f, #b3b3b3);
+        --line: light-dark(#d9d9d9, #3d3d40);
+        --soft: light-dark(#f1f1f1, #2a2a2d);
+        --film: light-dark(#121212, #050505);
+        --hole: light-dark(#ffffff, #3a3a3d);
+        --red: light-dark(#d42a14, #ff6a52);
+        --redbg: #d42a14;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 Archivo,
+          'Helvetica Neue',
+          Arial,
+          sans-serif;
+        overflow-x: clip;
+      }
+      #app {
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      h1,
+      p,
+      ul,
+      ol {
+        margin: 0;
+      }
+      ul,
+      ol {
+        padding: 0;
+        list-style: none;
+      }
+      h1 {
+        font-size: clamp(23px, 2.2vw, 30px);
+        line-height: 1.12;
+        font-weight: 750;
+        font-stretch: 88%;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        flex: none;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      button,
+      input,
+      select,
+      .btn {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      button:hover,
+      .btn:hover {
+        background: var(--soft);
+      }
+      .main {
+        background: var(--redbg);
+        border-color: var(--redbg);
+        color: #fff;
+      }
+      .main:hover {
+        background: #b3210e;
+      }
+      :focus-visible {
+        outline: 3px solid var(--red);
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .mute {
+        color: var(--mute);
+        font-size: 14px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 24px;
+        padding: 10px clamp(16px, 2.4vw, 32px);
+        min-height: 64px;
+        border-bottom: 1px solid var(--line);
+      }
+      header b {
+        font-size: 20px;
+        font-stretch: 80%;
+        font-weight: 800;
+      }
+      header a {
+        color: var(--mute);
+        margin-right: auto;
+        overflow-wrap: anywhere;
+      }
+      main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 350px;
+        grid-template-areas: 'stage panel' 'tools tools' 'film film';
+        grid-template-rows: 1fr auto auto;
+        gap: 14px clamp(20px, 2.4vw, 36px);
+        padding-top: 20px;
+      }
+      #left {
+        grid-area: stage;
+        padding-left: clamp(16px, 2.4vw, 32px);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        align-items: center;
+      }
+      #stage {
+        position: relative;
+        width: min(100%, calc(max(100vh - var(--used, 424px), 288px) * var(--r, 1.6)));
+        aspect-ratio: var(--r, 1.6);
+        border-radius: 4px;
+        overflow: hidden;
+        background: var(--soft);
+        box-shadow:
+          0 0 0 1px var(--line),
+          0 14px 34px #0003;
+      }
+      #sheet {
+        position: absolute;
+        inset: 0;
+        overflow: hidden auto;
+        scrollbar-width: none;
+        overscroll-behavior: auto;
+      }
+      #sheet:focus-visible {
+        outline-offset: -3px;
+      }
+      #paper {
+        position: relative;
+        width: 100%;
+        aspect-ratio: var(--p, 1.6);
+      }
+      #paper > img,
+      #paper > svg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: block;
+      }
+      #paper > svg {
+        height: 100%;
+      }
+      #paper > .rest {
+        top: var(--f, 100%);
+      }
+      #hand {
+        position: sticky;
+        top: 0;
+        width: 100%;
+        aspect-ratio: var(--r, 1.6);
+      }
+      #rail {
+        position: absolute;
+        right: 5px;
+        top: 5px;
+        bottom: 5px;
+        width: 14px;
+        border-radius: 7px;
+        background: #0005;
+        cursor: pointer;
+        opacity: 0.75;
+        transition: opacity 0.15s;
+        touch-action: none;
+      }
+      #stage:hover #rail {
+        opacity: 1;
+      }
+      #rail b {
+        position: absolute;
+        left: 2px;
+        right: 2px;
+        border-radius: 5px;
+        background: #fff;
+        box-shadow: 0 0 0 1px #0006;
+      }
+      #rail i {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 4px;
+        margin-top: -2px;
+        background: #ff3b20;
+        box-shadow: 0 0 0 1px #fff;
+      }
+      #more {
+        position: absolute;
+        bottom: 12px;
+        left: 50%;
+        translate: -50% 0;
+        min-height: 36px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 18px;
+        background: #d42a14;
+        color: #fff;
+        font-size: 14px;
+        box-shadow: 0 4px 16px #0006;
+        white-space: nowrap;
+      }
+      #more:hover {
+        background: #b3210e;
+      }
+      #hover {
+        position: absolute;
+        pointer-events: none;
+        border: 2px solid #e0301a;
+        border-radius: 4px;
+        box-shadow: 0 0 0 2px #fff9;
+        opacity: 0;
+        transition: opacity 0.1s;
+      }
+      #stage.point {
+        cursor: pointer;
+      }
+      #stage.point:hover #hover.on {
+        opacity: 1;
+      }
+      #hover span {
+        position: absolute;
+        left: -2px;
+        bottom: calc(100% + 4px);
+        max-width: 260px;
+        padding: 2px 8px;
+        border-radius: 3px;
+        background: #121212;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #hover.low span {
+        bottom: auto;
+        top: calc(100% + 4px);
+      }
+      #hover.right span {
+        left: auto;
+        right: -2px;
+      }
+      #tip {
+        font-size: 14px;
+        color: var(--mute);
+      }
+      #events {
+        overflow-y: auto;
+        border-block: 1px solid var(--line);
+        flex: none;
+        scrollbar-width: thin;
+      }
+      #events button {
+        display: grid;
+        grid-template-columns: 62px 1fr;
+        gap: 2px 10px;
+        width: 100%;
+        min-height: 0;
+        padding: 8px 4px;
+        border: 0;
+        border-radius: 0;
+        text-align: left;
+        font-weight: 400;
+        justify-content: stretch;
+        align-items: start;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      #events li + li {
+        border-top: 1px solid var(--line);
+      }
+      #events b {
+        font-weight: 600;
+      }
+      #events .loud b {
+        color: var(--red);
+      }
+      #events [aria-current='true'] {
+        background: var(--soft);
+      }
+      #events .mute {
+        font-size: 13px;
+      }
+      #events canvas {
+        grid-column: 2;
+        max-width: 100%;
+        max-height: 84px;
+        border-radius: 3px;
+        box-shadow: 0 0 0 1px var(--line);
+        justify-self: start;
+      }
+      #film.life button img {
+        opacity: 0.28;
+      }
+      #film.life .has img {
+        opacity: 0.95;
+      }
+      #film.life .has > span {
+        box-shadow: inset 0 2px #ff4a31;
+      }
+      #chg li[data-i] {
+        cursor: pointer;
+      }
+      #none {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        text-align: center;
+        color: var(--mute);
+      }
+      #views {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      #views select {
+        width: auto;
+        max-width: 240px;
+      }
+      #eye {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #eye::before {
+        content: '';
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #e0301a;
+        animation: beat 2s infinite;
+      }
+      #eye.off {
+        color: var(--mute);
+      }
+      #eye.off::before {
+        animation: none;
+        background: var(--mute);
+      }
+      @keyframes beat {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #eye::before {
+          animation: none;
+        }
+      }
+      .seg {
+        display: flex;
+      }
+      .seg button {
+        border-radius: 0;
+      }
+      .seg button:first-child {
+        border-radius: 6px 0 0 6px;
+      }
+      .seg button:last-child {
+        border-radius: 0 6px 6px 0;
+        border-left: 0;
+      }
+      .seg [aria-pressed='true'] {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--bg);
+      }
+      .link {
+        display: inline;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        color: var(--ink);
+      }
+      .link:hover {
+        background: none;
+      }
+      .link.loud {
+        color: var(--red);
+        font-weight: 700;
+      }
+      #over,
+      #overr {
+        clip-path: inset(0 calc(100% - var(--x, 50%)) 0 0);
+      }
+      #marks {
+        pointer-events: none;
+      }
+      #marks path {
+        fill: none;
+        stroke: #e0301a;
+        stroke-width: 5;
+        stroke-linecap: round;
+      }
+      #marks .gone {
+        stroke-dasharray: 14 12;
+      }
+      #split {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      #bar {
+        position: absolute;
+        inset-block: 0;
+        left: var(--x, 50%);
+        width: 4px;
+        margin-left: -2px;
+        background: #e0301a;
+        pointer-events: none;
+      }
+      #bar::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 44px;
+        height: 44px;
+        margin: -22px;
+        border-radius: 50%;
+        background: #e0301a
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 15l-7 7 7 7M27 15l7 7-7 7'/%3E%3C/svg%3E");
+      }
+      #split:focus-visible + #bar {
+        outline: 3px solid #fff;
+        outline-offset: 2px;
+      }
+      .tag {
+        position: absolute;
+        bottom: 12px;
+        padding: 4px 10px;
+        background: #121212;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        border-radius: 3px;
+        pointer-events: none;
+      }
+      #ta {
+        left: 12px;
+      }
+      #tb {
+        right: 12px;
+      }
+      #under {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        width: min(100%, calc((100vh - var(--used, 424px)) * 1.6));
+        min-width: min(100%, 460px);
+      }
+      #play {
+        flex: none;
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+      }
+      #play svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+      #play[aria-pressed='true'] .go,
+      #play[aria-pressed='false'] .halt {
+        display: none;
+      }
+      #scrub {
+        flex: 1;
+        height: 44px;
+        margin: 0;
+        accent-color: var(--redbg);
+        cursor: grab;
+      }
+      #mk {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        font-size: 15px;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      input[type='checkbox'] {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        accent-color: var(--redbg);
+        flex: none;
+      }
+      #panel {
+        grid-area: panel;
+        padding-right: clamp(16px, 2.4vw, 32px);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: max(340px, calc((100vh - var(--used, 424px)) + 50px));
+      }
+      #chg,
+      #events {
+        max-height: max(118px, calc(100vh - var(--used, 424px) - 270px));
+      }
+      #chg {
+        overflow-y: auto;
+        border-block: 1px solid var(--line);
+        flex: none;
+        scrollbar-width: thin;
+      }
+      #chg:empty {
+        display: none;
+      }
+      #chg li {
+        display: flex;
+        gap: 10px;
+        padding: 6px 4px;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      #chg li + li {
+        border-top: 1px solid var(--line);
+      }
+      #chg li[data-i]:hover {
+        background: var(--soft);
+      }
+      #chg b {
+        width: 66px;
+        flex: none;
+        font-weight: 600;
+        color: var(--mute);
+      }
+      #chg span {
+        overflow-wrap: anywhere;
+      }
+      #chg .loud,
+      #chg .loud b {
+        color: var(--red);
+        font-weight: 700;
+      }
+      #acts {
+        display: grid;
+        gap: 8px;
+        margin-top: 2px;
+      }
+      #acts .set {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 8px;
+      }
+      #acts .set > * {
+        padding: 0 8px;
+        white-space: nowrap;
+      }
+      select {
+        min-height: 44px;
+        width: 100%;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+        font-size: 16px;
+      }
+      #tools {
+        grid-area: tools;
+        display: flex;
+        align-items: center;
+        gap: 10px 18px;
+        padding-inline: clamp(16px, 2.4vw, 32px);
+      }
+      #hunt {
+        flex: 0 1 320px;
+        position: relative;
+      }
+      #hunt input {
+        width: 100%;
+        height: 38px;
+        padding: 0 12px 0 36px;
+        border: 1px solid var(--line);
+        border-radius: 19px;
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+      }
+      #hunt svg {
+        position: absolute;
+        left: 12px;
+        top: 11px;
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: var(--mute);
+        stroke-width: 2;
+        stroke-linecap: round;
+        pointer-events: none;
+      }
+      #stars {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        flex: 1;
+      }
+      #stars button {
+        flex: none;
+        min-height: 34px;
+        padding: 0 12px;
+        border-radius: 17px;
+        font-size: 14px;
+        max-width: 240px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        display: block;
+      }
+      #stars [aria-current='true'] {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--bg);
+      }
+      #film button > .star {
+        top: auto;
+        bottom: 24px;
+        max-width: calc(100% - 10px);
+        background: #ffd84d;
+      }
+      #star {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        align-items: baseline;
+        font-size: 15px;
+      }
+      #star b {
+        overflow-wrap: anywhere;
+      }
+      #film {
+        grid-area: film;
+        background: var(--film);
+        color: #fff;
+        overflow-x: auto;
+        scrollbar-color: #777 transparent;
+      }
+      #film ol {
+        padding: 0 clamp(16px, 2.4vw, 32px);
+        display: flex;
+        min-height: 138px;
+      }
+      #film li {
+        flex: 1 0 118px;
+        max-width: 158px;
+        padding: 20px 5px;
+        background:
+          repeating-linear-gradient(90deg, transparent 0 6px, var(--hole) 6px 15px, transparent 15px 21px) 0 6px/100%
+            8px no-repeat,
+          repeating-linear-gradient(90deg, transparent 0 6px, var(--hole) 6px 15px, transparent 15px 21px) 0
+            calc(100% - 6px) / 100% 8px no-repeat;
+      }
+      #film button {
+        position: relative;
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #fff;
+        text-align: left;
+        border-radius: 2px;
+      }
+      #film img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 8/5;
+        border-radius: 2px;
+        opacity: 0.86;
+        background: #333;
+      }
+      #film.tall li {
+        flex: 0 0 104px;
+      }
+      #film.tall img,
+      #film.tall .no {
+        aspect-ratio: auto;
+        height: 92px;
+        object-fit: contain;
+        background: #1d1d1d;
+      }
+      #stage.tall #ta {
+        bottom: auto;
+        top: 12px;
+      }
+      #film .no {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 8/5;
+        border-radius: 2px;
+        background: #262626;
+        color: #aaa;
+        font-size: 12px;
+        padding: 0;
+      }
+      #film button:hover img,
+      #film [aria-current='true'] img {
+        opacity: 1;
+      }
+      #film button > span {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        padding-top: 5px;
+        font-size: 13px;
+        line-height: 1.3;
+        font-weight: 500;
+        font-stretch: 85%;
+        white-space: nowrap;
+      }
+      #film em {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        padding: 0 6px;
+        border-radius: 2px;
+        background: #d42a14;
+        color: #fff;
+        font-style: normal;
+        font-weight: 700;
+      }
+      #film em:empty {
+        display: none;
+      }
+      #film button > i {
+        position: absolute;
+        top: 5px;
+        left: 5px;
+        max-width: 70px;
+        padding: 0 6px;
+        border-radius: 2px;
+        background: #fff;
+        color: #121212;
+        font-size: 12px;
+        line-height: 1.5;
+        font-style: normal;
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #film .ring {
+        display: none;
+        position: absolute;
+        inset: -7px -5px auto;
+        width: calc(100% + 10px);
+        height: calc(100% - 10px);
+      }
+      #film [aria-current='true'] .ring {
+        display: block;
+      }
+      .ring path {
+        fill: none;
+        stroke: #ff4a31;
+        stroke-width: 3.5;
+        stroke-linecap: round;
+        vector-effect: non-scaling-stroke;
+      }
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 24px;
+        justify-content: space-between;
+        padding: 10px clamp(16px, 2.4vw, 32px);
+        font-size: 14px;
+        color: var(--mute);
+      }
+      footer b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      footer a {
+        color: inherit;
+      }
+      #lost {
+        position: relative;
+      }
+      #lost summary {
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #lost ul {
+        position: absolute;
+        bottom: 30px;
+        left: 0;
+        z-index: 5;
+        width: min(460px, calc(100vw - 32px));
+        max-height: 50vh;
+        overflow: auto;
+        padding: 4px 16px;
+        background: var(--bg);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        box-shadow: 0 10px 30px #0005;
+      }
+      #lost li {
+        padding: 9px 0;
+      }
+      #lost li + li {
+        border-top: 1px solid var(--line);
+      }
+      #lost li span {
+        display: block;
+        color: var(--mute);
+        overflow-wrap: anywhere;
+      }
+      dialog {
+        width: min(480px, calc(100vw - 32px));
+        padding: 24px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--ink);
+        box-shadow: 0 24px 70px #0008;
+      }
+      dialog::backdrop {
+        background: #0009;
+      }
+      dialog h2 {
+        margin: 0 0 10px;
+        font-size: 23px;
+        line-height: 1.15;
+        font-stretch: 90%;
+      }
+      dialog p {
+        margin: 0 0 12px;
+      }
+      dialog .warn {
+        color: var(--red);
+        font-weight: 600;
+      }
+      dialog form {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 18px;
+      }
+      #wall {
+        width: min(680px, calc(100vw - 32px));
+        max-height: calc(100vh - 32px);
+        overflow: auto;
+      }
+      #wallp {
+        border-radius: 8px;
+        background: light-dark(#f6f8fa, #0d1117);
+      }
+      #walli {
+        display: block;
+        width: 100%;
+        min-height: 120px;
+      }
+      #wall input {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        margin-top: 6px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--soft);
+        color: var(--ink);
+        font:
+          14px ui-monospace,
+          monospace;
+      }
+      #sure {
+        width: min(860px, calc(100vw - 32px));
+      }
+      #pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin: 4px 0 12px;
+      }
+      #pair figure {
+        margin: 0;
+      }
+      #pair .two {
+        max-height: 46vh;
+        overflow: hidden auto;
+        scrollbar-width: thin;
+        border-radius: 4px;
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      #pair img {
+        display: block;
+        width: 100%;
+      }
+      #pair figcaption {
+        padding-top: 4px;
+        font-size: 14px;
+        color: var(--mute);
+      }
+      #surel {
+        max-height: 22vh;
+        overflow-y: auto;
+        margin-bottom: 12px;
+        border-block: 1px solid var(--line);
+      }
+      #surel:empty {
+        display: none;
+      }
+      #surel li {
+        display: flex;
+        gap: 10px;
+        padding: 5px 4px;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      #surel li + li {
+        border-top: 1px solid var(--line);
+      }
+      #surel b {
+        width: 66px;
+        flex: none;
+        font-weight: 600;
+        color: var(--mute);
+      }
+      #surel .loud,
+      #surel .loud b {
+        color: var(--red);
+        font-weight: 700;
+      }
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        translate: -50% 0;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: max-content;
+        max-width: calc(100vw - 32px);
+        padding: 8px 10px 8px 18px;
+        background: #121212;
+        color: #fff;
+        border: 1px solid #666;
+        border-radius: 8px;
+        box-shadow: 0 10px 30px #0008;
+        z-index: 9;
+      }
+      #toast button {
+        background: #fff;
+        color: #121212;
+        border: 0;
+        flex: none;
+      }
+      #wait {
+        grid-column: 1/-1;
+        align-self: center;
+        justify-self: center;
+        max-width: 560px;
+        padding: 24px;
+        text-align: center;
+        display: grid;
+        gap: 10px;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-areas: 'stage' 'tools' 'film' 'panel';
+          grid-template-rows: auto;
+          gap: 12px;
+          padding-top: 14px;
+        }
+        #left,
+        #panel {
+          padding-inline: clamp(16px, 2.4vw, 32px);
+        }
+        #stage,
+        #under {
+          width: 100%;
+        }
+        #stage.tall {
+          width: min(100%, calc(62vh * var(--r)));
+        }
+        #panel {
+          min-height: 0;
+        }
+        #chg {
+          max-height: none;
+        }
+        #events {
+          max-height: 60vh;
+        }
+      }
+      @media (max-width: 560px) {
+        .tag {
+          bottom: 5px;
+          padding: 1px 7px;
+          font-size: 13px;
+        }
+        #ta {
+          left: 5px;
+        }
+        #tb {
+          right: 5px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <b id="brand">Lookback</b><a id="repo" target="_blank" rel="noopener"></a>
+        <nav id="rooms" aria-label="Rooms" hidden></nav>
+        <div id="views" hidden></div>
+        <span class="mute" id="state" role="status"></span><span id="eye" hidden>Watching</span>
+      </header>
+      <main>
+        <div id="wait">
+          <h1>Reading the project</h1>
+          <p id="why">The first pictures take a few seconds.</p>
+        </div>
+        <div id="left" hidden>
+          <div id="stage">
+            <div id="sheet">
+              <div id="paper">
+                <img id="base" alt="" /><img id="baser" class="rest" alt="" /><img id="over" alt="" /><img
+                  id="overr"
+                  class="rest"
+                  alt=""
+                />
+                <div id="hover"><span></span></div>
+                <svg id="marks" viewBox="0 0 1280 800" aria-hidden="true"></svg>
+                <div id="hand">
+                  <p id="none" hidden></p>
+                  <input
+                    id="split"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="50"
+                    aria-label="Slide between the two versions"
+                  />
+                  <div id="bar"></div>
+                </div>
+              </div>
+            </div>
+            <span class="tag" id="ta"></span><span class="tag" id="tb"></span>
+            <div id="rail" aria-hidden="true" hidden></div>
+            <button id="more" data-act="more" hidden></button>
+          </div>
+          <div id="under">
+            <button id="play" data-act="play" aria-pressed="false" aria-label="Play the history">
+              <svg viewBox="0 0 18 18" aria-hidden="true">
+                <path class="go" d="M4 1.500v15l12.500-7.500z" />
+                <path class="halt" d="M3 2h4.500v14H3zM10.500 2H15v14h-4.500z" />
+              </svg></button
+            ><input id="scrub" type="range" min="0" step="1" aria-label="Move through time" /><label id="mk"
+              ><input type="checkbox" id="show" checked />Circle what changed</label
+            >
+          </div>
+        </div>
+        <div id="panel" hidden>
+          <p class="mute" id="when"></p>
+          <p id="star" hidden></p>
+          <h1 id="title"></h1>
+          <ul id="chg"></ul>
+          <ul id="events" hidden></ul>
+          <p id="tip"></p>
+          <p class="mute" id="alone">
+            This app asked for data from a server that is not running here, so it may look emptier than it was.
+          </p>
+          <p class="mute" id="also"></p>
+          <p class="mute" id="unseen"></p>
+          <div id="acts"></div>
+        </div>
+        <div id="tools" hidden>
+          <label id="hunt"
+            ><svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="5" />
+              <path d="M11 11l4 4" /></svg
+            ><input
+              id="q"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Find words in any version"
+              placeholder="Find words in any version"
+          /></label>
+          <div id="stars" role="group" aria-label="Saved versions"></div>
+        </div>
+        <div id="film" hidden><ol></ol></div>
+      </main>
+      <footer>
+        <span id="where">On GitHub: <b id="gh"></b></span>
+        <details id="lost" hidden>
+          <summary></summary>
+          <ul></ul>
+        </details>
+        <button id="reel" class="link" hidden>Save as a film</button
+        ><button id="frame" class="link" hidden>Picture for the README</button
+        ><span id="mode">Prototype. It only reads; nothing on GitHub is changed.</span>
+      </footer>
     </div>
-    <div id="under"><button id="play" data-act="play" aria-pressed="false" aria-label="Play the history"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="go" d="M4 1.500v15l12.500-7.500z"/><path class="halt" d="M3 2h4.500v14H3zM10.500 2H15v14h-4.500z"/></svg></button><input id="scrub" type="range" min="0" step="1" aria-label="Move through time"><label id="mk"><input type="checkbox" id="show" checked>Circle what changed</label></div>
-  </div>
-  <div id="panel" hidden>
-    <p class="mute" id="when"></p>
-    <h1 id="title"></h1>
-    <ul id="chg"></ul>
-    <p class="mute" id="alone">This app asked for data from a server that is not running here, so it may look emptier than it was.</p>
-    <p class="mute" id="unseen"></p>
-    <div id="acts"></div>
-  </div>
-  <div id="film" hidden><ol></ol></div>
-</main>
-<footer><span id="where">On GitHub: <b id="gh"></b></span><details id="lost" hidden><summary></summary><ul></ul></details><span id="mode">Prototype. It only reads; nothing on GitHub is changed.</span></footer>
-</div>
-<dialog id="ask" aria-labelledby="askt">
-  <h2 id="askt"></h2>
-  <p>Your app gets the files it had then, as a new version on GitHub. The versions in between stay on the timeline, and you can undo this.</p>
-  <p id="askn"></p>
-  <p class="warn" id="askd">The database setup is different in that version. Going back brings back old files, not old data, so check with whoever takes care of the data first.</p>
-  <p class="mute">If the project publishes itself from GitHub, visitors will see the change in a few minutes.</p>
-  <form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Go back</button></form>
-</dialog>
-<div id="toast" role="status" hidden><span></span><button data-act="undo">Undo</button></div>
-<script>
-{
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const RING = '<svg class="ring" viewBox="0 0 140 96" preserveAspectRatio="none" aria-hidden="true"><path d="M20 9C54 1 124 1 133 24c8 24 4 58-30 65C66 96 14 94 7 68 1 42 8 14 40 6"/></svg>';
-let D = null, sel = null, follow = true, cmp = false, to = null, x = 50, only = null, between = null, drawn = '', busy = false;
+    <dialog id="ask" aria-labelledby="askt">
+      <h2 id="askt"></h2>
+      <p>
+        Your app gets the files it had then, as a new version on GitHub. The versions in between stay on the timeline,
+        and you can undo this.
+      </p>
+      <p id="askn"></p>
+      <p class="warn" id="askd">
+        The database setup is different in that version. Going back brings back old files, not old data, so check with
+        whoever takes care of the data first.
+      </p>
+      <p class="mute">If the project publishes itself from GitHub, visitors will see the change in a few minutes.</p>
+      <form method="dialog">
+        <button value="no" autofocus>Cancel</button><button value="yes" class="main">Go back</button>
+      </form>
+    </dialog>
+    <dialog id="wall" aria-labelledby="wallt">
+      <h2 id="wallt">Your app in its README</h2>
+      <p>A README is the first thing people see on GitHub. This is how your app looks today.</p>
+      <div id="wallp"><img id="walli" alt="How the app looks today" /></div>
+      <p class="mute" id="wallw">Drawing it…</p>
+      <p id="walln"></p>
+      <p id="walll" hidden>
+        <label class="mute" for="wallm">Write this line in the README</label><input id="wallm" readonly />
+      </p>
+      <form method="dialog">
+        <button value="no">Close</button><a class="btn" id="walld" download="app.webp">Save it</a
+        ><button type="button" class="main" id="wallg">Put it on GitHub</button>
+      </form>
+    </dialog>
+    <dialog id="old" aria-labelledby="oldt">
+      <h2 id="oldt"></h2>
+      <p id="oldn"></p>
+      <form method="dialog">
+        <button value="no" autofocus>Close</button><button value="yes" id="oldy">Remove the name</button>
+      </form>
+    </dialog>
+    <dialog id="save" aria-labelledby="savet">
+      <h2 id="savet">Save this version</h2>
+      <p id="saven"></p>
+      <form method="dialog" style="display: block; margin: 0">
+        <label for="savei" class="mute">What do you want to call it?</label
+        ><input
+          id="savei"
+          maxlength="60"
+          autocomplete="off"
+          placeholder="The one my client liked"
+          style="
+            display: block;
+            width: 100%;
+            min-height: 44px;
+            margin-top: 6px;
+            padding: 0 12px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--ink);
+            font: inherit;
+          "
+        />
+        <p class="mute" style="margin: 10px 0 0">
+          The name is kept on GitHub with the project. Everybody who opens it with Lookback sees it.
+        </p>
+        <div style="display: flex; flex-direction: row-reverse; gap: 8px; margin-top: 18px">
+          <button value="yes" class="main">Save</button><button value="no" formnovalidate>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="sure" aria-labelledby="suret">
+      <h2 id="suret"></h2>
+      <p id="suren"></p>
+      <div id="pair">
+        <figure>
+          <div class="two"><img id="suna" alt="" /><img id="sunar" alt="" /></div>
+          <figcaption>Now</figcaption>
+        </figure>
+        <figure>
+          <div class="two"><img id="sunb" alt="" /><img id="sunbr" alt="" /></div>
+          <figcaption>Afterwards</figcaption>
+        </figure>
+      </div>
+      <ul id="surel"></ul>
+      <div id="surei"></div>
+      <p class="warn" id="surew"></p>
+      <p class="warn" id="sured">
+        This also changes the database setup. Files change, saved data does not, so check with whoever takes care of the
+        data first.
+      </p>
+      <p class="mute" id="surem"></p>
+      <form method="dialog">
+        <button value="no" autofocus>Cancel</button><button value="yes" class="main" id="surey"></button>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden><span></span><button data-act="undo">Undo</button></div>
+    <script>
+      {
+        const $ = id => document.getElementById(id);
+        const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+        const RING =
+          '<svg class="ring" viewBox="0 0 140 96" preserveAspectRatio="none" aria-hidden="true"><path d="M20 9C54 1 124 1 133 24c8 24 4 58-30 65C66 96 14 94 7 68 1 42 8 14 40 6"/></svg>';
+        let D = null,
+          sel = null,
+          follow = true,
+          cmp = false,
+          to = null,
+          x = 50,
+          only = null,
+          between = null,
+          drawn = '',
+          busy = false;
 
-const vs = () => D.versions, at = sha => vs().find(v => v.sha === sha), last = () => vs().at(-1);
-const day = (v, long) => new Date(v.date).toLocaleDateString('en-US', long ? {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'} : {month: 'short', day: 'numeric'});
-const clock = v => new Date(v.date).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
-const many = v => vs().filter(o => day(o) === day(v)).length > 1;
-const when = v => many(v) ? `${day(v)}, ${clock(v)}` : day(v);
-/* A shared history comes with the page. Otherwise the local app answers. */
-const saved = window.LOOKBACK ?? null, short = v => v.sha.slice(0, 12);
-const shot = v => saved ? `pictures/${short(v)}.webp` : `/shots/${v.sha}.png`;
-const count = (n, one, more) => `${n} ${n === 1 ? one : more}`;
-/* The version visitors see: the last visible one at or before the deployed commit. */
-const live = () => { const i = D.commits.indexOf(D.live); return i < 0 ? null : vs().findLast(v => D.commits.indexOf(v.sha) <= i); };
+        const vs = () => D.versions,
+          at = sha => vs().find(v => v.sha === sha),
+          last = () => vs().at(-1);
+        const day = (v, long) =>
+          new Date(v.date).toLocaleDateString(
+            'en-US',
+            long
+              ? { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }
+              : {
+                  month: 'short',
+                  day: 'numeric',
+                  // A history may be older than people think.
+                  ...(new Date(v.date).getFullYear() !== new Date().getFullYear() && { year: 'numeric' })
+                }
+          );
+        const clock = v => new Date(v.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        const many = v => vs().filter(o => day(o) === day(v)).length > 1;
+        const when = v => (many(v) ? `${day(v)}, ${clock(v)}` : day(v));
+        /* A shared history comes with the page. Otherwise the local app answers. */
+        const saved = window.LOOKBACK ?? null,
+          short = v => v.sha.slice(0, 12);
+        /* What is looked at: one page on one kind of screen. A version may lack a page. */
+        let view = 0;
+        const lk = (v, i = view) => v.looks[i],
+          shot = (v, i = view) => (saved ? `pictures/${lk(v, i).picture}` : `/shots/${i}/${v.sha}.png`);
+        /* What comes below the first screen of a page, and how far down it goes. */
+        const restOf = (v, i = view) =>
+            !lk(v, i)?.tall ? null : saved ? `pictures/${lk(v, i).rest}` : `/shots/${i}/${v.sha}.rest.png`,
+          tallOf = (v, i = view) => lk(v, i)?.tall ?? D.views[i].height;
+        /* What another room asked to point at: these places, as long as that version is on screen. */
+        let pinned = null;
+        const kinds = key => [...new Set(D.views.map(v => v[key]))],
+          moved = l => !!l && (l.changes.length > 0 || l.differs >= 0.002);
+        /* The same change by day and in the dark, or in two languages, is told once. The server does it too. */
+        const repeats = (looks, n) => {
+          const { of, as } = D.views[n],
+            a = looks[of],
+            b = looks[n];
+          return (
+            !!a &&
+            !!b &&
+            moved(a) === moved(b) &&
+            a.changes.length === b.changes.length &&
+            a.changes.every(
+              (c, i) =>
+                c.type === b.changes[i].type &&
+                c.loud === b.changes[i].loud &&
+                (!!as.language || c.text === b.changes[i].text)
+            )
+          );
+        };
+        /* Other views that changed in a way that the one on screen does not show. */
+        const elsewhere = looks =>
+          D.views
+            .map((_, n) => n)
+            .filter(
+              n =>
+                n !== view && moved(looks[n]) && !repeats(looks, n) && !(D.views[view].of === n && repeats(looks, view))
+            );
+        const viewName = v =>
+          [
+            kinds('name').length > 1 && v.name,
+            kinds('screen').length > 1 && (v.screen === 'phone' ? 'phone' : 'computer')
+          ]
+            .filter(Boolean)
+            .join(' on a ');
+        function choose(i) {
+          view = i;
+          paper.mine = paper.own = false;
+          $('sheet').scrollTop = 0;
+          things = null;
+          life = null;
+          seek.turn = null;
+          $('toast').hidden = true;
+          between = null;
+          only = null;
+          views();
+          film();
+          cmp ? compare() : look();
+          if (hunt) void seekWords(hunt.text);
+        }
+        function views() {
+          const v = D.views[view],
+            names = kinds('name'),
+            screens = kinds('screen');
+          $('views').hidden = D.views.length < 2;
+          $('views').innerHTML =
+            (names.length > 1
+              ? `<select id="pg" aria-label="Page">${names.map(n => `<option${n === v.name ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`
+              : '') +
+            (screens.length > 1
+              ? `<div class="seg" role="group" aria-label="Screen">${screens.map(s => `<button data-screen="${s}" aria-pressed="${s === v.screen}">${s === 'phone' ? 'Phone' : 'Computer'}</button>`).join('')}</div>`
+              : '');
+        }
+        const count = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+        /* The version visitors see: the last visible one at or before the deployed commit. */
+        const live = () => {
+          const i = D.commits.indexOf(D.live);
+          return i < 0 ? null : vs().findLast(v => D.commits.indexOf(v.sha) <= i);
+        };
 
-function ring([bx, by, bw, bh], gone) {
-  const p = 12, X = k => (bx - p + (bw + 2 * p) * k).toFixed(0), Y = k => (by - p + (bh + 2 * p) * k).toFixed(0);
-  return `<path class="${gone ? 'gone' : ''}" d="M${X(.12)} ${Y(.04)}C${X(.4)} ${Y(-.09)} ${X(.95)} ${Y(-.07)} ${X(1.01)} ${Y(.34)}C${X(1.06)} ${Y(.8)} ${X(.86)} ${Y(1.05)} ${X(.5)} ${Y(1.05)}C${X(.1)} ${Y(1.05)} ${X(-.04)} ${Y(.86)} ${X(-.02)} ${Y(.46)}C${X(0)} ${Y(.12)} ${X(.14)} ${Y(-.03)} ${X(.36)} ${Y(-.06)}"/>`;
-}
-function marks(list) {
-  const seen = c => c.boxes.filter(b => b[1] < 780 && b[2] * b[3] < 1280 * 800 * .6).map(b => ring(b, c.type === 'gone'));
-  const chosen = only !== null ? [list[only]] : $('show').checked ? list : [];
-  $('marks').innerHTML = chosen.flatMap(seen).slice(0, only !== null ? 30 : 8).join('');
-}
-function film() {
-  const l = live(), key = vs().map(v => v.sha).join() + (l?.sha ?? '') + D.ready;
-  if (key === drawn) return; drawn = key;
-  $('film').firstElementChild.innerHTML = vs().map(v => `<li><button data-v="${v.sha}" aria-label="${esc(when(v) + ': ' + v.title)}"><img src="${shot(v)}" alt="">${RING}<span>${when(v)}</span><em>${[v === l && 'Live', D.ready && v === last() && 'Now'].filter(Boolean).join(', ')}</em></button></li>`).join('');
-}
-function look() {
-  const a = at(sel) ?? last(), other = at(to) ?? last(), b = other === a ? vs()[vs().length - 2] ?? a : other, two = cmp && a !== b, i = vs().indexOf(a);
-  const [first, second] = i <= vs().indexOf(b) ? [a, b] : [b, a];
-  const list = two ? between ?? [] : a.changes;
-  $('base').src = shot(two ? second : a); $('base').alt = `The app on ${when(two ? second : a)}`;
-  if (two) { $('over').src = shot(first); $('over').alt = `The app on ${when(first)}`; }
-  for (const id of ['over', 'split', 'bar', 'ta', 'tb']) $(id).hidden = !two;
-  $('ta').textContent = when(first); $('tb').textContent = when(second);
-  $('split').value = x; $('stage').style.setProperty('--x', x + '%');
-  $('scrub').max = vs().length - 1; $('scrub').value = i; $('scrub').disabled = $('play').disabled = vs().length < 2; $('scrub').setAttribute('aria-valuetext', `${when(a)}: ${a.title}`);
-  $('when').textContent = two ? `${when(first)} to ${when(second)}` : [`${day(a, 1)}, ${clock(a)}`, a === live() && 'live for everyone'].filter(Boolean).join(', ');
-  $('title').textContent = two ? 'Everything that changed in between' : a.title;
-  const label = {gone: 'Gone', new: 'New', changed: 'Changed'};
-  $('chg').innerHTML = list.map((c, n) => `<li class="${c.loud ? 'loud' : ''}"${c.boxes?.length ? ` data-i="${n}"` : ''}><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`).join('');
-  $('unseen').textContent = two ? '' : i === 0 ? 'The first version with a page to show.' : [!a.changes.length && `Same content, but ${Math.max(1, Math.round(a.differs * 100))}% of the picture looks different.`, a.unseen.length && `${count(a.unseen.length, 'later commit', 'later commits')} changed nothing you can see.`].filter(Boolean).join(' ');
-  $('mk').hidden = two; $('alone').hidden = !(two ? a.alone || b.alone : a.alone);
-  const keep = document.activeElement?.id || document.activeElement?.dataset?.act;
-  const canGoBack = D.key && D.ready && a !== last();
-  $('acts').innerHTML = (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (two ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
-    + `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${two ? 'Stop comparing' : 'Compare'}</button>${a.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(a.open)}">Open version</a>` : ''}</div>`;
-  if (keep === 'cmp') document.querySelector('[data-act=cmp]').focus(); else if (keep === 'to') $('to')?.focus();
-  two ? $('marks').replaceChildren() : marks(list);
-  for (const el of document.querySelectorAll('#film button')) {
-    const on = el.dataset.v === a.sha; el.setAttribute('aria-current', on);
-    if (on) { const box = $('film'), li = el.parentNode; if (li.offsetLeft < box.scrollLeft || li.offsetLeft + li.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = li.offsetLeft - box.clientWidth / 2 + li.offsetWidth / 2; }
-  }
-  $('gh').textContent = `commit ${a.sha.slice(0, 7)} on ${D.branch}`;
-}
-async function compare() {
-  between = null; look(); if (!cmp) return;
-  const a = at(sel) ?? last(), other = at(to) ?? last(), b = other === a ? vs()[vs().length - 2] : other;
-  const [p, q] = vs().indexOf(a) < vs().indexOf(b) ? [a, b] : [b, a], asked = p.sha + q.sha;
-  compare.asked = asked;
-  const got = saved ? saved.between[short(p) + short(q)] ?? [] : await fetch(`/api/compare?a=${p.sha}&b=${q.sha}`).then(r => r.json()).catch(() => []);
-  if (compare.asked === asked && cmp) { between = got; look(); }
-}
-/* Walks from one version to the next, from the start when it was at the end. */
-let walk = 0;
-function halt() { clearInterval(walk); walk = 0; $('play').setAttribute('aria-pressed', 'false'); }
-function play() {
-  if (walk) return halt();
-  cmp = false;
-  if ((at(sel) ?? last()) === last()) pick(vs()[0].sha); else look();
-  walk = setInterval(() => { const next = vs()[vs().indexOf(at(sel)) + 1]; if (next) pick(next.sha); if (!next || next === last()) halt(); }, Math.max(450, Math.min(1000, 18000 / vs().length)));
-  $('play').setAttribute('aria-pressed', 'true');
-}
-function pick(sha) { sel = sha; follow = false; only = null; if (to === sha) to = null; cmp ? compare() : look(); }
+        function ring([bx, by, bw, bh], gone) {
+          const p = 12,
+            X = k => (bx - p + (bw + 2 * p) * k).toFixed(0),
+            Y = k => (by - p + (bh + 2 * p) * k).toFixed(0);
+          return `<path class="${gone ? 'gone' : ''}" d="M${X(0.12)} ${Y(0.04)}C${X(0.4)} ${Y(-0.09)} ${X(0.95)} ${Y(-0.07)} ${X(1.01)} ${Y(0.34)}C${X(1.06)} ${Y(0.8)} ${X(0.86)} ${Y(1.05)} ${X(0.5)} ${Y(1.05)}C${X(0.1)} ${Y(1.05)} ${X(-0.04)} ${Y(0.86)} ${X(-0.02)} ${Y(0.46)}C${X(0)} ${Y(0.12)} ${X(0.14)} ${Y(-0.03)} ${X(0.36)} ${Y(-0.06)}"/>`;
+        }
+        /* The places of a change that can be seen on this picture, which is `end` points high. */
+        const spots = (c, end) =>
+          (c.now ?? c.boxes ?? []).filter(
+            b => b[1] < end - 20 && b[2] * b[3] < D.views[view].width * D.views[view].height * 0.6
+          );
+        function marks(list) {
+          const end = paper.high,
+            seen = c => spots(c, end).map(b => ring(b, c.type === 'gone'));
+          const chosen = only !== null ? [list[only]] : $('show').checked ? list : [];
+          $('marks').innerHTML = chosen
+            .flatMap(seen)
+            .slice(0, only !== null ? 30 : 24)
+            .join('');
+        }
+        /* ---- The page behind the screen: people scroll in the picture as they do in the app. ---- */
+        const paper = { high: 800, places: [], own: false };
+        function lay(high) {
+          const v = D.views[view];
+          paper.high = high;
+          $('paper').style.setProperty('--p', v.width / high);
+          $('paper').style.setProperty('--f', (v.height / high) * 100 + '%');
+          $('marks').setAttribute('viewBox', `0 0 ${v.width} ${high}`);
+          const deep = high > v.height;
+          $('stage').classList.toggle('deep', deep);
+          $('rail').hidden = !deep;
+          if (deep) {
+            $('sheet').tabIndex = 0;
+            $('sheet').setAttribute('role', 'region');
+            $('sheet').setAttribute('aria-label', 'The whole page. Scroll to see more of it.');
+          } else {
+            $('sheet').removeAttribute('tabindex');
+            $('sheet').removeAttribute('role');
+            $('sheet').removeAttribute('aria-label');
+          }
+        }
+        const top = () => ($('sheet').scrollTop / $('sheet').clientHeight) * D.views[view].height;
+        function rail() {
+          const V = D.views[view],
+            below = paper.places.filter(b => b[1] + b[3] / 2 > top() + V.height),
+            rows = [...new Set(below.map(b => Math.round(b[1] / 40)))].length;
+          if (!$('rail').hidden)
+            $('rail').innerHTML =
+              `<b style="top:${(top() / paper.high) * 100}%;height:${(V.height / paper.high) * 100}%"></b>` +
+              paper.places.map(b => `<i style="top:${((b[1] + b[3] / 2) / paper.high) * 100}%"></i>`).join('');
+          $('more').hidden = !rows;
+          $('more').textContent = `↓ ${count(rows, 'change', 'changes')} further down`;
+        }
+        /* Goes to the first of these places, unless one of them is already in view. */
+        function aim(boxes, smooth = true) {
+          const V = D.views[view],
+            at = top();
+          if (!boxes.length || boxes.some(b => b[1] + Math.min(b[3], V.height / 2) <= at + V.height && b[1] >= at - 4))
+            return false;
+          const y = Math.min(...boxes.map(b => b[1])),
+            to = (Math.max(0, y - V.height * 0.22) / V.height) * $('sheet').clientHeight;
+          paper.own = true;
+          $('sheet').scrollTo({
+            top: to,
+            behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant'
+          });
+          return true;
+        }
+        /* When something else is shown: a version whose changes are all further down is shown there, and the next
+   one from the top again. Whoever scrolled on their own stays where they are, unless they `asked` for
+   a certain place. */
+        function find(places, what, asked) {
+          paper.places = places;
+          if (paper.what !== what) {
+            paper.what = what;
+            if (asked) aim(places);
+            else if (!paper.mine) {
+              if (places.length && !places.some(b => b[1] < D.views[view].height)) aim(places, false);
+              else if (paper.own) {
+                $('sheet').scrollTo({ top: 0, behavior: 'instant' });
+                paper.own = false;
+              }
+            }
+          }
+          rail();
+        }
+        $('sheet').addEventListener(
+          'scroll',
+          () => {
+            if ($('sheet').scrollTop < 2) paper.mine = false;
+            rail();
+          },
+          { passive: true }
+        );
+        for (const kind of ['wheel', 'touchmove', 'keydown'])
+          $('sheet').addEventListener(
+            kind,
+            e => {
+              if (kind !== 'keydown' || /^(Arrow(Up|Down)|Page|Home|End| )/.test(e.key))
+                paper.mine = kind !== 'keydown' || e.target === $('sheet');
+            },
+            { passive: true }
+          );
+        const drag = e => {
+          const r = $('rail').getBoundingClientRect(),
+            V = D.views[view];
+          paper.mine = true;
+          $('sheet').scrollTop =
+            ((((e.clientY - r.top) / r.height) * paper.high - V.height / 2) / V.height) * $('sheet').clientHeight;
+        };
+        $('rail').addEventListener('pointerdown', e => {
+          $('rail').setPointerCapture(e.pointerId);
+          drag(e);
+        });
+        $('rail').addEventListener('pointermove', e => {
+          if (e.buttons) drag(e);
+        });
+        function film() {
+          const l = live(),
+            key =
+              vs()
+                .map(v => v.sha)
+                .join() +
+              (l?.sha ?? '') +
+              D.ready +
+              view +
+              [...rooms.flags].join() +
+              stars.map(p => p.id).join();
+          if (key === drawn) return;
+          drawn = key;
+          for (const id of ['film', 'stage']) $(id).classList.toggle('tall', D.views[view].screen === 'phone');
+          $('film').firstElementChild.innerHTML = vs()
+            .map(
+              v =>
+                `<li><button data-v="${v.sha}" aria-label="${esc(when(v) + ': ' + v.title)}">${lk(v)?.picture ? `<img src="${shot(v)}" alt="">` : '<span class="no">No picture</span>'}${RING}<span>${when(v)}</span>${rooms.flags.has(v.sha) ? `<i>${esc(rooms.flags.get(v.sha))}</i>` : ''}${starOf(v) ? `<i class="star">★ ${esc(starOf(v).name)}</i>` : ''}<em>${[v === l && 'Live', D.ready && v === last() && 'Now'].filter(Boolean).join(', ')}</em></button></li>`
+            )
+            .join('');
+        }
+        /* ---- Saved versions: names that somebody gave. ---- */
+        let stars = [];
+        const starOf = v => stars.find(p => p.version === vs().indexOf(v));
+        function starred() {
+          const here = at(sel) ?? last(),
+            p = starOf(here),
+            on = D.saves && D.ready && !cmp && !life && !hunt;
+          const html = stars
+            .map(p =>
+              p.version === null
+                ? `<button data-old="${esc(p.id)}" class="mute" title="${esc(p.name)}">★ ${esc(p.name)}, older</button>`
+                : `<button data-star="${p.version}" title="${esc(p.name)}">★ ${esc(p.name)}</button>`
+            )
+            .join('');
+          if (starred.is !== html) {
+            starred.is = html;
+            $('stars').innerHTML = html;
+          }
+          for (const b of $('stars').children)
+            b.setAttribute('aria-current', b.dataset.star === String(vs().indexOf(here)));
+          $('star').hidden = !on || !p;
+          if (p)
+            $('star').innerHTML =
+              `<b>★ ${esc(p.name)}</b>${D.restores ? `<button class="link mute" data-act="unstar">Remove the name</button>` : ''}`;
+        }
+        async function readStars() {
+          const got = await fetch('/api/saved')
+            .then(r => r.json())
+            .catch(() => ({}));
+          if (got.points) {
+            stars = got.points;
+            film();
+            starred();
+          }
+        }
+        function star() {
+          const a = at(sel) ?? last();
+          $('saven').textContent = `${when(a)}: “${a.title}”`;
+          $('savei').value = '';
+          $('save').returnValue = 'no';
+          $('save').showModal();
+          $('savei').focus();
+          $('save').onclose = async () => {
+            if ($('save').returnValue !== 'yes') return;
+            const name = $('savei').value.trim();
+            if (!name) return say('Give it a name, so that you find it again.');
+            say('Saving the name…', false, true);
+            const got = await post('/api/saved', { sha: a.sha, name });
+            if (got.why) return say(got.why);
+            await readStars();
+            look();
+            say(`Saved as “${got.name}”. You find it above the film.`);
+          };
+        }
+        /* A name whose version is not on the film: people can still take it away, or go back further. */
+        function oldStar(id) {
+          const p = stars.find(p => p.id === id);
+          $('oldt').textContent = `★ ${p.name}`;
+          $('oldn').textContent =
+            `This version is older than the ${D.commits.length} commits that are open here. ${D.home ? 'In the settings of this project you can go back further.' : 'Start Lookback with a larger --max to see it.'}`;
+          $('oldy').hidden = !D.restores;
+          $('old').returnValue = 'no';
+          $('old').showModal();
+          $('old').onclose = () => {
+            if ($('old').returnValue === 'yes') void unstar(p);
+          };
+        }
+        async function unstar(p = starOf(at(sel) ?? last())) {
+          if (!p) return;
+          const got = await post('/api/saved', { forget: p.id });
+          if (got.why) return say(got.why);
+          await readStars();
+          look();
+          say(`The name “${p.name}” is gone. The version is still there.`);
+        }
 
-document.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.act === 'play') return play();
-  halt();
-  if (b.dataset.v) pick(b.dataset.v);
-  else if (b.dataset.act === 'back') askBack();
-  else if (b.dataset.act === 'undo') change({undo: true, head: D.commits.at(-1)});
-  else if (b.dataset.act === 'cmp') { cmp = !cmp; x = 50; only = null; compare(); }
-});
-$('chg').addEventListener('mouseover', e => { const li = e.target.closest('[data-i]'); if (li && !cmp) { only = +li.dataset.i; marks((at(sel) ?? last()).changes); } });
-$('chg').addEventListener('mouseleave', () => { if (!cmp && only !== null) { only = null; marks((at(sel) ?? last()).changes); } });
-$('scrub').addEventListener('input', e => { halt(); pick(vs()[e.target.value].sha); });
-$('split').addEventListener('input', e => { x = +e.target.value; $('stage').style.setProperty('--x', x + '%'); });
-document.addEventListener('change', e => { if (e.target.id === 'show') look(); if (e.target.id === 'to') { to = e.target.value; compare(); } });
+        /* ---- Finding words: everything that ever stood on a page, and what was written about the versions. ---- */
+        let hunt = null;
+        /* Accents, capitals, and the many kinds of quotes, dashes and spaces are all the same to somebody who looks for words. */
+        const fold = s =>
+            s
+              .normalize('NFD')
+              .replace(/\p{M}/gu, '')
+              .toLowerCase()
+              .replace(/[‘’‚′]/g, "'")
+              .replace(/[“”„″]/g, '"')
+              .replace(/[‐‑–—]/g, '-')
+              .replace(/\s+/g, ' '),
+          store = new Map(),
+          folded = new Map();
+        async function allWords(i) {
+          const k = `words ${i}`;
+          if (!store.has(k))
+            store.set(
+              k,
+              saved
+                ? (saved.words?.[i] ?? { texts: [], at: [] })
+                : await fetch(`/api/words?view=${i}`)
+                    .then(r => r.json())
+                    .catch(() => ({ texts: [], at: [] }))
+            );
+          return store.get(k);
+        }
+        /* The words around a find, as they are written on the page. */
+        function around(text, wanted) {
+          let out = '';
+          const from = [];
+          for (const [i, c] of [...text].entries())
+            for (const d of fold(c)) {
+              out += d;
+              from.push(i);
+            }
+          const at = out.indexOf(wanted);
+          if (at < 0) return null;
+          const letters = [...text];
+          let a = Math.max(0, from[at] - 28),
+            b = Math.min(letters.length, (from[at + wanted.length - 1] ?? from.at(-1)) + 34);
+          while (a > 0 && letters[a - 1] !== ' ') a--;
+          while (b < letters.length && letters[b] !== ' ') b++;
+          return `${a ? '…' : ''}${letters.slice(a, b).join('').trim()}${b < letters.length ? '…' : ''}`;
+        }
+        async function everything(i) {
+          if (!store.has(i))
+            store.set(
+              i,
+              saved
+                ? (saved.things?.[i] ?? [])
+                : await fetch(`/api/things?view=${i}`)
+                    .then(r => r.json())
+                    .catch(() => [])
+            );
+          return store.get(i);
+        }
+        async function seekWords(text) {
+          const wanted = fold(text).trim(),
+            mine = (seekWords.turn = {});
+          life = null;
+          if (wanted.length < 2) {
+            hunt = null;
+            drawn = '';
+            film();
+            return look();
+          }
+          const [all, words] = await Promise.all([
+            Promise.all(D.views.map((_, i) => everything(i))),
+            Promise.all(D.views.map((_, i) => allWords(i)))
+          ]);
+          if (seekWords.turn !== mine) return;
+          const hits = [],
+            n = vs().length;
+          for (const [i, list] of all.entries())
+            for (const t of list) {
+              let name = t.name;
+              const seen = new Set(),
+                said = new Set();
+              for (const s of t.seen) {
+                if (s[5] !== undefined) name = s[5];
+                if (fold(name).includes(wanted)) {
+                  seen.add(s[0]);
+                  said.add(name);
+                }
+              }
+              if (seen.size)
+                hits.push({
+                  view: i,
+                  t,
+                  name: [...said].at(-1),
+                  seen,
+                  end: Math.max(...seen),
+                  start: Math.min(...seen)
+                });
+            }
+          /* Words that belong to nothing in particular, such as a table or the middle of a long text. */
+          for (const [i, { texts, at }] of words.entries()) {
+            const has = texts.map(t => {
+                if (!folded.has(t)) folded.set(t, fold(t));
+                return folded.get(t).includes(wanted);
+              }),
+              named = new Set(hits.filter(h => h.view === i).flatMap(h => [...h.seen]));
+            let open = null;
+            for (const [v, k] of at.entries()) {
+              const name = k !== null && has[k] && !named.has(v) ? around(texts[k], wanted) : null;
+              if (name && open?.name === name && open.end === v - 1) {
+                open.end = v;
+                open.seen.add(v);
+              } else if (name)
+                hits.push(
+                  (open = { view: i, t: { kind: 'words', name, seen: [] }, name, seen: new Set([v]), start: v, end: v })
+                );
+              else open = null;
+            }
+          }
+          /* The same words on a computer and on a phone are one find. */
+          const one = new Map();
+          for (const h of hits) {
+            const k = `${h.t.kind} ${h.name} ${h.start} ${h.end} ${D.views[h.view].name}`,
+              o = one.get(k);
+            if (!o || h.view === view) one.set(k, h);
+          }
+          const told = vs()
+            .map((v, i) => ({ i, title: [v.title, ...v.unseen].find(x => fold(x).includes(wanted)) }))
+            .filter(o => o.title);
+          hunt = {
+            text: text.trim(),
+            hits: [...one.values()].sort((a, b) => b.end - a.end || a.start - b.start).slice(0, 60),
+            told: told.reverse().slice(0, 30),
+            in: new Set(hits.flatMap(h => [...h.seen])),
+            n
+          };
+          cmp = false;
+          drawn = '';
+          film();
+          look();
+        }
+        function huntLook() {
+          const on = !!hunt && !life && !cmp;
+          if (!on) return;
+          $('events').hidden = false;
+          $('chg').hidden = true;
+          $('film').classList.add('life');
+          for (const id of ['also', 'alone', 'star']) $(id).hidden = true;
+          $('unseen').textContent = '';
+          $('acts').innerHTML = '<button data-act="unhunt">Back to the versions</button>';
+          const { hits, told, text } = hunt,
+            sum = hits.length + told.length;
+          $('when').textContent = 'You look for';
+          $('title').textContent = `“${text}”`;
+          $('tip').textContent = sum
+            ? `${hits.length ? `In ${count(hunt.in.size, 'version', 'versions')} of ${vs().length}.` : 'Never on a page.'} Click on a find to see its whole life.`
+            : `Lookback did not find these words on the ${D.views.length > 1 ? 'pages' : 'page'} it follows, in any version it has.`;
+          const html =
+            hits
+              .map(
+                (h, n) =>
+                  `<li><button data-hit="${n}"><span class="mute">${day(vs()[h.start])}</span><span><b>${WORDS[h.t.kind]}</b> “${esc(h.name.length > 90 ? h.name.slice(0, 89) + '…' : h.name)}”<br><span class="mute">${[D.views.length > 1 && viewName(D.views[h.view]), h.end === vs().length - 1 ? 'still here' : `until ${day(vs()[h.end + 1])}`].filter(Boolean).join(', ')}</span></span></button></li>`
+              )
+              .join('') +
+            told
+              .map(
+                o =>
+                  `<li><button data-go="${o.i}"><span class="mute">${day(vs()[o.i])}</span><span><b>Version</b> “${esc(o.title)}”</span></button></li>`
+              )
+              .join('');
+          if ($('events').dataset.of !== `hunt ${html}`) {
+            $('events').dataset.of = `hunt ${html}`;
+            $('events').innerHTML = html;
+          }
+          for (const [n, el] of document.querySelectorAll('#film button').entries())
+            el.classList.toggle('has', hunt.in.has(n));
+        }
+        function look() {
+          const a = at(sel) ?? last(),
+            other = at(to) ?? last(),
+            b = other === a ? (vs()[vs().length - 2] ?? a) : other,
+            l = lk(a),
+            v = D.views[view],
+            two = cmp && a !== b && !!l?.picture && !!lk(b)?.picture,
+            i = vs().indexOf(a);
+          const [first, second] = i <= vs().indexOf(b) ? [a, b] : [b, a];
+          const list = two ? (between ?? []) : (l?.changes ?? []);
+          $('stage').style.setProperty('--r', v.width / v.height);
+          lay(l?.picture ? Math.max(tallOf(a), two ? tallOf(b) : 0) : v.height);
+          $('base').hidden = !l?.picture;
+          $('none').hidden = !!l?.picture;
+          $('none').textContent = l
+            ? 'This page is gone in this version.'
+            : 'This version has no picture of this page.';
+          if (l?.picture) {
+            $('base').src = shot(two ? second : a);
+            $('base').alt = `The app on ${when(two ? second : a)}`;
+          }
+          if (two) {
+            $('over').src = shot(first);
+            $('over').alt = `The app on ${when(first)}`;
+          }
+          for (const [id, src] of [
+            ['baser', l?.picture && restOf(two ? second : a)],
+            ['overr', two && restOf(first)]
+          ]) {
+            $(id).hidden = !src;
+            if (src) $(id).src = src;
+            else $(id).removeAttribute('src');
+          }
+          for (const id of ['over', 'split', 'bar', 'ta', 'tb']) $(id).hidden = !two;
+          $('ta').textContent = when(first);
+          $('tb').textContent = when(second);
+          $('split').value = x;
+          $('stage').style.setProperty('--x', x + '%');
+          $('scrub').max = vs().length - 1;
+          $('scrub').value = i;
+          $('scrub').disabled = $('play').disabled = vs().length < 2;
+          $('scrub').setAttribute('aria-valuetext', `${when(a)}: ${a.title}`);
+          $('when').textContent = two
+            ? `${when(first)} to ${when(second)}`
+            : [`${day(a, 1)}, ${clock(a)}`, a === live() && 'live for everyone'].filter(Boolean).join(', ');
+          $('title').textContent = two ? 'Everything that changed in between' : a.title;
+          const label = { gone: 'Gone', new: 'New', changed: 'Changed' };
+          $('chg').innerHTML = list
+            .map(
+              (c, n) =>
+                `<li class="${c.loud ? 'loud' : ''}"${c.boxes?.length ? ` data-i="${n}"${cmp ? '' : ' tabindex="0" role="button"'}` : ''}><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`
+            )
+            .join('');
+          const rest = two || i === 0 ? [] : elsewhere(a.looks).map(n => [D.views[n], n]);
+          $('also').hidden = !rest.length;
+          $('also').innerHTML =
+            'Also changed: ' +
+            rest
+              .map(
+                ([w, n]) =>
+                  `<button class="link${lk(a, n).changes.some(c => c.loud) ? ' loud' : ''}" data-view="${n}">${esc(viewName(w))}</button>`
+              )
+              .join(', ');
+          $('unseen').textContent = two
+            ? ''
+            : i === 0
+              ? 'The first version with a page to show.'
+              : [
+                  l &&
+                    !l.changes.length &&
+                    (moved(l)
+                      ? `Same content, but ${Math.max(1, Math.round(l.differs * 100))}% of the picture looks different.`
+                      : 'Nothing changed here.'),
+                  a.after &&
+                    `It may also have come with ${a.after === 1 ? 'the commit before it, which did not open' : `one of the ${a.after} commits before it, which did not open`}.`,
+                  D.views[view].lost &&
+                    `“${D.views[view].lost}” was in no version, so these pictures show another screen.`,
+                  a.unseen.length &&
+                    `${count(a.unseen.length, 'later commit', 'later commits')} changed nothing you can see.`
+                ]
+                  .filter(Boolean)
+                  .join(' ');
+          $('mk').hidden = two;
+          $('alone').hidden = !(two ? l.alone || lk(b).alone : l?.alone);
+          lifeLook(a, i, two);
+          const keep = document.activeElement?.id || document.activeElement?.dataset?.act;
+          const canGoBack = D.restores && D.ready && a !== last();
+          const vow = rooms.vow?.(life, i),
+            hand = rooms.alter?.(life, i);
+          $('acts').innerHTML =
+            (hand?.button ?? '') +
+            (life && !cmp
+              ? `<button data-act="life">${hunt ? 'Back to what you looked for' : 'Back to the versions'}</button>`
+              : '') +
+            (canGoBack
+              ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>`
+              : '') +
+            (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life
+              ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>`
+              : '') +
+            (cmp && a !== b
+              ? `<label class="mute" for="to">Compare with</label><select id="to">${vs()
+                  .filter(v => v !== a)
+                  .map(
+                    v =>
+                      `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`
+                  )
+                  .join('')}</select>`
+              : '') +
+            `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${cmp ? 'Stop comparing' : 'Compare'}</button>${l?.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a>` : ''}</div>` +
+            (more => (more ? `<div class="set">${more}</div>` : ''))(
+              (D.saves && D.restores && D.ready && !cmp && !life && !starOf(a)
+                ? '<button data-act="star">Save this version</button>'
+                : '') +
+                (vow?.button ?? '') +
+                (D.wishes && D.ready && !cmp && l?.picture ? '<button data-act="wish">Ask for a change</button>' : '')
+            ) +
+            (vow?.note ?? '');
+          if (keep === 'cmp') document.querySelector('[data-act=cmp]').focus();
+          else if (keep === 'to') $('to')?.focus();
+          const found =
+            hunt && !life && !two
+              ? hunt.hits
+                  .filter(h => h.view === view && h.seen.has(i))
+                  .flatMap(h => h.t.seen.filter(s => s[0] === i).map(s => s.slice(1, 5)))
+              : null;
+          const there = found
+            ? [{ type: 'new', boxes: found }]
+            : pinned?.sha === a.sha && pinned.view === view
+              ? [{ type: 'new', boxes: pinned.boxes }]
+              : life && !two
+                ? life.at[i]
+                  ? [{ type: 'new', boxes: [life.at[i]] }]
+                  : []
+                : list;
+          two
+            ? $('marks').replaceChildren()
+            : there !== list && !life && !found
+              ? ($('marks').innerHTML = pinned.boxes.map(b => ring(b)).join(''))
+              : marks(there);
+          find(
+            there.flatMap(c => spots(c, paper.high)),
+            [a.sha, view, two && b.sha, life?.id, there === list ? '' : JSON.stringify(there)].join(),
+            there !== list
+          );
+          for (const el of document.querySelectorAll('#film button')) {
+            const on = el.dataset.v === a.sha;
+            el.setAttribute('aria-current', on);
+            if (on) {
+              const box = $('film'),
+                li = el.parentNode;
+              if (li.offsetLeft < box.scrollLeft || li.offsetLeft + li.offsetWidth > box.scrollLeft + box.clientWidth)
+                box.scrollLeft = li.offsetLeft - box.clientWidth / 2 + li.offsetWidth / 2;
+            }
+          }
+          $('gh').textContent = `commit ${a.sha.slice(0, 7)} on ${D.branch}`;
+          huntLook();
+          starred();
+          rooms.look?.();
+        }
+        async function compare() {
+          between = null;
+          look();
+          if (!cmp) return;
+          const a = at(sel) ?? last(),
+            other = at(to) ?? last(),
+            b = other === a ? vs()[vs().length - 2] : other;
+          const [p, q] = vs().indexOf(a) < vs().indexOf(b) ? [a, b] : [b, a],
+            asked = p.sha + q.sha;
+          compare.asked = asked;
+          const got = saved
+            ? (saved.between[view][short(p) + short(q)] ?? [])
+            : await fetch(`/api/compare?a=${p.sha}&b=${q.sha}&view=${view}`)
+                .then(r => r.json())
+                .catch(() => []);
+          if (compare.asked === asked && cmp) {
+            between = got;
+            look();
+          }
+        }
+        /* Walks from one version to the next, from the start when it was at the end. */
+        let walk = 0;
+        function halt() {
+          clearInterval(walk);
+          walk = 0;
+          $('play').setAttribute('aria-pressed', 'false');
+        }
+        function play() {
+          if (walk) return halt();
+          cmp = false;
+          if ((at(sel) ?? last()) === last()) pick(vs()[0].sha);
+          else look();
+          walk = setInterval(
+            () => {
+              const next = vs()[vs().indexOf(at(sel)) + 1];
+              if (next) pick(next.sha);
+              if (!next || next === last()) halt();
+            },
+            Math.max(450, Math.min(1000, 18000 / vs().length))
+          );
+          $('play').setAttribute('aria-pressed', 'true');
+        }
+        /* ---- The life of one thing: point at it, and see when it came, changed and went. ---- */
+        let things = null,
+          life = null,
+          over = null;
+        const WORDS = {
+          button: 'Button',
+          field: 'Field',
+          heading: 'Title',
+          link: 'Link',
+          picture: 'Picture',
+          text: 'Text',
+          words: 'Words'
+        };
+        const called = (t, name = t.name) =>
+          name ? `${WORDS[t.kind]} “${name.length > 60 ? name.slice(0, 59).trimEnd() + '…' : name}”` : WORDS[t.kind];
+        async function known() {
+          return (things ??= saved
+            ? (saved.things?.[view] ?? [])
+            : await fetch(`/api/things?view=${view}`)
+                .then(r => r.json())
+                .catch(() => []));
+        }
+        function spot(e) {
+          const r = $('paper').getBoundingClientRect(),
+            v = D.views[view];
+          return [((e.clientX - r.left) / r.width) * v.width, ((e.clientY - r.top) / r.height) * paper.high];
+        }
+        /* The smallest thing under a point is the one a person means. */
+        function under([x, y], version) {
+          let best = null;
+          for (const t of things ?? [])
+            for (const s of t.seen)
+              if (
+                s[0] === version &&
+                x >= s[1] &&
+                y >= s[2] &&
+                x <= s[1] + s[3] &&
+                y <= s[2] + s[4] &&
+                (!best || s[3] * s[4] < best.s[3] * best.s[4])
+              )
+                best = { t, s };
+          return best && best.s[3] * best.s[4] < D.views[view].width * D.views[view].height * 0.5 ? best : null;
+        }
+        const index = () => vs().indexOf(at(sel) ?? last()),
+          load = src =>
+            new Promise((done, fail) => {
+              const i = new Image();
+              i.onload = () => done(i);
+              i.onerror = fail;
+              i.src = src;
+            });
+        /* Draws a part of a page, which may begin on its first screen and end below it. */
+        async function paint(g, first, below, V, [x, y, w, h], W) {
+          const k = W / w,
+            parts = await Promise.all(
+              [y < V.height ? first : null, y + h > V.height ? below : null].map(
+                src => src && load(src).catch(() => null)
+              )
+            );
+          for (const [n, i] of parts.entries()) {
+            if (!i) continue;
+            const s = i.naturalWidth / V.width,
+              from = n * V.height,
+              start = Math.max(y, from),
+              end = Math.min(y + h, from + i.naturalHeight / s);
+            if (end > start)
+              g.drawImage(
+                i,
+                x * s,
+                (start - from) * s,
+                w * s,
+                (end - start) * s,
+                0,
+                (start - y) * k,
+                w * k,
+                (end - start) * k
+              );
+          }
+          return parts.some(Boolean);
+        }
 
-function say(text, undo) {
-  $('toast').firstElementChild.textContent = text; $('toast').lastElementChild.hidden = !undo; $('toast').hidden = false;
-  clearTimeout(say.timer); if (!undo) say.timer = setTimeout(() => { $('toast').hidden = true; }, 9000);
-}
-async function askBack() {
-  const a = at(sel) ?? last(), plan = await fetch(`/api/plan?sha=${a.sha}`).then(r => r.json()).catch(() => ({why: 'Lookback did not answer.'}));
-  if (plan.why) return say(plan.why);
-  $('askt').textContent = `Go back to ${when(a)}?`;
-  $('askn').textContent = `The version is “${a.title}”. ${count(plan.files, 'file changes', 'files change')} in ${D.repo}.`;
-  $('askd').hidden = !plan.database;
-  $('ask').returnValue = 'no'; $('ask').showModal();
-  $('ask').onclose = () => { if ($('ask').returnValue === 'yes') change({sha: a.sha, head: plan.head}, `Your app is back to ${when(a)}. Nothing was deleted.`); };
-}
-async function change(what, text = 'Undone. Your app is as it was before.') {
-  if (busy) return; busy = true; $('toast').hidden = true; look();
-  const got = await fetch('/api/restore', {method: 'POST', headers: {'content-type': 'application/json', 'x-lookback-key': D.key}, body: JSON.stringify(what)}).then(r => r.json()).catch(() => ({why: 'Lookback did not answer. Look at the project on GitHub before trying again.'}));
-  busy = false;
-  if (got.sha) { cmp = false; to = null; only = null; follow = true; await refresh(); say(text, D.undo); } else { look(); say(got.why); }
-}
-async function refresh() {
-  try {
-    D = saved ?? await fetch('/api/timeline').then(r => r.json());
-    $('repo').textContent = D.repo;
-    if (!saved || saved.link) $('repo').href = `https://github.com/${D.repo}`;
-    $('where').hidden = !!saved && !saved.link;
-    if (saved) $('mode').innerHTML = 'Made with <a href="https://github.com/meruw/lookback" target="_blank" rel="noopener">Lookback</a>';
-    const some = vs().length > 0;
-    if (D.key) $('mode').textContent = 'Going back is on. It adds a version on GitHub when you confirm.';
-    for (const id of ['left', 'panel', 'film']) $(id).hidden = !some; $('wait').hidden = some;
-    $('lost').hidden = !some || !D.failed.length;
-    if (!$('lost').open) { $('lost').firstElementChild.textContent = `${count(D.failed.length, 'version', 'versions')} without a picture`; $('lost').lastElementChild.innerHTML = D.failed.map(f => `<li>${esc(f.title)}<span>${esc(f.why)}</span></li>`).join(''); }
-    $('state').textContent = D.ready ? `${count(D.count ?? D.commits.length, 'commit', 'commits')}, ${count(vs().length, 'version', 'versions')} you can see` : D.total ? `Taking pictures: ${D.done} of ${D.total}` : 'Reading the history';
-    if (some) { if (follow) sel = last().sha; film(); look(); }
-    else if (D.ready) { $('wait').firstElementChild.textContent = 'No pictures to show'; $('why').textContent = D.failed[0]?.why ?? 'This project has no web page to open.'; }
-  } catch { $('state').textContent = 'Lookback has stopped. Start it again to continue.'; }
-  if (!D?.ready) setTimeout(refresh, 600);
-}
-refresh();
-}
-</script>
-</body>
+        $('stage').addEventListener('pointermove', async e => {
+          if (cmp || !D?.ready || e.pointerType === 'touch' || e.target.closest('#rail,#more')) return;
+          if (!things) await known();
+          const p = spot(e),
+            hit = under(p, index()),
+            box = $('hover'),
+            v = D.views[view],
+            t = hit?.t;
+          over = hit;
+          box.classList.toggle('on', !!hit);
+          if (!hit) return;
+          const [, x, y, w, h] = hit.s,
+            pc = (n, all) => (n / all) * 100 + '%';
+          Object.assign(box.style, {
+            left: pc(x, v.width),
+            top: pc(y, paper.high),
+            width: pc(w, v.width),
+            height: pc(h, paper.high)
+          });
+          box.classList.toggle('low', y - top() < v.height * 0.08);
+          box.classList.toggle('right', x > v.width * 0.7);
+          box.firstElementChild.textContent = called(t, nameAt(t, index()));
+        });
+        $('stage').addEventListener('click', async e => {
+          if (cmp || !D?.ready || !lk(at(sel) ?? last())?.picture || e.target.closest('#rail,#more')) return;
+          halt();
+          await known();
+          const p = spot(e),
+            hit = under(p, index());
+          hit ? trail(hit.t) : seek(p);
+        });
+        const nameAt = (t, version) => t.seen.filter(s => s[0] <= version && s[5] !== undefined).at(-1)?.[5] ?? t.name;
+
+        function tell(title, places, note, thing) {
+          const events = [],
+            all = vs(),
+            first = places.findIndex(Boolean);
+          let before = null;
+          for (let i = Math.max(0, first); i < all.length; i++) {
+            const box = places[i],
+              say = (word, text = '', loud = false) => events.push({ i, word, text, loud, box: box ?? before });
+            if (!all[i].looks[view]?.picture && !box) {
+              if (before && places[i - 1]) say('Gone', 'with the whole page', true);
+              if (box) before = box;
+              continue;
+            }
+            if (box && !before) say(i ? 'Appears' : 'Here from the start');
+            else if (box && !places[i - 1]) say('Comes back');
+            else if (!box && places[i - 1]) say('Gone', '', true);
+            else if (box) {
+              const v = D.views[view],
+                dx = box[0] + box[2] / 2 - before[0] - before[2] / 2,
+                dy = box[1] + box[3] / 2 - before[1] - before[3] / 2;
+              if (box.name !== undefined) say('Now says', `“${box.name}”`);
+              else if (Math.max(Math.abs(dx) / v.width, Math.abs(dy) / v.height) > 0.12)
+                say(
+                  'Moves',
+                  Math.abs(dy) / v.height >= Math.abs(dx) / v.width
+                    ? dy > 0
+                      ? 'down'
+                      : 'up'
+                    : dx > 0
+                      ? 'right'
+                      : 'left'
+                );
+            }
+            if (box) before = box;
+          }
+          const count = places.filter(Boolean).length,
+            end = places.findLastIndex(Boolean);
+          life = {
+            ...thing,
+            id: ++tell.id,
+            title,
+            at: places,
+            events,
+            note:
+              note ??
+              `In ${count} of ${all.length} versions. ${end === all.length - 1 ? 'Still here now.' : `Not seen since ${when(all[end + 1])}.`}`
+          };
+          drawn = '';
+          film();
+          look();
+          faces(life);
+          looks(life);
+        }
+        tell.id = 0;
+        function trail(t) {
+          const places = Array(vs().length).fill(null);
+          for (const s of t.seen) places[s[0]] = Object.assign(s.slice(1, 5), s[5] === undefined ? {} : { name: s[5] });
+          tell(called(t), places, undefined, { kind: t.kind, name: t.name });
+        }
+
+        /* A small picture of the thing at every turn of its life. */
+        async function faces(of) {
+          for (const [n, e] of of.events.entries()) {
+            const c = document.querySelector(`#events [data-n="${n}"] canvas`);
+            if (!c || !e.box) continue;
+            const v = vs()[e.i],
+              V = D.views[view],
+              pad = 6,
+              [x, y, w, h] = e.box,
+              end = tallOf(v),
+              from = [x - pad, y - pad, w + pad * 2, Math.min(h + pad * 2, end - y + pad)],
+              k = Math.min(2, 760 / from[2]);
+            c.hidden = y > end || !lk(v)?.picture;
+            if (c.hidden) continue;
+            const off = new OffscreenCanvas(Math.max(1, from[2] * k), Math.max(1, from[3] * k));
+            await paint(off.getContext('2d'), shot(v), restOf(v), V, from, from[2] * k);
+            if (life !== of) return;
+            if (!c.isConnected) continue;
+            c.width = off.width;
+            c.height = off.height;
+            c.style.width = Math.min(from[2], 250, (from[2] * 84) / from[3]) + 'px';
+            c.getContext('2d').drawImage(off, 0, 0);
+          }
+        }
+
+        /* The engine, written in Rust, works in the page too. It needs the pixels of the pictures, which a
+   page opened from a file may not read. */
+        let engine = null;
+        const wasm = () =>
+          (engine ??= WebAssembly.instantiateStreaming(fetch(saved ? 'engine.wasm' : '/engine.wasm')).then(
+            r => r.instance.exports
+          ));
+        async function pixels(e, v) {
+          const [i, more] = await Promise.all([load(shot(v)), restOf(v) && load(restOf(v))]),
+            c = new OffscreenCanvas(i.naturalWidth, i.naturalHeight + (more?.naturalHeight ?? 0)),
+            g = c.getContext('2d', { willReadFrequently: true });
+          g.drawImage(i, 0, 0);
+          if (more) g.drawImage(more, 0, i.naturalHeight);
+          const { data, width, height } = g.getImageData(0, 0, c.width, c.height),
+            room = e.reserve(data.length);
+          new Uint8Array(e.memory.buffer, room, data.length).set(data);
+          return { at: e.open_pixels(room, data.length, width, height), k: width / D.views[view].width };
+        }
+        const answer = (e, at) => {
+          const n = new Uint32Array(e.memory.buffer, at, 1)[0],
+            a = [...new Uint32Array(e.memory.buffer, at + 4, n)];
+          e.forget(at);
+          return a;
+        };
+
+        /* Things whose name stays may still look different. */
+        async function looks(of) {
+          try {
+            const e = await wasm();
+            let before = null,
+              box = null;
+            for (const [i, now] of of.at.entries()) {
+              if (life !== of) break;
+              if (
+                !now ||
+                now[0] < 0 ||
+                now[1] < 0 ||
+                now[0] + now[2] > D.views[view].width ||
+                now[1] + now[3] > tallOf(vs()[i])
+              )
+                continue;
+              const p = await pixels(e, vs()[i]),
+                k = p.k,
+                r = b => b.map(n => Math.round(n * k));
+              if (before && !of.events.some(x => x.i === i) && e.unlike(before.at, ...r(box), p.at, ...r(now)) > 700) {
+                of.events.push({ i, word: 'Looks different', text: '', box: now });
+                of.events.sort((a, b) => a.i - b.i);
+                look();
+                faces(of);
+              }
+              if (before) e.close_picture(before.at);
+              before = p;
+              box = now;
+            }
+            if (before) e.close_picture(before.at);
+          } catch {
+            /* Without the pixels the rest of the story still stands. */
+          }
+        }
+
+        /* Something without a name, such as a drawing: look for it in every version, by eye. */
+        async function seek([x, y]) {
+          const start = index(),
+            places = Array(vs().length).fill(null),
+            mine = (seek.turn = {}),
+            held = new Set();
+          let e = null;
+          const hold = async v => {
+              const p = await pixels(e, v);
+              held.add(p.at);
+              return p;
+            },
+            drop = p => {
+              if (held.delete(p.at)) e.close_picture(p.at);
+            };
+          try {
+            e = await wasm();
+            const first = await hold(vs()[start]),
+              k = first.k,
+              area = answer(e, e.trace(first.at, Math.round(x * k), Math.round(y * k)));
+            if (seek.turn !== mine) return;
+            if (!area.length) {
+              return say('There is only background here. Point at something.');
+            }
+            const box = a => a.map(n => Math.round(n / k));
+            places[start] = box(area);
+            for (const step of [1, -1]) {
+              let from = { ...first },
+                part = area;
+              for (let i = start + step, n = 1; i >= 0 && i < vs().length; i += step, n++) {
+                if (!lk(vs()[i])?.picture) continue;
+                say(`Looking for it in every version: ${places.filter(Boolean).length} found`);
+                const next = await hold(vs()[i]);
+                if (seek.turn !== mine) return;
+                const found = answer(e, e.seek(from.at, ...part, next.at));
+                if (found[3]) {
+                  places[i] = box([found[0], found[1], part[2], part[3]]);
+                  if (from.at !== first.at) drop(from);
+                  from = next;
+                  part = [found[0], found[1], part[2], Math.min(part[3], Math.floor(tallOf(vs()[i]) * k) - found[1])];
+                } else drop(next);
+              }
+            }
+            $('toast').hidden = true;
+            tell('What you pointed at', places);
+          } catch {
+            say(
+              location.protocol === 'file:'
+                ? 'Put this page on a website to follow drawings. Things with a name work here too.'
+                : 'This picture could not be searched.'
+            );
+          } finally {
+            for (const p of held) e.close_picture(p);
+          }
+        }
+
+        function lifeLook(a, i, two) {
+          const on = !!life && !cmp;
+          $('stage').classList.toggle('point', !cmp && D.ready && !!lk(a)?.picture);
+          $('events').hidden = !on;
+          $('chg').hidden = on;
+          $('film').classList.toggle('life', on || (!!hunt && !cmp));
+          $('tip').textContent = on
+            ? life.note
+            : !cmp && D.ready && vs().length > 1
+              ? `Click on anything in the picture to see its whole life${D.edits && a === last() ? ', or to change it' : ''}.`
+              : '';
+          if (!on) return;
+          $('when').textContent = 'The life of';
+          $('title').textContent = life.title;
+          $('also').hidden = $('alone').hidden = true;
+          $('unseen').textContent = '';
+          const now = life.events.findLast(e => e.i <= i);
+          if ($('events').dataset.of !== `${life.id} ${life.events.length}`) {
+            $('events').dataset.of = `${life.id} ${life.events.length}`;
+            $('events').innerHTML = life.events
+              .map(
+                (e, n) =>
+                  `<li><button data-n="${n}" data-go="${e.i}" class="${e.loud ? 'loud' : ''}"><span class="mute">${day(vs()[e.i])}</span><span><b>${e.word}</b> ${esc(e.text)}</span><canvas height="0"></canvas></button></li>`
+              )
+              .join('');
+          }
+          for (const b of document.querySelectorAll('#events button'))
+            b.setAttribute('aria-current', life.events[b.dataset.n] === now);
+          for (const [n, el] of document.querySelectorAll('#film button').entries())
+            el.classList.toggle('has', !!life.at[n]);
+        }
+        function pick(sha) {
+          sel = sha;
+          follow = false;
+          only = null;
+          pinned = null;
+          if (to === sha) to = null;
+          cmp ? compare() : look();
+        }
+
+        document.addEventListener('click', e => {
+          const b = e.target.closest('button');
+          if (!b) return;
+          if (b.dataset.act === 'play') return play();
+          if (b.dataset.act === 'more') {
+            const V = D.views[view],
+              next = paper.places.filter(b => b[1] + b[3] / 2 > top() + V.height).sort((a, b) => a[1] - b[1])[0];
+            if (next) {
+              paper.mine = true;
+              aim([next]);
+            }
+            return;
+          }
+          halt();
+          if (b.dataset.go) return pick(vs()[b.dataset.go].sha);
+          if (b.dataset.star) return pick(vs()[b.dataset.star].sha);
+          if (b.dataset.hit) {
+            const h = hunt.hits[b.dataset.hit];
+            if (h.view !== view) choose(h.view);
+            if (!h.seen.has(index())) {
+              sel = vs()[h.end].sha;
+              follow = false;
+            }
+            return h.t.kind === 'words' ? look() : trail(h.t);
+          }
+          if (b.dataset.act === 'unhunt') {
+            $('q').value = '';
+            hunt = null;
+            drawn = '';
+            film();
+            return look();
+          }
+          if (b.dataset.old) return oldStar(b.dataset.old);
+          if (b.dataset.act === 'star') return star();
+          if (b.dataset.act === 'unstar') return unstar();
+          if (b.dataset.act === 'life') {
+            life = null;
+            drawn = '';
+            film();
+            return look();
+          }
+          if (b.dataset.view) return choose(+b.dataset.view);
+          if (b.dataset.screen)
+            return choose(D.views.findIndex(v => v.name === D.views[view].name && v.screen === b.dataset.screen));
+          if (b.dataset.v) pick(b.dataset.v);
+          else if (b.dataset.act === 'back') askBack();
+          else if (b.dataset.act === 'only') askOnly();
+          else if (b.dataset.act === 'wish')
+            rooms.wish?.({
+              v: at(sel) ?? last(),
+              box: life?.at[index()] ?? null,
+              kind: life?.kind ?? null,
+              name: life?.at.slice(0, index() + 1).findLast(p => p?.name !== undefined)?.name ?? life?.name ?? ''
+            });
+          else if (b.dataset.act === 'undo') change({ undo: true, head: D.commits.at(-1) });
+          else if (b.dataset.act === 'cmp') {
+            life = null;
+            cmp = !cmp;
+            x = 50;
+            only = null;
+            compare();
+          }
+        });
+        $('chg').addEventListener('mouseover', e => {
+          const li = e.target.closest('[data-i]');
+          if (li && !cmp) {
+            only = +li.dataset.i;
+            const list = lk(at(sel) ?? last())?.changes ?? [];
+            marks(list);
+            clearTimeout(marks.wait);
+            marks.wait = setTimeout(() => {
+              if (only === +li.dataset.i) aim(spots(list[only], paper.high));
+            }, 260);
+          }
+        });
+        $('chg').addEventListener('click', async e => {
+          const li = e.target.closest('[data-i]');
+          if (!li || cmp || !D.ready) return;
+          const [x, y, w, h] = lk(at(sel) ?? last()).changes[li.dataset.i].boxes[0],
+            gone = lk(at(sel) ?? last()).changes[li.dataset.i].type === 'gone',
+            i = index() - (gone ? 1 : 0);
+          await known();
+          const t = things.find(t =>
+            t.seen.some(s => s[0] === i && s[1] === x && s[2] === y && s[3] === w && s[4] === h)
+          );
+          if (t) trail(t);
+          else if (!gone) seek([x + w / 2, y + h / 2]);
+        });
+        $('chg').addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.target.closest('[data-i]')?.click();
+          }
+        });
+        $('chg').addEventListener('mouseleave', () => {
+          if (!cmp && only !== null) {
+            only = null;
+            marks(lk(at(sel) ?? last())?.changes ?? []);
+          }
+        });
+        $('q').addEventListener('input', () => {
+          clearTimeout(seekWords.wait);
+          seekWords.wait = setTimeout(() => {
+            halt();
+            void seekWords($('q').value);
+          }, 160);
+        });
+        $('scrub').addEventListener('input', e => {
+          halt();
+          pick(vs()[e.target.value].sha);
+        });
+        $('split').addEventListener('input', e => {
+          x = +e.target.value;
+          $('stage').style.setProperty('--x', x + '%');
+        });
+        document.addEventListener('change', e => {
+          if (e.target.id === 'show') look();
+          if (e.target.id === 'pg')
+            choose(D.views.findIndex(v => v.name === e.target.value && v.screen === D.views[view].screen));
+          if (e.target.id === 'to') {
+            to = e.target.value;
+            compare();
+          }
+        });
+
+        function say(text, undo, stay) {
+          $('toast').firstElementChild.textContent = text;
+          $('toast').lastElementChild.hidden = !undo;
+          $('toast').hidden = false;
+          clearTimeout(say.timer);
+          if (!undo && !stay)
+            say.timer = setTimeout(() => {
+              $('toast').hidden = true;
+            }, 9000);
+        }
+        async function askBack() {
+          const a = at(sel) ?? last(),
+            head = D.commits.at(-1),
+            plan = await fetch(`/api/plan?sha=${a.sha}&head=${head}`)
+              .then(r => r.json())
+              .catch(() => ({ why: 'Lookback did not answer.' }));
+          if (plan.why) return say(plan.why);
+          $('askt').textContent = `Go back to ${when(a)}?`;
+          $('askn').textContent =
+            `The version is “${a.title}”. ${count(plan.files, 'file changes', 'files change')} in ${D.repo}.`;
+          $('askd').hidden = !plan.database;
+          $('ask').returnValue = 'no';
+          $('ask').showModal();
+          $('ask').onclose = () => {
+            if ($('ask').returnValue === 'yes')
+              change({ sha: a.sha, head }, `Your app is back to ${when(a)}. Nothing was deleted.`);
+          };
+        }
+        /* Undoing one change: first a real picture of how the app would look, then the question. */
+        async function post(path, what) {
+          return fetch(path, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-lookback-key': D.key },
+            body: JSON.stringify(what)
+          })
+            .then(r => r.json())
+            .catch(() => ({ why: 'Lookback did not answer. Look at the project on GitHub before trying again.' }));
+        }
+        async function askOnly(a = at(sel) ?? last()) {
+          if (busy) return;
+          busy = true;
+          look();
+          say('Preparing a picture of the app without this change…', false, true);
+          const head = D.commits.at(-1),
+            got = await post('/api/draft', { sha: a.sha, head });
+          busy = false;
+          look();
+          if (got.why) return say(got.why);
+          $('toast').hidden = true;
+          offer(got, head, {
+            title: `Undo “${a.title}”?`,
+            yes: 'Undo this change',
+            alt: 'The app without this change',
+            note: 'Everything that came later stays. ',
+            done: `“${a.title}” is undone. Everything after it is still there.`
+          });
+        }
+        /* Shows what a change would do, with a real picture, and does it only after a yes. `instead` is shown when it
+   is about something that is not on the page. */
+        function offer(got, head, { view: on = view, title, yes, alt, note = '', done, instead = '' }) {
+          if (on !== view) choose(on);
+          const l = got.looks[view],
+            label = { gone: 'Gone', new: 'New', changed: 'Changed' },
+            others = elsewhere(got.looks).map(n => [D.views[n], n]);
+          $('suret').textContent = title;
+          $('surey').textContent = yes;
+          $('surem').textContent =
+            `${note}It is added as a new version on GitHub, and you can take it back. If the project publishes itself from GitHub, visitors will see it in a few minutes.`;
+          $('pair').hidden = !!instead;
+          $('surei').innerHTML = instead;
+          $('surel').hidden = !!instead && !l?.changes.length && !others.length;
+          $('suren').textContent = `${count(got.files, 'file changes', 'files change')} in ${D.repo}.`;
+          $('suna').src = shot(last());
+          $('suna').alt = 'The app now';
+          $('sunb').src = l?.picture ? `/shots/${view}/${got.sha}.png` : '';
+          $('sunb').alt = alt;
+          for (const [id, src] of [
+            ['sunar', restOf(last())],
+            ['sunbr', l?.tall ? `/shots/${view}/${got.sha}.rest.png` : null]
+          ]) {
+            $(id).hidden = !src;
+            if (src) $(id).src = src;
+          }
+          $('surel').innerHTML =
+            (l?.changes ?? [])
+              .map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`)
+              .join('') +
+              others.map(([w]) => `<li><b>Also</b><span>${esc(viewName(w))} changes too</span></li>`).join('') ||
+            '<li>Nothing you can see changes on this page.</li>';
+          $('sured').hidden = !got.database;
+          $('surew').hidden = !got.warnings?.length;
+          $('surew').textContent = (got.warnings ?? []).map(w => (/[.!?]$/.test(w) ? w : `${w}.`)).join(' ');
+          $('sure').returnValue = 'no';
+          $('sure').showModal();
+          /* Both sides begin where the first change is. */
+          const V = D.views[view],
+            first = (l?.changes ?? []).flatMap(c => spots(c, 1e6)).sort((a, b) => a[1] - b[1])[0];
+          for (const box of document.querySelectorAll('#pair .two')) {
+            box.style.aspectRatio = V.width / V.height;
+            box.scrollTop =
+              first && first[1] + first[3] > V.height ? ((first[1] - V.height * 0.2) / V.width) * box.clientWidth : 0;
+          }
+          $('sure').onclose = () => {
+            if ($('sure').returnValue === 'yes') change({ draft: got.sha, head }, done);
+          };
+        }
+        async function change(what, text = 'Undone. Your app is as it was before.') {
+          if (busy) return;
+          busy = true;
+          $('toast').hidden = true;
+          look();
+          const got = await post('/api/restore', what);
+          busy = false;
+          if (got.sha) {
+            cmp = false;
+            to = null;
+            only = null;
+            follow = true;
+            await refresh();
+            say(got.note ?? text, !got.note && D.undo);
+          } else {
+            look();
+            say(got.why);
+          }
+        }
+        /* While watching: say what is new, also when the person looks at something else. */
+        function arrived(list) {
+          things = null;
+          life = null;
+          store.clear();
+          if (hunt) void seekWords(hunt.text);
+          const lost = list.flatMap(v => v.looks.flatMap(l => (l?.changes ?? []).filter(c => c.loud))),
+            v = list.at(-1),
+            text = lost.length
+              ? `${lost[0].text}${lost[0].type === 'gone' ? ' is gone' : ''} since “${v.title}”`
+              : `New version: “${v.title}”`;
+          say(text, false, lost.length > 0);
+          if (document.hidden) {
+            document.title = `${lost.length ? '⚠ ' : '● '}${D.repo.split('/')[1]}`;
+            if (window.Notification?.permission === 'granted') new Notification('Lookback', { body: text });
+          }
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && !saved) document.title = 'Lookback';
+        });
+        $('reel').addEventListener('click', async () => {
+          if (busy) return;
+          busy = true;
+          say('Filming… This takes about half a minute.', false, true);
+          const r = await fetch('/api/film', { headers: { 'x-lookback-key': D.key } }).catch(() => null);
+          busy = false;
+          if (!r?.ok) return say((await r?.json().catch(() => null))?.why ?? 'The film could not be made.');
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(await r.blob());
+          a.download = D.repo.split('/')[1] + '.gif';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+          say('The film is in your downloads.');
+        });
+        $('frame').addEventListener('click', () => {
+          $('wallw').hidden = false;
+          $('wallw').textContent = 'Drawing it…';
+          $('walll').hidden = true;
+          $('wallm').value = D.portrait;
+          $('wallg').hidden = !D.restores;
+          $('wallg').disabled = true;
+          $('walln').textContent = D.restores
+            ? 'On GitHub it gets a branch of its own, called lookback, with nothing but this picture. Its address never changes, so the README shows the newest one. ' +
+              D.warning
+            : `${D.home ? 'Changes are off. Allow them in the settings of this project' : 'Changes are off. Start Lookback with --restore'} to put it on GitHub from here.`;
+          $('walli').removeAttribute('src');
+          $('walld').removeAttribute('href');
+          $('wall').showModal();
+          void fetch('/portrait.webp', { headers: { 'x-lookback-key': D.key } })
+            .then(r => (r.ok ? r.blob() : Promise.reject()))
+            .then(
+              b =>
+                new Promise(done => {
+                  const f = new FileReader();
+                  f.onload = () => done(f.result);
+                  f.readAsDataURL(b);
+                })
+            )
+            .then(
+              data => {
+                $('walli').src = $('walld').href = data;
+                $('wallw').hidden = true;
+                $('wallg').disabled = false;
+              },
+              () => {
+                $('wallw').textContent = 'The picture could not be drawn.';
+              }
+            );
+        });
+        $('wallg').addEventListener('click', async () => {
+          $('wallg').disabled = true;
+          $('wallw').hidden = false;
+          $('wallw').textContent = 'Putting it on GitHub…';
+          const got = await post('/api/portrait', {});
+          $('wallg').disabled = false;
+          $('wallw').hidden = !got.why;
+          if (got.why) {
+            $('wallw').textContent = got.why;
+            return;
+          }
+          $('walln').innerHTML =
+            `${got.fresh ? 'It is there.' : 'It was there already, and it is still the same.'} To keep it up to date without you, let GitHub do it with every change: <a target="_blank" rel="noopener" href="https://github.com/meruw/lookback/blob/main/docs/automation.md#a-picture-for-your-readme">this is how</a>.`;
+          $('walll').hidden = false;
+          $('wallm').focus();
+          $('wallm').select();
+        });
+        $('eye').addEventListener('click', () => {
+          window.Notification?.requestPermission();
+        });
+        async function refresh() {
+          try {
+            const was = D?.ready ? vs().length : null;
+            D = saved ?? (await fetch('/api/timeline').then(r => r.json()));
+            if (was !== null && vs().length > was && !busy) arrived(vs().slice(was));
+            $('frame').hidden = !D.portrait || !D.ready || !vs().length;
+            $('reel').hidden = !D.films || !D.ready || vs().length < 2;
+            $('eye').hidden = D.watching === undefined;
+            $('eye').classList.toggle('off', !D.watching);
+            $('eye').textContent = D.stopped ? 'Stopped' : 'Watching';
+            $('eye').title = D.stopped ?? 'New versions appear here by themselves.';
+            $('repo').textContent = D.repo;
+            if (!saved || saved.link) $('repo').href = `https://github.com/${D.repo}`;
+            $('where').hidden = !!saved && !saved.link;
+            if (saved)
+              $('mode').innerHTML =
+                'Made with <a href="https://github.com/meruw/lookback" target="_blank" rel="noopener">Lookback</a>';
+            const some = vs().length > 0;
+            if (D.restores) $('mode').textContent = 'Going back is on. It adds a version on GitHub when you confirm.';
+            for (const id of ['left', 'panel', 'film']) $(id).hidden = !some;
+            $('tools').hidden = !some || !D.ready;
+            if (D.saves && D.ready && !readStars.done) {
+              readStars.done = true;
+              void readStars();
+            }
+            $('wait').hidden = some;
+            $('lost').hidden = !some || !D.failed.length;
+            if (!$('lost').open) {
+              $('lost').firstElementChild.textContent =
+                `${count(D.failed.length, 'version', 'versions')} without a picture`;
+              $('lost').lastElementChild.innerHTML = D.failed
+                .map(f => `<li>${esc(f.title)}<span>${esc(f.why)}</span></li>`)
+                .join('');
+            }
+            $('state').textContent = D.ready
+              ? `${count(D.count ?? D.commits.length, 'commit', 'commits')}, ${count(vs().length, 'version', 'versions')}${saved ? ' you can see' : ''}`
+              : D.total
+                ? `Taking pictures: ${D.done} of ${D.total}`
+                : 'Reading the history';
+            if (some) {
+              if (follow) sel = last().sha;
+              if (!$('views').firstChild) views();
+              film();
+              look();
+            } else if (D.ready) {
+              $('wait').firstElementChild.textContent = 'No pictures to show';
+              $('why').textContent = D.failed[0]?.why ?? D.hint?.text ?? 'This project has no web page to open.';
+              if (D.hint?.option && !D.failed.length) {
+                const place = new URLSearchParams({
+                  settings: D.repo,
+                  ...(D.hint.page && { page: D.hint.page, only: '' }),
+                  ...(D.hint.branch && { branch: D.hint.branch })
+                });
+                $('why').insertAdjacentHTML(
+                  'beforeend',
+                  D.home
+                    ? `<br><a class="btn main" style="margin-top:14px" href="${esc(D.home)}#${esc(place)}">Follow that one</a>`
+                    : ` Start Lookback with <code>${esc(D.hint.option)}</code>`
+                );
+              }
+            }
+            rooms.refresh?.();
+          } catch {
+            $('state').textContent = 'Lookback has stopped. Start it again to continue.';
+          }
+          if (!D?.ready || D.watching) setTimeout(refresh, D?.ready ? 3000 : 600);
+        }
+        /* The other rooms of the local app: what is wrong, what could be, and what people want. A shared
+   history has only this one. */
+        const rooms = (window.lookback = {
+          /* Versions that were released, and the name each release has on GitHub. */
+          flags: new Map(),
+          film,
+          $,
+          esc,
+          post,
+          say,
+          count,
+          change,
+          ring,
+          viewName,
+          when,
+          day,
+          moved,
+          elsewhere,
+          repeats,
+          load,
+          paint,
+          spots,
+          rest: restOf,
+          tall: tallOf,
+          get data() {
+            return D;
+          },
+          get view() {
+            return view;
+          },
+          get last() {
+            return last();
+          },
+          get shown() {
+            return at(sel) ?? last();
+          },
+          history: () => look(),
+          compares: () => cmp,
+          offer,
+          undo: v => askOnly(v),
+          shot,
+          go(i, v, boxes) {
+            if (i !== view) choose(i);
+            cmp = false;
+            life = null;
+            drawn = '';
+            pick(v.sha);
+            pinned = boxes?.length ? { sha: v.sha, view: i, boxes } : null;
+            film();
+            look();
+          }
+        });
+        if (saved) refresh();
+        else {
+          document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/rooms.css">');
+          const next = ([name, ...more]) => {
+            if (!name) return refresh();
+            const s = document.createElement('script');
+            s.src = `/${name}.js`;
+            s.onload = s.onerror = () => next(more);
+            document.head.append(s);
+          };
+          next([
+            'rooms',
+            'since',
+            'weight',
+            'promises',
+            'edit',
+            'broke',
+            'style',
+            'card',
+            'guard',
+            'map',
+            'news',
+            'online'
+          ]);
+        }
+      }
+    </script>
+  </body>
 </html>
