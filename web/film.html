@@ -1,70 +1,275 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Film</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
-<style>
-*{box-sizing:border-box;margin:0}
-body{width:100vw;height:100vh;overflow:hidden;background:#121212;color:#fff;font:16px/1.3 Archivo,"Helvetica Neue",Arial,sans-serif}
-body::before,body::after{content:"";position:absolute;left:0;right:0;height:9px;background:repeating-linear-gradient(90deg,transparent 0 14px,#fff 14px 28px)}
-body::before{top:9px}body::after{bottom:9px}
-#set{position:absolute;top:30px;left:40px;display:flex;gap:24px}
-.screen{position:relative;overflow:hidden;border-radius:4px;background:#1d1d1d}
-.screen img,.screen svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.screen img:not([src]){visibility:hidden}
-.screen i{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#e0301a}
-path{fill:none;stroke:#e0301a;stroke-width:5;stroke-linecap:round}.gone{stroke-dasharray:14 12}
-#line{position:absolute;left:40px;right:40px;height:4px;background:#3a3a3a;border-radius:2px}#line b{display:block;height:100%;background:#e0301a;border-radius:2px}
-#words{position:absolute;left:40px;right:40px;display:flex;align-items:baseline;gap:18px}
-#words h1{flex:1;font-size:24px;font-weight:750;font-stretch:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#words span{color:#b3b3b3;font-size:17px;white-space:nowrap;max-width:48%;overflow:hidden;text-overflow:ellipsis}#words .loud{color:#ff6a52;font-weight:700}
-#card{position:absolute;inset:27px 0;display:grid;place-content:center;justify-items:center;gap:10px;background:#121212;text-align:center}
-#card h2{font-size:64px;font-weight:800;font-stretch:80%;line-height:1}#card p{font-size:23px;color:#c9c9c9}#card[hidden]{display:none}
-</style>
-</head>
-<body>
-<div id="set"></div><div id="line"><b></b></div>
-<div id="words"><span id="day"></span><h1 id="title"></h1><span id="what"></span></div>
-<div id="card"><h2></h2><p></p></div>
-<script>
-const $ = s => document.querySelector(s), day = (d, year) => new Date(d).toLocaleDateString('en-US', {month: 'short', day: 'numeric', ...(year && {year: 'numeric'})});
-/* Prepares everything, and tells the size of the film and how many frames it has. */
-window.prepare = async () => {
-  const D = await fetch('/api/timeline').then(r => r.json()), first = D.views[0], seen = D.views.map((v, i) => [v, i]).filter(([v]) => v.name === first.name), high = seen.length > 1 ? 480 : 550, vs = D.versions.filter(v => v.looks[0]?.picture);
-  $('#set').innerHTML = seen.map(([v]) => `<div class="screen" style="width:${Math.round(high * v.width / v.height)}px;height:${high}px"><img><img><svg viewBox="0 0 ${v.width} ${v.height}"></svg><i></i></div>`).join('');
-  const wide = seen.reduce((sum, [v]) => sum + Math.round(high * v.width / v.height), 0) + 24 * (seen.length - 1) + 80, tall = high + 110;
-  $('#line').style.top = high + 38 + 'px'; $('#words').style.top = high + 52 + 'px';
-  $('#card h2').textContent = D.repo.split('/')[1]; $('#card p').textContent = `${D.commits.length} commits, ${vs.length} versions, ${day(vs[0].date, 1)} to ${day(vs.at(-1).date, 1)}`;
-  const at = (v, view) => v.looks[view]?.picture ? `/shots/${view}/${v.sha}.png` : null;
-  await Promise.all([document.fonts.ready, ...vs.flatMap(v => seen.map(([, i]) => at(v, i)).filter(Boolean)).map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })]);
+  <head>
+    <meta charset="utf-8" />
+    <title>Film</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #121212;
+        color: #fff;
+        font:
+          16px/1.3 Archivo,
+          'Helvetica Neue',
+          Arial,
+          sans-serif;
+      }
+      body::before,
+      body::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 9px;
+        background: repeating-linear-gradient(90deg, transparent 0 14px, #fff 14px 28px);
+      }
+      body::before {
+        top: 9px;
+      }
+      body::after {
+        bottom: 9px;
+      }
+      #set {
+        position: absolute;
+        top: 30px;
+        left: 40px;
+        display: flex;
+        gap: 24px;
+      }
+      .screen {
+        position: relative;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #1d1d1d;
+      }
+      .screen img,
+      .screen svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .screen img:not([src]) {
+        visibility: hidden;
+      }
+      .screen i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        margin-left: -2px;
+        background: #e0301a;
+      }
+      path {
+        fill: none;
+        stroke: #e0301a;
+        stroke-width: 5;
+        stroke-linecap: round;
+      }
+      .gone {
+        stroke-dasharray: 14 12;
+      }
+      #line {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        height: 4px;
+        background: #3a3a3a;
+        border-radius: 2px;
+      }
+      #line b {
+        display: block;
+        height: 100%;
+        background: #e0301a;
+        border-radius: 2px;
+      }
+      #words {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        display: flex;
+        align-items: baseline;
+        gap: 18px;
+      }
+      #words h1 {
+        flex: 1;
+        font-size: 24px;
+        font-weight: 750;
+        font-stretch: 88%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #words span {
+        color: #b3b3b3;
+        font-size: 17px;
+        white-space: nowrap;
+        max-width: 48%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #words .loud {
+        color: #ff6a52;
+        font-weight: 700;
+      }
+      #card {
+        position: absolute;
+        inset: 27px 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 10px;
+        background: #121212;
+        text-align: center;
+      }
+      #card h2 {
+        font-size: 64px;
+        font-weight: 800;
+        font-stretch: 80%;
+        line-height: 1;
+      }
+      #card p {
+        font-size: 23px;
+        color: #c9c9c9;
+      }
+      #card[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="set"></div>
+    <div id="line"><b></b></div>
+    <div id="words">
+      <span id="day"></span>
+      <h1 id="title"></h1>
+      <span id="what"></span>
+    </div>
+    <div id="card">
+      <h2></h2>
+      <p></p>
+    </div>
+    <script>
+      const $ = s => document.querySelector(s),
+        day = (d, year) =>
+          new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(year && { year: 'numeric' }) });
+      /* Prepares everything, and tells the size of the film and how many frames it has. */
+      window.prepare = async () => {
+        const D = await fetch('/api/timeline').then(r => r.json()),
+          first = D.views[0],
+          seen = D.views.map((v, i) => [v, i]).filter(([v]) => v.name === first.name),
+          high = seen.length > 1 ? 480 : 550,
+          vs = D.versions.filter(v => v.looks[0]?.picture);
+        $('#set').innerHTML = seen
+          .map(
+            ([v]) =>
+              `<div class="screen" style="width:${Math.round((high * v.width) / v.height)}px;height:${high}px"><img><img><svg viewBox="0 0 ${v.width} ${v.height}"></svg><i></i></div>`
+          )
+          .join('');
+        const wide =
+            seen.reduce((sum, [v]) => sum + Math.round((high * v.width) / v.height), 0) + 24 * (seen.length - 1) + 80,
+          tall = high + 110;
+        $('#line').style.top = high + 38 + 'px';
+        $('#words').style.top = high + 52 + 'px';
+        $('#card h2').textContent = D.repo.split('/')[1];
+        $('#card p').textContent =
+          `${D.commits.length} commits, ${vs.length} versions, ${day(vs[0].date, 1)} to ${day(vs.at(-1).date, 1)}`;
+        const at = (v, view) => (v.looks[view]?.picture ? `/shots/${view}/${v.sha}.png` : null);
+        await Promise.all([
+          document.fonts.ready,
+          ...vs
+            .flatMap(v => seen.map(([, i]) => at(v, i)).filter(Boolean))
+            .map(src => {
+              const i = new Image();
+              i.src = src;
+              return i.decode().catch(() => {});
+            })
+        ]);
 
-  // The more versions, the faster it goes. What was lost stays longer.
-  const hold = Math.max(300, Math.min(1400, 22000 / vs.length)), turn = vs.length > 60 ? 4 : 8, frames = [{card: true, ms: 1700}];
-  vs.forEach((v, n) => {
-    if (n) for (let k = 1; k < turn; k++) { const q = k / turn; frames.push({n, wipe: q * q * (3 - 2 * q), ms: 40}); }
-    const changes = seen.some(([, i]) => v.looks[i]?.changes.some(c => c.boxes.length)), loud = seen.some(([, i]) => v.looks[i]?.changes.some(c => c.loud));
-    if (n && changes) frames.push({n, ms: 160});
-    frames.push({n, rings: n > 0, ms: n === vs.length - 1 ? 3200 : hold * (loud ? 1.7 : 1)});
-  });
-  const ring = ([x, y, w, h], gone) => { const p = 12, X = k => (x - p + (w + 2 * p) * k).toFixed(0), Y = k => (y - p + (h + 2 * p) * k).toFixed(0); return `<path class="${gone ? 'gone' : ''}" d="M${X(.12)} ${Y(.04)}C${X(.4)} ${Y(-.09)} ${X(.95)} ${Y(-.07)} ${X(1.01)} ${Y(.34)}C${X(1.06)} ${Y(.8)} ${X(.86)} ${Y(1.05)} ${X(.5)} ${Y(1.05)}C${X(.1)} ${Y(1.05)} ${X(-.04)} ${Y(.86)} ${X(-.02)} ${Y(.46)}C${X(0)} ${Y(.12)} ${X(.14)} ${Y(-.03)} ${X(.36)} ${Y(-.06)}"/>`; };
-  const put = (img, src) => { if ((img.getAttribute('src') ?? null) === src) return null; if (src) { img.src = src; return img.decode().catch(() => {}); } img.removeAttribute('src'); return null; };
-  window.show = async number => {
-    const f = frames[number], v = vs[f.n ?? 0], was = vs[(f.n ?? 0) - 1];
-    $('#card').hidden = !f.card;
-    await Promise.all([...document.querySelectorAll('.screen')].flatMap((el, k) => {
-      const [view, i] = seen[k], [below, above] = el.querySelectorAll('img'), look = v.looks[i], cut = f.wipe === undefined ? 100 : f.wipe * 100;
-      above.style.clipPath = `inset(0 ${100 - cut}% 0 0)`; el.querySelector('i').style.cssText = `left:${cut}%;display:${f.wipe === undefined ? 'none' : 'block'}`;
-      el.querySelector('svg').innerHTML = f.rings ? (look?.changes ?? []).flatMap(c => c.boxes.filter(b => b[1] < view.height - 20 && b[2] * b[3] < view.width * view.height * .6).map(b => ring(b, c.type === 'gone'))).slice(0, 8).join('') : '';
-      return [put(above, at(v, i)), put(below, was && f.wipe !== undefined ? at(was, i) : null)];
-    }));
-    const news = seen.flatMap(([, i]) => v.looks[i]?.changes ?? []), top = f.n ? news.find(c => c.loud) : null;
-    $('#day').textContent = day(v.date); $('#title').textContent = v.title; $('#line b').style.width = ((f.n ?? 0) + 1) / vs.length * 100 + '%';
-    $('#what').textContent = top ? (top.type !== 'gone' ? top.text : top.who?.length > 1 ? `${top.who.length} things are gone` : `${top.text} is gone`) : `${(f.n ?? 0) + 1} of ${vs.length}`; $('#what').className = top ? 'loud' : '';
-    return f.ms;
-  };
-  return {width: wide, height: tall, frames: frames.length};
-};
-</script>
-</body>
+        // The more versions, the faster it goes. What was lost stays longer.
+        const hold = Math.max(300, Math.min(1400, 22000 / vs.length)),
+          turn = vs.length > 60 ? 4 : 8,
+          frames = [{ card: true, ms: 1700 }];
+        vs.forEach((v, n) => {
+          if (n)
+            for (let k = 1; k < turn; k++) {
+              const q = k / turn;
+              frames.push({ n, wipe: q * q * (3 - 2 * q), ms: 40 });
+            }
+          const changes = seen.some(([, i]) => v.looks[i]?.changes.some(c => c.boxes.length)),
+            loud = seen.some(([, i]) => v.looks[i]?.changes.some(c => c.loud));
+          if (n && changes) frames.push({ n, ms: 160 });
+          frames.push({ n, rings: n > 0, ms: n === vs.length - 1 ? 3200 : hold * (loud ? 1.7 : 1) });
+        });
+        const ring = ([x, y, w, h], gone) => {
+          const p = 12,
+            X = k => (x - p + (w + 2 * p) * k).toFixed(0),
+            Y = k => (y - p + (h + 2 * p) * k).toFixed(0);
+          return `<path class="${gone ? 'gone' : ''}" d="M${X(0.12)} ${Y(0.04)}C${X(0.4)} ${Y(-0.09)} ${X(0.95)} ${Y(-0.07)} ${X(1.01)} ${Y(0.34)}C${X(1.06)} ${Y(0.8)} ${X(0.86)} ${Y(1.05)} ${X(0.5)} ${Y(1.05)}C${X(0.1)} ${Y(1.05)} ${X(-0.04)} ${Y(0.86)} ${X(-0.02)} ${Y(0.46)}C${X(0)} ${Y(0.12)} ${X(0.14)} ${Y(-0.03)} ${X(0.36)} ${Y(-0.06)}"/>`;
+        };
+        const put = (img, src) => {
+          if ((img.getAttribute('src') ?? null) === src) return null;
+          if (src) {
+            img.src = src;
+            return img.decode().catch(() => {});
+          }
+          img.removeAttribute('src');
+          return null;
+        };
+        window.show = async number => {
+          const f = frames[number],
+            v = vs[f.n ?? 0],
+            was = vs[(f.n ?? 0) - 1];
+          $('#card').hidden = !f.card;
+          await Promise.all(
+            [...document.querySelectorAll('.screen')].flatMap((el, k) => {
+              const [view, i] = seen[k],
+                [below, above] = el.querySelectorAll('img'),
+                look = v.looks[i],
+                cut = f.wipe === undefined ? 100 : f.wipe * 100;
+              above.style.clipPath = `inset(0 ${100 - cut}% 0 0)`;
+              el.querySelector('i').style.cssText = `left:${cut}%;display:${f.wipe === undefined ? 'none' : 'block'}`;
+              el.querySelector('svg').innerHTML = f.rings
+                ? (look?.changes ?? [])
+                    .flatMap(c =>
+                      c.boxes
+                        .filter(b => b[1] < view.height - 20 && b[2] * b[3] < view.width * view.height * 0.6)
+                        .map(b => ring(b, c.type === 'gone'))
+                    )
+                    .slice(0, 8)
+                    .join('')
+                : '';
+              return [put(above, at(v, i)), put(below, was && f.wipe !== undefined ? at(was, i) : null)];
+            })
+          );
+          const news = seen.flatMap(([, i]) => v.looks[i]?.changes ?? []),
+            top = f.n ? news.find(c => c.loud) : null;
+          $('#day').textContent = day(v.date);
+          $('#title').textContent = v.title;
+          $('#line b').style.width = (((f.n ?? 0) + 1) / vs.length) * 100 + '%';
+          $('#what').textContent = top
+            ? top.type !== 'gone'
+              ? top.text
+              : top.who?.length > 1
+                ? `${top.who.length} things are gone`
+                : `${top.text} is gone`
+            : `${(f.n ?? 0) + 1} of ${vs.length}`;
+          $('#what').className = top ? 'loud' : '';
+          return f.ms;
+        };
+        return { width: wide, height: tall, frames: frames.length };
+      };
+    </script>
+  </body>
 </html>

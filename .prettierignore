@@ -1,0 +1,6 @@
+dist/
+engine/target/
+engine/LICENSE-pixelmatch
+docs/
+package-lock.json
+*.md

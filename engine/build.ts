@@ -7,10 +7,18 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Not inside the project: the Windows linker gives up on long paths.
-const work = process.env.CARGO_TARGET_DIR ?? join(tmpdir(), 'lookback-engine'), out = fileURLToPath(new URL('../src/engine.wasm', import.meta.url));
+const work = process.env.CARGO_TARGET_DIR ?? join(tmpdir(), 'lookback-engine'),
+  out = fileURLToPath(new URL('../src/engine.wasm', import.meta.url));
 
-for (const args of [['test', '--quiet'], ['build', '--release', '--target', 'wasm32-unknown-unknown']]) {
-  const { status, error } = spawnSync('cargo', args, { cwd: import.meta.dirname, env: { ...process.env, CARGO_TARGET_DIR: work }, stdio: 'inherit' });
+for (const args of [
+  ['test', '--quiet'],
+  ['build', '--release', '--target', 'wasm32-unknown-unknown']
+]) {
+  const { status, error } = spawnSync('cargo', args, {
+    cwd: import.meta.dirname,
+    env: { ...process.env, CARGO_TARGET_DIR: work },
+    stdio: 'inherit'
+  });
   if (error) console.error('Cargo could not be started. Is Rust installed? See https://rustup.rs');
   if (status !== 0) process.exit(status ?? 1);
 }

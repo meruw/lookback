@@ -1,0 +1,34 @@
+name: Something does not work
+description: Lookback says something wrong, shows nothing, or stops.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: It says that a button is gone, but it is still there.
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: How did you start it?
+      placeholder: npx github:meruw/lookback you/your-app --build
+  - type: input
+    id: version
+    attributes:
+      label: Which version is it?
+      description: '`npx github:meruw/lookback --version`, and your system'
+      placeholder: 0.5.0 on Windows 11
+    validations:
+      required: true
+  - type: input
+    id: project
+    attributes:
+      label: Which project was it?
+      description: Only if it is public. If it is not, say what it is made with, such as Vite or plain HTML.
+  - type: textarea
+    id: more
+    attributes:
+      label: Pictures or messages
+      description: 'Set `LOOKBACK_DEBUG=1` to see all details of an error. Look that nothing private is in it.'

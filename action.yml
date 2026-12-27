@@ -75,14 +75,15 @@ runs:
     - shell: bash
       working-directory: ${{ github.action_path }}
       run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-    # Pictures that were taken once are never taken again.
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    # Pictures that were taken once are never taken again. What is kept can be read from any pull request, also from a
+    # stranger's, so nothing of another repository is kept: that one may be private.
+    - if: inputs.repository == '' || inputs.repository == github.repository
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ${{ runner.temp }}/lookback/*/shots
           ${{ runner.temp }}/lookback/*/repo.git
           ${{ runner.temp }}/lookback/*/alerts.json
-          ${{ runner.temp }}/lookback/*/sites*/*.txt
         key: lookback-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: lookback-${{ runner.os }}-
     - id: make

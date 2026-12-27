@@ -1,6 +1,6 @@
 {
   "name": "lookback",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "A visual history of what your app looked like, read from GitHub.",
   "license": "MIT",
@@ -24,7 +24,8 @@
   "scripts": {
     "start": "node src/main.ts",
     "test": "node --test --test-concurrency=4 test/*.test.ts",
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit && eslint . && prettier --check .",
+    "format": "prettier --write .",
     "build": "tsc -p tsconfig.build.json",
     "prepare": "npm run build",
     "engine": "node engine/build.ts"
@@ -33,10 +34,13 @@
     "playwright-core": "1.66.1"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^22.20.8",
     "@types/pngjs": "^6.0.5",
+    "eslint": "^10.17.0",
     "pixelmatch": "8.0.0",
     "pngjs": "7.0.0",
-    "typescript": "^5.9.0"
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.77.0"
   }
 }

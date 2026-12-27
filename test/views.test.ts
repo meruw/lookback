@@ -20,9 +20,12 @@ import { share } from '../src/share.ts';
 import { Source } from '../src/source.ts';
 import { Album, viewsOf, type Timeline } from '../src/timeline.ts';
 
-const dir = mkdtempSync(join(tmpdir(), 'lb-')), work = join(dir, 'work');
-const page = (body: string, style = '') => `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Courts</title><style>body{font:18px Arial;margin:20px}${style}</style>${body}`;
-const home = '<h1>Book a court</h1><p>Open until ten.</p><button>Book</button>', broken = '@media(max-width:600px){button{display:none}}';
+const dir = mkdtempSync(join(tmpdir(), 'lb-')),
+  work = join(dir, 'work');
+const page = (body: string, style = '') =>
+  `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Courts</title><style>body{font:18px Arial;margin:20px}${style}</style>${body}`;
+const home = '<h1>Book a court</h1><p>Open until ten.</p><button>Book</button>',
+  broken = '@media(max-width:600px){button{display:none}}';
 const steps: [string, Record<string, string | null>][] = [
   ['Start', { 'index.html': page(home) }],
   ['Tidy the styles', { 'index.html': page(home, broken) }],
@@ -34,25 +37,74 @@ let camera: Camera, project: Project, repo: Repo, source: Source, album: Album, 
 const views = viewsOf(['/', '/about.html'], true);
 
 before(async () => {
-  const git = (...args: string[]) => execFileSync('git', ['-C', work, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false', ...args], { encoding: 'utf8' }).trim();
+  const git = (...args: string[]) =>
+    execFileSync(
+      'git',
+      [
+        '-C',
+        work,
+        '-c',
+        'user.name=Test',
+        '-c',
+        'user.email=test@example.com',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.autocrlf=false',
+        ...args
+      ],
+      { encoding: 'utf8' }
+    ).trim();
   execFileSync('git', ['init', '--quiet', '--initial-branch=main', work]);
   const commits = steps.map(([message, files], i) => {
-    for (const [name, text] of Object.entries(files)) text === null ? rmSync(join(work, name)) : writeFileSync(join(work, name), text);
-    git('add', '--all'); git('commit', '--quiet', '--message', message);
-    return { sha: git('rev-parse', 'HEAD'), date: new Date(Date.UTC(2026, 10, 1 + i, 12)).toISOString(), message, author: 'Test' };
+    for (const [name, text] of Object.entries(files))
+      text === null ? rmSync(join(work, name)) : writeFileSync(join(work, name), text);
+    git('add', '--all');
+    git('commit', '--quiet', '--message', message);
+    return {
+      sha: git('rev-parse', 'HEAD'),
+      date: new Date(Date.UTC(2026, 10, 1 + i, 12)).toISOString(),
+      message,
+      author: 'Test'
+    };
   });
-  project = { repo: 'test/courts', branch: 'main', folder: '', base: '/', writable: true, hidden: false, url: null, live: null, commits, links: new Map() };
+  project = {
+    repo: 'test/courts',
+    branch: 'main',
+    folder: '',
+    base: '/',
+    writable: true,
+    hidden: false,
+    url: null,
+    live: null,
+    commits,
+    links: new Map()
+  };
   [repo, camera] = await Promise.all([Repo.open(work, join(dir, 'repo.git')), Camera.open()]);
-  source = new Source(project, repo, views.map(v => v.page), new Builder(repo, dir)); album = new Album(join(dir, 'shots'), views);
+  source = new Source(
+    project,
+    repo,
+    views.map(v => v.page),
+    new Builder(repo, dir)
+  );
+  album = new Album(join(dir, 'shots'), views);
   host = await serve(project, source, album);
   timeline = await album.fill(project, source, camera);
 });
-after(async () => { host?.close(); await camera?.close(); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
+after(async () => {
+  host?.close();
+  await camera?.close();
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+});
 
-const said = (t: Timeline) => t.versions.map(v => [v.title, v.looks.map(l => l && l.changes.map(c => `${c.type}: ${c.text}`))]);
+const said = (t: Timeline) =>
+  t.versions.map(v => [v.title, v.looks.map(l => l && l.changes.map(c => `${c.type}: ${c.text}`))]);
 
 test('views are named after their page', () => {
-  assert.deepEqual(views.map(v => `${v.name} ${v.screen}`), ['Home computer', 'Home phone', '/about.html computer', '/about.html phone']);
+  assert.deepEqual(
+    views.map(v => `${v.name} ${v.screen}`),
+    ['Home computer', 'Home phone', '/about.html computer', '/about.html phone']
+  );
   assert.equal(viewsOf(['/', '/'], false).length, 1);
 });
 test('what breaks only on a phone is noticed, and so are pages that come and go', () => {
@@ -60,7 +112,15 @@ test('what breaks only on a phone is noticed, and so are pages that come and go'
     ['Start', [[], [], null, null]],
     ['Tidy the styles', [[], ['gone: Button “Book”'], null, null]],
     ['Say who we are', [[], [], ['new: This whole page'], ['new: This whole page']]],
-    ['Reword the page', [[], [], ['changed: Text now reads “A family and five courts.”'], ['changed: Text now reads “A family and five courts.”']]],
+    [
+      'Reword the page',
+      [
+        [],
+        [],
+        ['changed: Text now reads “A family and five courts.”'],
+        ['changed: Text now reads “A family and five courts.”']
+      ]
+    ],
     ['Clean up', [[], [], ['gone: This whole page'], ['gone: This whole page']]]
   ]);
 });
@@ -69,32 +129,57 @@ test('circles on a phone are where the thing was', () => {
   assert.ok(box![0] < 60 && box![0] + box![2] < 390, JSON.stringify(box));
 });
 test('they are also right on pages that were not made for phones', async () => {
-  const extra = '<button style="position:absolute;left:400px;top:900px;width:300px;height:120px;border:0;background:#c00">Book</button>';
-  const web = createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><title>Old</title><h1>Book a court</h1>${q.url === '/with' ? extra : ''}`); }).listen(0, '127.0.0.1');
+  const extra =
+    '<button style="position:absolute;left:400px;top:900px;width:300px;height:120px;border:0;background:#c00">Book</button>';
+  const web = createServer((q, r) => {
+    r.writeHead(200, { 'content-type': 'text/html' }).end(
+      `<!doctype html><title>Old</title><h1>Book a court</h1>${q.url === '/with' ? extra : ''}`
+    );
+  }).listen(0, '127.0.0.1');
   await once(web, 'listening');
-  const [a, b] = await Promise.all(['', 'with'].map(p => camera.shoot(`http://127.0.0.1:${(web.address() as AddressInfo).port}/${p}`, '2026-11-01', 'phone'))) as [Capture, Capture];
+  const [a, b] = (await Promise.all(
+    ['', 'with'].map(p =>
+      camera.shoot(`http://127.0.0.1:${(web.address() as AddressInfo).port}/${p}`, '2026-11-01', { screen: 'phone' })
+    )
+  )) as [Capture, Capture];
   web.close();
-  const { width, regions } = comparePictures(a.png, b.png), button = b.page.items.find(i => i.name === 'Book')!;
+  const { width, regions } = comparePictures(a.png, b.png),
+    button = b.page.items.find(i => i.name === 'Book')!;
   assert.equal(b.page.width, 390);
-  for (const [i, n] of regions[0]!.box.entries()) assert.ok(Math.abs(n / (width / 390) - button.box[i]!) <= 2, `${regions[0]!.box} ${button.box}`);
+  for (const [i, n] of regions[0]!.box.entries())
+    assert.ok(Math.abs(n / (width / 390) - button.box[i]!) <= 2, `${regions[0]!.box} ${button.box}`);
 });
 test('the album remembers missing pages too', async () => {
-  const again = new Album(join(dir, 'shots'), views), blind = { shoot: () => { throw new Error('Nothing should be photographed again.'); } } as unknown as Camera;
+  const again = new Album(join(dir, 'shots'), views),
+    blind = {
+      shoot: () => {
+        throw new Error('Nothing should be photographed again.');
+      }
+    } as unknown as Camera;
   assert.deepEqual(said(await again.fill(project, source, blind)), said(timeline));
 });
 test('versions are compared view by view', async () => {
   const [first, , third, , last] = timeline.versions.map(v => v.sha) as [string, string, string, string, string];
-  assert.deepEqual((await album.compare(first, last, 1))!.map(c => c.text), ['Button “Book”']);
+  assert.deepEqual(
+    (await album.compare(first, last, 1))!.map(c => c.text),
+    ['Button “Book”']
+  );
   assert.deepEqual(await album.compare(first, last, 0), []);
   assert.equal(await album.compare(first, third, 2), null);
   assert.equal(await album.compare(first, last, 9), null);
 });
 
 async function visit(address: string) {
-  const browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' })), wrong: string[] = [];
+  const browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' })),
+    wrong: string[] = [];
   try {
     const at = await browser.newPage({ viewport: { width: 1280, height: 820 } });
-    at.on('pageerror', e => { wrong.push(e.message); }); at.on('response', r => { if (r.status() >= 400) wrong.push(`${r.status()} ${r.url()}`); });
+    at.on('pageerror', e => {
+      wrong.push(e.message);
+    });
+    at.on('response', r => {
+      if (r.status() >= 400) wrong.push(`${r.status()} ${r.url()}`);
+    });
     await at.goto(address);
     await at.locator('#film button').nth(4).waitFor();
     await at.locator('#film button').nth(1).click();
@@ -117,7 +202,9 @@ async function visit(address: string) {
     await at.locator('#film button').nth(4).click();
     assert.match(await at.locator('#none').innerText(), /gone in this version/);
     assert.deepEqual(wrong, []);
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 }
 test('every view can be looked at', () => visit(`http://localhost:${host.port}`));
 test('and also on a shared page', async () => {
@@ -126,9 +213,22 @@ test('and also on a shared page', async () => {
   await visit(`file:///${out.replaceAll('\\', '/').replace(/^\//, '')}/index.html`);
 });
 test('things are followed through all versions', () => {
-  const things = album.things(1), find = (name: string) => things.find(t => t.name === name)!;
-  assert.deepEqual(find('Book').seen.map(s => s[0]), [0]);
-  assert.deepEqual(find('Book a court').seen.map(s => s[0]), [0, 1, 2, 3, 4]);
+  const things = album.things(1),
+    find = (name: string) => things.find(t => t.name === name)!;
+  assert.deepEqual(
+    find('Book').seen.map(s => s[0]),
+    [0]
+  );
+  assert.deepEqual(
+    find('Book a court').seen.map(s => s[0]),
+    [0, 1, 2, 3, 4]
+  );
   const about = album.things(2).find(t => t.name === 'Two brothers and four courts.')!;
-  assert.deepEqual(about.seen.map(s => [s[0], s[5]]), [[2, undefined], [3, 'A family and five courts.']]);
+  assert.deepEqual(
+    about.seen.map(s => [s[0], s[5]]),
+    [
+      [2, undefined],
+      [3, 'A family and five courts.']
+    ]
+  );
 });
