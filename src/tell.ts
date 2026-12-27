@@ -10,12 +10,12 @@ const day = (date: string) => date.slice(0, 10);
 export function sum({ project, album, answers }: Session, seconds: number): string[] {
   const { versions, failed, views, hint } = album.timeline;
   const out = [
-    `${count(project.commits.length, 'commit', 'commits')} became ${count(versions.length, 'version', 'versions')} you can see, in ${seconds.toFixed(1)} s.`
+    `${count(project.commits.length, 'commit', 'commits')} became ${count(versions.length, 'version', 'versions')} with visible changes, in ${seconds.toFixed(1)} s.`
   ];
   const alone = versions.filter(v => v.looks.some(l => l?.alone)).length;
   if (alone)
     out.push(
-      `  ${alone} of them asked for data from a server that is not running here, so they may look emptier than they were.${answers ? '' : ' With --record you can show your app once and fill them in.'}`
+      `  ${alone} of them are missing data because their server isn’t running.${answers ? '' : ' Use --record to add it.'}`
     );
   // One reason is told once, however many versions it keeps away.
   const whys = new Map<string, string[]>();
@@ -23,12 +23,15 @@ export function sum({ project, album, answers }: Session, seconds: number): stri
   for (const [why, all] of whys)
     out.push(
       all.length > 3
-        ? `  No picture for ${all.length} commits, from ${all[0]} to ${all.at(-1)}: ${why}`
-        : `  No picture for ${all.join(', ')}: ${why}`
+        ? `  No screenshot for ${all.length} commits, from ${all[0]} to ${all.at(-1)}: ${why}`
+        : `  No screenshot for ${all.join(', ')}: ${why}`
     );
   for (const view of views)
-    if (view.lost) out.push(`  ${view.name}: “${view.lost}” was in no version, so these pictures show another screen.`);
-  if (hint) out.push(`  ${hint.text}${hint.option ? ` Try it with: ${hint.option}` : ''}`);
+    if (view.lost)
+      out.push(
+        `  ${view.name}: “${view.lost}” wasn’t found in any version, so these screenshots show a different screen.`
+      );
+  if (hint) out.push(`  ${hint.text}${hint.option ? ` Try: ${hint.option}` : ''}`);
   return out;
 }
 
@@ -39,7 +42,7 @@ export function history({ views, versions }: Timeline): string[] {
     out.push(`\n${day(v.date)}  ${short(v.sha)}  ${v.title}`);
     if (v.after)
       out.push(
-        `   It may also have come with ${v.after === 1 ? 'the commit' : `one of the ${v.after} commits`} before it, which did not open`
+        `   The change may also come from ${v.after === 1 ? 'the previous commit' : `one of the ${v.after} previous commits`}, which couldn’t be opened`
       );
     const said = new Map<string, View[]>();
     // Before the first one there is nothing to compare it with.
@@ -48,12 +51,12 @@ export function history({ views, versions }: Timeline): string[] {
       if (!look || repeats(views, v.looks, i) || (!look.changes.length && look.differs < NOTICEABLE)) continue;
       const lines = look.changes.length
         ? look.changes.map(c => `   ${c.type.padEnd(8)}${c.text}`)
-        : [`   The same content, but ${Math.max(1, Math.round(look.differs * 100))}% of the picture looks different`];
+        : [`   Same content, but ${Math.max(1, Math.round(look.differs * 100))}% of the screenshot is different`];
       const text = lines.join('\n');
       said.set(text, [...(said.get(text) ?? []), view]);
     }
     for (const [text, where] of said) out.push(...(views.length > 1 ? [` ${places(where)}`] : []), text);
-    if (v.unseen.length) out.push(`   + ${count(v.unseen.length, 'commit', 'commits')} nobody would notice`);
+    if (v.unseen.length) out.push(`   + ${count(v.unseen.length, 'commit', 'commits')} without visible changes`);
   }
   return out;
 }
@@ -78,7 +81,7 @@ export function wrong({ album }: Session): string[] {
     for (const { t, n } of lines.values())
       out.push(`   since ${day(t.began.date)}  ${short(t.began.sha)}  ${t.text}${n > 1 ? ` (${n} times)` : ''}`);
   }
-  return out.length ? ['\nNot right today', ...out] : [];
+  return out.length ? ['\nProblems', ...out] : [];
 }
 
 /** What people said must stay, and is not there. */
@@ -86,7 +89,7 @@ export async function torn({ promises }: Session): Promise<string[]> {
   const broken = (await promises.list().catch(() => [])).filter(p => p.state === 'broken');
   if (!broken.length) return [];
   return [
-    '\nWhat must stay and does not',
+    '\nMissing required elements',
     ...broken.map(p => `   since ${day(p.since!.date)}  ${short(p.since!.sha)}  ${p.text}: ${p.why}`)
   ];
 }

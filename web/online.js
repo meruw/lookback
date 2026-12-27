@@ -44,12 +44,11 @@
   function news() {
     const t = O.last;
     if (!t) return '';
-    const when = `${day(t)}${t.title ? `, with “${esc(t.title)}”` : ''}`,
-      link = t.url ? `<a class="btn" target="_blank" rel="noopener" href="${esc(t.url)}">See it on GitHub</a>` : '';
-    if (t.state === 'running')
-      return `<div class="done"><b>It is being published now.</b> <span class="mute">${when}. This page tells you when it is done.</span></div>`;
+    const when = `${day(t)}${t.title ? ` in “${esc(t.title)}”` : ''}`,
+      link = t.url ? `<a class="btn" target="_blank" rel="noopener" href="${esc(t.url)}">View on GitHub</a>` : '';
+    if (t.state === 'running') return `<div class="done"><b>Deploying…</b> <span class="mute">${when}</span></div>`;
     if (t.state === 'done') return '';
-    return `<div class="done bad"><b>The last try to publish it failed</b><p>${when}. ${behind() || !O.live ? 'So visitors do not have it yet.' : ''}</p>${t.step ? `<p>It stopped at “${esc(t.step)}”${t.why ? `: ${esc(t.why)}` : '.'}</p>` : ''}<div class="do">${t.run && L.data.restores ? '<button class="main" data-online="again">Try again</button>' : ''}${L.data.wishes ? '<button data-online="fix">Ask for a fix</button>' : ''}${link}</div></div>`;
+    return `<div class="done bad"><b>The last deployment failed</b><p>${when}</p>${t.step ? `<p>Failed at “${esc(t.step)}”${t.why ? `: ${esc(t.why)}` : '.'}</p>` : ''}<div class="do">${t.run && L.data.restores ? '<button class="main" data-online="again">Try again</button>' : ''}${L.data.wishes ? '<button data-online="fix">Request a fix</button>' : ''}${link}</div></div>`;
   }
   function card(s) {
     const V = views()[s.view],
@@ -60,10 +59,10 @@
       ]
         .filter(Boolean)
         .join(', '),
-      LABEL = { gone: 'Missing', new: 'Only there', changed: 'Different' },
+      LABEL = { gone: 'Missing', new: 'Only live', changed: 'Different' },
       say = t => t.replace(/ now (says|reads) (?=[“…])/, behind() ? ' still $1 ' : ' there $1 ');
-    return `<article class="card"><div class="pic" style="--r:${V.width / V.height}">${s.state === 'failed' ? `<p class="none">It could not be opened. ${esc(s.why ?? '')}</p>` : L.pair({ src: L.shot(L.last, s.view), rest: L.rest(L.last, s.view), tall: L.tall(L.last, s.view) }, { src: `/online/${s.view}.png?${O.visits}`, rest: s.tall ? `/online/${s.view}.rest.png?${O.visits}` : null, tall: s.tall, alt: 'What visitors see' }, V, 'Slide to see the newest version')}</div>
-    <h3>${s.state === 'same' ? 'The same as your newest version' : s.state === 'differs' ? (s.data ? 'It shows other data' : 'Not the same as your newest version') : 'No picture'}</h3>${s.state === 'differs' && s.data ? `<p class="mute">Your website gets its data from a server. The picture of your newest version has ${L.last.looks[s.view]?.alone ? 'none' : 'what you recorded'}, so they look different for that reason alone.</p>` : ''}${where ? `<p class="mute">${esc(where)}</p>` : ''}${
+    return `<article class="card"><div class="pic" style="--r:${V.width / V.height}">${s.state === 'failed' ? `<p class="none">Couldn’t be opened. ${esc(s.why ?? '')}</p>` : L.pair({ src: L.shot(L.last, s.view), rest: L.rest(L.last, s.view), tall: L.tall(L.last, s.view) }, { src: `/online/${s.view}.png?${O.visits}`, rest: s.tall ? `/online/${s.view}.rest.png?${O.visits}` : null, tall: s.tall, alt: 'The live site' }, V, 'Slide to see the latest version')}</div>
+    <h3>${s.state === 'same' ? 'Same as the latest version' : s.state === 'differs' ? (s.data ? 'Shows different data' : 'Different from the latest version') : 'No screenshot'}</h3>${s.state === 'differs' && s.data ? `<p class="mute">The live site loads data from a server. The screenshot of the latest version ${L.last.looks[s.view]?.alone ? 'doesn’t have it' : 'uses your recording'}.</p>` : ''}${where ? `<p class="mute">${esc(where)}</p>` : ''}${
       s.changes.length
         ? `<ul>${s.changes
             .slice(0, 7)
@@ -77,30 +76,30 @@
     }</article>`;
   }
   function draw() {
-    if (!O?.read) return L.put('<h1>Online</h1><p class="lead">Asking GitHub, and visiting your app…</p>');
+    if (!O?.read) return L.put('<h1>Live site</h1><p class="lead">Checking your site and GitHub…</p>');
     const n = behind(),
       l = O.live,
       v = l?.version == null ? null : vs()[l.version],
       same = O.seen.length && O.seen.every(s => s.state === 'same');
     if (O.problem && !O.url && !O.last)
       return L.put(
-        `<h1>Online</h1><p class="lead">${esc(O.problem)}</p><p><button data-online="look"${O.busy ? ' disabled' : ''}>Look again</button></p>`
+        `<h1>Live site</h1><p class="lead">${esc(O.problem)}</p><p><button data-online="look"${O.busy ? ' disabled' : ''}>Check again</button></p>`
       );
     const title = !O.url
-      ? 'Your app has no address yet'
+      ? 'Add your app’s address'
       : n
-        ? `Visitors are ${count(n, 'version', 'versions')} behind`
+        ? `${count(n, 'version', 'versions')} behind`
         : (l?.behind === 0 && !(O.seen.length && O.seen.every(s => s.state === 'differs' && !s.data))) || same
-          ? 'Visitors have your newest version'
-          : 'What visitors see';
+          ? 'Up to date'
+          : 'Live site';
     const lead = !O.url
-      ? 'GitHub does not know where this app is online. If it is, write its address here. Lookback remembers it on this computer.'
-      : `${v ? `They have the version of ${day(v)}, “${esc(v.title)}”.` : 'This is your app as it is online right now.'} Drag over a picture to compare it with your newest version.`;
+      ? 'GitHub doesn’t have an address for this app.'
+      : `${v ? `Deployed: ${day(v)}, “${esc(v.title)}”.` : ''} Drag over a screenshot to compare it with the latest version.`;
     L.put(
-      `<h1>${title}</h1><p class="lead">${lead}${O.url ? ` <a target="_blank" rel="noopener" href="${esc(O.url)}">${esc(O.url.replace(/^https?:\/\/|\/$/g, ''))}</a>&nbsp;<button class="link mute" data-online="move">Is this the wrong address?</button>` : ''}</p>${O.problem ? `<p class="lead">${esc(O.problem)}</p>` : ''}${news()}
-    ${O.seen.length ? `<div class="cards">${O.seen.map(card).join('')}</div>` : O.busy && O.url ? '<p class="mute">Visiting your app…</p>' : ''}
-    ${O.url ? '' : '<form id="where-is"><input id="oaddr" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Address of your app" placeholder="https://your-app.com"><button class="main">Look there</button></form>'}
-    <p style="margin-top:22px"${O.url ? '' : ' hidden'}><button data-online="look"${O.busy ? ' disabled' : ''}>Look again</button></p>`,
+      `<h1>${title}</h1><p class="lead">${lead}${O.url ? ` <a target="_blank" rel="noopener" href="${esc(O.url)}">${esc(O.url.replace(/^https?:\/\/|\/$/g, ''))}</a>&nbsp;<button class="link mute" data-online="move">Change address</button>` : ''}</p>${O.problem ? `<p class="lead">${esc(O.problem)}</p>` : ''}${news()}
+    ${O.seen.length ? `<div class="cards">${O.seen.map(card).join('')}</div>` : O.busy && O.url ? '<p class="mute">Opening your site…</p>' : ''}
+    ${O.url ? '' : '<form id="where-is"><input id="oaddr" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Address of your app" placeholder="https://your-app.com"><button class="main">Open</button></form>'}
+    <p style="margin-top:22px"${O.url ? '' : ' hidden'}><button data-online="look"${O.busy ? ' disabled' : ''}>Check again</button></p>`,
       () => {
         for (const [i, el] of document.querySelectorAll('#room .card .pic').entries()) {
           const s = O.seen[i],
@@ -129,7 +128,7 @@
         kind: null,
         name: '',
         text: L.quiet(
-          `Publishing the app fails, so visitors do not get the newest version.\nIt stopped at “${t.step ?? 'an unknown step'}”${t.why ? `: ${t.why}` : ''} (${t.sha.slice(0, 7)}).`
+          `The deployment fails.\nIt stops at “${t.step ?? 'an unknown step'}”${t.why ? `: ${t.why}` : ''} (${t.sha.slice(0, 7)}).`
         )
       });
     b.disabled = true;
@@ -138,7 +137,7 @@
       b.disabled = false;
       return L.say(got.why);
     }
-    L.say('GitHub is trying it once more.');
+    L.say('Deployment restarted.');
     void ask('?news');
   });
   document.addEventListener('submit', async e => {
@@ -152,7 +151,7 @@
   });
   L.room({
     name: 'online',
-    title: 'Online',
+    title: 'Live site',
     after: 'news',
     plain: true,
     has: D => D.online,

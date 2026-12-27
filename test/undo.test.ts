@@ -73,7 +73,7 @@ const hub: Hub = {
   publish: async sha => {
     await repo.push(sha, 'main').catch((e: unknown) => {
       if (/rejected/.test((e as { stderr?: string }).stderr ?? ''))
-        throw new Refusal('Someone else changed the project at the same moment. Nothing was changed.');
+        throw new Refusal('Someone else pushed at the same time.');
       throw e;
     });
   }
@@ -147,10 +147,10 @@ test('one change goes, and what came later stays', async () => {
 test('a change that later ones built on is refused, by name', async () => {
   await assert.rejects(
     restorer.draft(commits[3]!.sha, commits.at(-1)!.sha),
-    (e: unknown) => e instanceof Refusal && /same places.*index\.html/.test(e.message)
+    (e: unknown) => e instanceof Refusal && /same lines.*index\.html/.test(e.message)
   );
-  await assert.rejects(restorer.draft(commits[0]!.sha, commits.at(-1)!.sha), /where the project starts/);
-  await assert.rejects(restorer.draft(commits[1]!.sha, commits[2]!.sha), /changed on GitHub/);
+  await assert.rejects(restorer.draft(commits[0]!.sha, commits.at(-1)!.sha), /first commit/);
+  await assert.rejects(restorer.draft(commits[1]!.sha, commits[2]!.sha), /pushed to the repo/);
   assert.equal(head(), commits.at(-1)!.sha);
 });
 test('nothing happens when someone else was faster', async () => {
@@ -158,10 +158,10 @@ test('nothing happens when someone else was faster', async () => {
     draft = await restorer.draft(commits[1]!.sha, last),
     other = git(origin, 'commit-tree', `${last}^{tree}`, '-p', last, '-m', 'Someone else');
   git(origin, 'update-ref', 'refs/heads/main', other);
-  await assert.rejects(restorer.keep(draft, last), /changed on GitHub/);
+  await assert.rejects(restorer.keep(draft, last), /pushed to the repo/);
   hub.head = async () => last;
   try {
-    await assert.rejects(restorer.keep(draft, last), /at the same moment/);
+    await assert.rejects(restorer.keep(draft, last), /at the same time/);
   } finally {
     hub.head = async () => head();
   }
@@ -173,7 +173,7 @@ test('it can be taken back', async () => {
   const { sameAs } = await restorer.undo(head());
   assert.equal(sameAs, last);
   assert.equal(git(origin, 'rev-parse', 'main^{tree}'), git(origin, 'rev-parse', `${last}^{tree}`));
-  assert.match(git(origin, 'log', '-1', '--format=%s', 'main'), /^Take back: Undo "Hide the button/);
+  assert.match(git(origin, 'log', '-1', '--format=%s', 'main'), /^Revert: Undo "Hide the button/);
 });
 test('a quoted title does not do its work again, and no tag goes along', async () => {
   const work = join(dir, 'work');
@@ -199,10 +199,10 @@ test('a quoted title does not do its work again, and no tag goes along', async (
 test('only one thing happens at a time', async () => {
   const last = commits.at(-1)!.sha;
   await restorer.draft(commits[1]!.sha, last, async () => {
-    await assert.rejects(restorer.goBack(commits[0]!.sha, last, last), /preparing a preview/);
-    await assert.rejects(restorer.plan(commits[0]!.sha, last), /just arriving/);
+    await assert.rejects(restorer.goBack(commits[0]!.sha, last, last), /creating a preview/);
+    await assert.rejects(restorer.plan(commits[0]!.sha, last), /new version is loading/);
   });
-  await assert.rejects(restorer.plan(commits[0]!.sha, commits[2]!.sha), /just arriving/);
+  await assert.rejects(restorer.plan(commits[0]!.sha, commits[2]!.sha), /new version is loading/);
   assert.equal(head(), last);
 });
 test('people see how it will look before they say yes', async () => {
@@ -216,11 +216,11 @@ test('people see how it will look before they say yes', async () => {
     await at.goto(`http://localhost:${host.port}`);
     await at.locator('#film button').nth(4).waitFor();
     await at.locator('#film button').nth(1).click();
-    assert.match(await at.locator('#chg').innerText(), /Gone\s+Button “Book”/);
+    assert.match(await at.locator('#chg').innerText(), /Removed\s+Button “Book”/);
     await at.locator('[data-act=only]').click();
     await at.locator('#sure').waitFor();
     assert.equal(await at.locator('#suret').innerText(), 'Undo “Hide the button by accident”?');
-    assert.match(await at.locator('#surel').innerText(), /New\s+Button “Book”/);
+    assert.match(await at.locator('#surel').innerText(), /Added\s+Button “Book”/);
     await at.waitForFunction(() =>
       [...document.querySelectorAll('#pair img:not([hidden])')].every(
         i => (i as HTMLImageElement).naturalWidth === 1280
@@ -228,12 +228,12 @@ test('people see how it will look before they say yes', async () => {
     );
     assert.equal(head(), commits.at(-1)!.sha);
     await at.locator('#sure button[value=yes]').click();
-    await at.locator('#toast').getByText('is undone').waitFor();
+    await at.locator('#toast').getByText('Undid “').waitFor();
     assert.equal(await at.locator('#film button').count(), 6);
-    assert.match(await at.locator('#chg').innerText(), /New\s+Button “Book”/);
+    assert.match(await at.locator('#chg').innerText(), /Added\s+Button “Book”/);
     assert.equal(file('style.css'), plain.trim());
     await at.locator('[data-act=undo]').click();
-    await at.locator('#toast').getByText('as it was before').waitFor();
+    await at.locator('#toast').getByText('Undone.').waitFor();
     assert.match(file('style.css'), /display:none/);
     assert.deepEqual(wrong, []);
   } finally {

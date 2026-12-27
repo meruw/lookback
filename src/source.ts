@@ -29,7 +29,7 @@ export class Source {
   readonly #ways = new Map<string, Promise<Way>>();
   /** Set once the local server is listening. */
   local: (sha: string, page?: string) => string = () => {
-    throw new Error('The local server is not ready.');
+    throw new Error('The local server isn’t ready.');
   };
   readonly pages: string[];
 
@@ -61,14 +61,14 @@ export class Source {
           if (isTemplate(html))
             return {
               how: 'none',
-              why: 'This version has to be made with Jekyll first, and Lookback cannot do that yet.'
+              why: 'Jekyll sites aren’t supported yet.'
             };
           if (isSource(html)) break;
           return { how: 'ready' };
         }
       }
     }
-    return app ? { how: 'app', app } : { how: 'none', why: 'There is no web page in this version.' };
+    return app ? { how: 'app', app } : { how: 'none', why: 'This version has no web page.' };
   }
 
   /** Why the whole project has nothing to show, and what would help. */
@@ -148,7 +148,7 @@ export class Source {
     const link = await this.#published(sha, twins);
     if (link) return { kind: 'published', at: page => new URL(`./${bare(page)}`, link).href };
     if (!this.#mayBuild)
-      throw new Error('This version has to be built first. Start Lookback with --build if you trust this repository.');
+      throw new Error('This version needs a build. Start Lookback with --build if you trust the project’s code.');
     const running = await this.#builder.build(sha, way.app, worker);
     return running
       ? { kind: 'built', at: page => new URL(`./${bare(page)}`, running.url).href, stop: running.stop }

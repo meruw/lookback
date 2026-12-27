@@ -63,8 +63,7 @@ const MARK = 'lookback:wish',
   LONGEST = 2000,
   stamp = () => Date.now().toString(36);
 /** How somebody has to look to see what is meant. */
-const guise = ({ as }: View) =>
-  `${as?.dark ? ', on a device that is dark' : ''}${as?.language ? `, with a browser that asks for ${as.language}` : ''}`;
+const guise = ({ as }: View) => `${as?.dark ? ', in dark mode' : ''}${as?.language ? `, in ${as.language}` : ''}`;
 const id = (v: View) => `${v.name} ${v.screen}`,
   where = (v: View) => `${v.name}${v.screen === 'phone' ? ', on a phone' : ''}`;
 
@@ -91,11 +90,11 @@ export class Wishes {
       v = views[view],
       version = versions.find(v => v.sha === sha),
       wish = text.trim();
-    if (!v || !version?.looks[view]?.picture) throw new Refusal('Lookback does not know that version.');
+    if (!v || !version?.looks[view]?.picture) throw new Refusal('This version doesn’t exist.');
     if (shot !== undefined && !this.#project.commits.some(c => c.sha === shot))
-      throw new Refusal('Lookback does not know that version.');
-    if (!wish) throw new Refusal('Say what should be different.');
-    if (wish.length > LONGEST) throw new Refusal('That is too long for one wish. Make several of it.');
+      throw new Refusal('This version doesn’t exist.');
+    if (!wish) throw new Refusal('Please describe the change.');
+    if (wish.length > LONGEST) throw new Refusal('This is too long. Split it into several requests.');
     const page = this.#album.page(sha, view),
       inside =
         box &&
@@ -108,7 +107,7 @@ export class Wishes {
           : null,
       word = kind && WORD[kind]?.[0];
     const thing = inside
-      ? `${word ? `${word}${name ? ` “${clip(name.replace(/\s+/g, ' '), 80)}”` : ''}` : 'What is inside the red ring'}, ${place(inside, { width: v.width, fold: v.height, items: page?.items.filter(i => i.name !== name) })}`
+      ? `${word ? `${word}${name ? ` “${clip(name.replace(/\s+/g, ' '), 80)}”` : ''}` : 'The circled area'}, ${place(inside, { width: v.width, fold: v.height, items: page?.items.filter(i => i.name !== name) })}`
       : null;
     return { wish, v, version, box: inside, thing, item: inside && this.#album.itemAt(sha, view, inside) };
   }
@@ -142,7 +141,7 @@ export class Wishes {
       ...(thing ? [`What: ${thing}`] : []),
       ...(item ? [`On the page: ${hints(item, box!)}`] : []),
       `Seen in: ${this.#repo}, version “${version.title}” (${version.sha.slice(0, 7)})`,
-      `Picture${box ? ', with a red ring around it' : ''}: ${file}`
+      `Screenshot${box ? ' with the element circled' : ''}: ${file}`
     ].join('\n');
   }
 
@@ -162,11 +161,11 @@ export class Wishes {
 **Where:** ${plain(where(v))}${thing ? `\n**What:** ${plain(thing)}` : ''}
 **Seen in:** the version “${plain(version.title)}” (${version.sha})
 
-![The app${box ? ', with a red ring around what this is about' : ''}](${url})
+![Screenshot${box ? ' with the element circled' : ''}](${url})
 
 <details><summary>For whoever makes the change</summary>
 
-- Page \`${v.page.replace(/`/g, '')}\`${v.steps.length ? `, then ${told(v.steps, plain)}` : ''}, on a screen of ${v.width} by ${v.height}${guise(v)}${item ? `\n- On the page: ${plain(hints(item, box!))}` : ''}
+- Page \`${v.page.replace(/`/g, '')}\`${v.steps.length ? `, then ${told(v.steps, plain)}` : ''}, screen size ${v.width} × ${v.height}${guise(v)}${item ? `\n- On the page: ${plain(hints(item, box!))}` : ''}
 - Write \`Fixes\` and the number of this issue in the message of the commit. Then it closes by itself, and Lookback shows the person before and after.
 
 </details>
@@ -178,10 +177,10 @@ export class Wishes {
 
   async again(issue: number, why: string): Promise<void> {
     if (!(await this.list()).some(w => w.number === issue && w.state !== 'open'))
-      throw new Refusal('That wish is still open.');
+      throw new Refusal('This issue is still open.');
     await this.#desk.reopen(
       issue,
-      `${why.trim().slice(0, LONGEST) || 'This is not how I meant it yet.'}\n\n<sub>Written with [Lookback](https://github.com/meruw/lookback).</sub>`
+      `${why.trim().slice(0, LONGEST) || 'This isn’t fixed yet.'}\n\n<sub>Written with [Lookback](https://github.com/meruw/lookback).</sub>`
     );
   }
 
@@ -229,7 +228,7 @@ function hints(
   return [
     `${item.kind}${item.name ? ` with the text “${clip(item.name, 120)}”` : ''}`,
     item.key && (/^[#/]|^https?:/.test(item.key) ? `link to ${item.key}` : `id or address ${item.key}`),
-    `letters of ${Math.round(item.size * 10) / 10}px in ${item.color}${item.back ? ` on ${item.back}` : ''}`,
+    `${Math.round(item.size * 10) / 10}px in ${item.color}${item.back ? ` on ${item.back}` : ''}`,
     `${box[2]} by ${box[3]} at ${box[0]}, ${box[1]}`
   ]
     .filter(Boolean)

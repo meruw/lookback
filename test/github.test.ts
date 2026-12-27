@@ -82,10 +82,10 @@ test('an alert is found again, and nobody else can pass for one', async () => {
 });
 test('what GitHub refuses is said in words that help', async () => {
   const cases: [number, string, RegExp][] = [
-    [403, 'Resource not accessible', /did not let you change/],
-    [404, 'Not Found', /did not let you change/],
+    [403, 'Resource not accessible', /don’t have permission/],
+    [404, 'Not Found', /don’t have permission/],
     [410, 'Issues has been disabled in this repository', /Issues are turned off/],
-    [422, 'Update is not a fast forward', /same moment/],
+    [422, 'Update is not a fast forward', /same time/],
     [409, 'Repository rule violations found', /protected/]
   ];
   for (const [status, why, words] of cases) {
@@ -182,7 +182,7 @@ test('two pictures at the same moment both stay', async () => {
 test('the only branch that is forced is the one with the picture, and only when Lookback made it', async () => {
   const ref = `${at}/git/ref/heads/lookback`,
     ours = {
-      message: 'Show how the app looks\n\nMade with Lookback.\nPicture: 0123456789abcdef',
+      message: 'Update screenshot\n\nMade with Lookback.\nPicture: 0123456789abcdef',
       parents: [],
       tree: { sha: 't' }
     },
@@ -204,7 +204,7 @@ test('the only branch that is forced is the one with the picture, and only when 
     'the address stays private'
   );
   play({ ...more, [`${at}/git/commits/x`]: { ...ours, message: 'My own branch' } });
-  await assert.rejects(desk.hang(Buffer.from('x'), 'p', 'Text'), /left alone/);
+  await assert.rejects(desk.hang(Buffer.from('x'), 'p', 'Text'), /wasn’t created by Lookback/);
   assert.ok(said.every(s => s.method === 'GET'));
 });
 test('warnings that are turned off, or not for this person, are told apart from a GitHub that does not answer', async () => {
@@ -262,7 +262,7 @@ test('a project is read with what visitors really see', async () => {
 test('a pull request that is not there is told as that', async () => {
   await assert.rejects(
     readPull('dana/courts', 99),
-    (e: unknown) => e instanceof Refusal && /no pull request 99 in dana\/courts/.test(e.message)
+    (e: unknown) => e instanceof Refusal && /request 99 wasn’t found in dana\/courts/.test(e.message)
   );
 });
 test('deployments of every branch do not hide the real one', async () => {

@@ -70,7 +70,7 @@ test('a text that lost its translation is told, with the commit that did it', ()
   const wrong = site.album.checkup(2);
   assert.deepEqual(
     wrong.map(t => [t.text, t.began.title, t.ended?.title]),
-    [['Button “Pay the bill” is not translated to Spanish', 'Forget the Spanish', 'Add a map']]
+    [['Button “Pay the bill” isn’t translated to Spanish', 'Forget the Spanish', 'Add a map']]
   );
   assert.deepEqual(site.album.checkup(0), []);
   assert.deepEqual(site.said(1, 2), ['changed: Button “Pagar la cuenta” now says “Pay the bill”']);
@@ -78,7 +78,7 @@ test('a text that lost its translation is told, with the commit that did it', ()
 test('words that only the dark hides are found there', () => {
   assert.deepEqual(
     site.album.checkup(1).map(t => [t.text, t.began.title]),
-    [['Text “We are open every day.” is hard to read: its color is too close to the background', 'Darken the text']]
+    [['Text “We are open every day.” has too little contrast', 'Darken the text']]
   );
 });
 test('what happens everywhere is told once', () => {
@@ -148,14 +148,14 @@ test('what is wrong for everybody is one thing, whatever it is called there', as
     assert.deepEqual(
       [0, 1, 2].map(i => two.album.checkup(i).map(t => t.text)),
       [
-        ['Link “Prices” leads to a page that does not exist: /gone.html'],
-        ['Link “Prices” leads to a page that does not exist: /gone.html'],
-        ['Link “Precios” leads to a page that does not exist: /gone.html']
+        ['Link “Prices” goes to a page that doesn’t exist: /gone.html'],
+        ['Link “Prices” goes to a page that doesn’t exist: /gone.html'],
+        ['Link “Precios” goes to a page that doesn’t exist: /gone.html']
       ]
     );
     await two.visit(async at => {
       await at.click('[data-room=checkup]');
-      assert.equal(await at.textContent('#room h1'), '1 thing is not right today');
+      assert.equal(await at.textContent('#room h1'), '1 problem');
     });
   } finally {
     await two.close();

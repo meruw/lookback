@@ -63,7 +63,7 @@ class FolderHub implements Hub {
     try {
       git(origin, 'merge-base', '--is-ancestor', 'main', sha);
     } catch {
-      throw new Refusal('Someone else changed the project at the same moment. Nothing was changed.');
+      throw new Refusal('Someone else pushed at the same time.');
     }
     git(origin, 'update-ref', 'refs/heads/main', sha);
   }
@@ -146,7 +146,7 @@ test('nothing happens when someone else changed the project', async () => {
   const [first, , last] = commits as [Commit, Commit, Commit];
   git(origin, 'commit', '--quiet', '--allow-empty', '--message', 'Someone else');
   const theirs = head();
-  await assert.rejects(restorer.goBack(first.sha, last.sha, last.sha), refused(/changed on GitHub/));
+  await assert.rejects(restorer.goBack(first.sha, last.sha, last.sha), refused(/pushed to the repo/));
   assert.equal(head(), theirs);
   assert.equal(hub.made, 0);
 });
@@ -159,7 +159,7 @@ test('a change in the very last moment is not lost either', async () => {
     git(origin, 'commit', '--quiet', '--allow-empty', '--message', 'Someone else');
     return made;
   };
-  await assert.rejects(restorer.goBack(first.sha, last.sha, last.sha), refused(/same moment/));
+  await assert.rejects(restorer.goBack(first.sha, last.sha, last.sha), refused(/same time/));
   assert.equal(git(origin, 'log', '-1', '--format=%s', 'main'), 'Someone else');
 });
 
@@ -178,8 +178,8 @@ test('a double click goes back once', async () => {
 
 test('unknown and identical versions are refused', async () => {
   const last = commits[2]!;
-  await assert.rejects(restorer.goBack('f'.repeat(40), last.sha, last.sha), refused(/does not know/));
-  await assert.rejects(restorer.goBack(last.sha, last.sha, last.sha), refused(/already has exactly/));
+  await assert.rejects(restorer.goBack('f'.repeat(40), last.sha, last.sha), refused(/doesn’t exist/));
+  await assert.rejects(restorer.goBack(last.sha, last.sha, last.sha), refused(/already has the same files/));
   assert.equal(hub.made, 0);
 });
 
@@ -263,9 +263,9 @@ test('a person can go back and undo it in the app', async () => {
 
     await view.getByRole('button', { name: 'Go back to this version' }).click();
     await dialog.getByRole('button', { name: 'Go back' }).click();
-    await view.getByText('Nothing was deleted.').waitFor();
+    await view.getByText('Went back to').waitFor();
     assert.equal(await frames.count(), 4);
-    assert.match(await view.locator('#chg').innerText(), /New\s+Button “Book”/);
+    assert.match(await view.locator('#chg').innerText(), /Added\s+Button “Book”/);
     assert.equal(tree(head()), tree(commits[1]!.sha));
 
     await view.getByRole('button', { name: 'Undo' }).click();

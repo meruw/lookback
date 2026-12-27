@@ -11,8 +11,8 @@ export type Pages = { html_url: string; build_type: string | null } | null;
 /** Why the history must not be published, or nothing when it can be. `page` is what is there now. */
 export function obstacle(repo: string, pages: Pages, page: string | null): string | null {
   if (!pages)
-    return `GitHub Pages is off in ${repo}. Turn it on once: open https://github.com/${repo}/settings/pages and choose "GitHub Actions" as the source. Private repositories need a paid plan for that. With "publish: false" the history is only saved in a folder.`;
-  const taken = `${repo} already has a website at ${pages.html_url}, and the history would take its place. Use "publish: false" and add the folder with the history to your website.`;
+    return `GitHub Pages is off in ${repo}. Go to https://github.com/${repo}/settings/pages and choose "GitHub Actions" as the source. Private repos need a paid plan. Use "publish: false" to only save the history in a folder.`;
+  const taken = `${repo} already publishes ${pages.html_url}, and the history would replace it. Use "publish: false" and add the folder to your site.`;
   if (pages.build_type !== 'workflow') return taken;
   return page === null || page.includes('src="history.js"') ? null : taken;
 }
@@ -56,7 +56,7 @@ export function pullOf(env: NodeJS.ProcessEnv, read = (path: string) => readFile
   // The other kind of event gives the code of strangers all the rights of the project.
   if (env.GITHUB_EVENT_NAME === 'pull_request_target')
     throw new Error(
-      'Start this workflow with "pull_request". With "pull_request_target", the code of anybody could change your project.'
+      'Use "pull_request" to trigger this workflow. With "pull_request_target", code from a fork could change your repo.'
     );
   if (env.GITHUB_EVENT_NAME !== 'pull_request' || !env.GITHUB_EVENT_PATH) return null;
   // The number is one of this repository, and means something else in any other.
@@ -65,9 +65,7 @@ export function pullOf(env: NodeJS.ProcessEnv, read = (path: string) => readFile
     env.GITHUB_REPOSITORY &&
     env.LOOKBACK_REPOSITORY.toLowerCase() !== env.GITHUB_REPOSITORY.toLowerCase()
   )
-    throw new Error(
-      'For pull requests, leave out "repository". Lookback can only speak about those of the repository where it runs.'
-    );
+    throw new Error('Remove "repository". Lookback can only comment on pull requests in the repo where it runs.');
   const { number } = JSON.parse(read(env.GITHUB_EVENT_PATH)) as { number?: number };
   return Number.isInteger(number) ? number! : null;
 }
@@ -81,7 +79,7 @@ async function main(): Promise<number> {
   try {
     pull = pullOf(env);
   } catch (e) {
-    console.log(`::error title=Lookback did not run::${(e as Error).message}`);
+    console.log(`::error title=Lookback failed::${(e as Error).message}`);
     return 1;
   }
   if (pull === null && env.LOOKBACK_PUBLISH === 'true') {
@@ -98,7 +96,7 @@ async function main(): Promise<number> {
         )),
       why = obstacle(here, pages, page);
     if (why) {
-      console.log(`::error title=The history was not published::${why}`);
+      console.log(`::error title=Not published::${why}`);
       return 1;
     }
     address = pages!.html_url;

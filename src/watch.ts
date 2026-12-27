@@ -73,7 +73,7 @@ export class Watcher {
         () => false
       ))
     ) {
-      this.stopped = 'The history of this project was rewritten. Start Lookback again to see the new one.';
+      this.stopped = 'The branch was force-pushed. Restart Lookback to load the new history.';
       this.stop();
       return [];
     }

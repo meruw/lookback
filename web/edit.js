@@ -10,11 +10,11 @@
   document.body.insertAdjacentHTML(
     'beforeend',
     `<dialog id="alter" aria-labelledby="altert"><h2 id="altert"></h2><form method="dialog" style="display:block;margin:0">
-  <div id="alterw"><label for="alteri" class="mute">What should it say?</label><textarea id="alteri" maxlength="1500" spellcheck="true"></textarea><label class="opt" id="altera"><input type="checkbox" id="alterall"><b>Everywhere</b><span></span></label></div>
-  <div id="alterp"><div class="swap"><figure><img id="alterold" alt="The picture of now"><figcaption>Now</figcaption></figure><figure><img id="alternew" alt="The new picture"><figcaption>New</figcaption></figure></div><label class="btn" for="alterf">Choose a picture</label><input type="file" id="alterf" accept="image/*"></div>
-  <p class="mute" id="altern" role="status"></p><div class="ends2"><button value="no" formnovalidate>Cancel</button><button type="button" class="main" id="altery">Show me</button></div></form></dialog>`
+  <div id="alterw"><label for="alteri" class="mute">New text</label><textarea id="alteri" maxlength="1500" spellcheck="true"></textarea><label class="opt" id="altera"><input type="checkbox" id="alterall"><b>Everywhere</b><span></span></label></div>
+  <div id="alterp"><div class="swap"><figure><img id="alterold" alt="The current image"><figcaption>Now</figcaption></figure><figure><img id="alternew" alt="The new image"><figcaption>New</figcaption></figure></div><label class="btn" for="alterf">Choose an image</label><input type="file" id="alterf" accept="image/*"></div>
+  <p class="mute" id="altern" role="status"></p><div class="ends2"><button value="no" formnovalidate>Cancel</button><button type="button" class="main" id="altery">Preview</button></div></form></dialog>`
   );
-  const WORD = { button: 'the button', field: 'the field', heading: 'the title', link: 'the link', text: 'the text' };
+  const WORD = { button: 'the button', field: 'the field', heading: 'the heading', link: 'the link', text: 'the text' };
 
   /* The buttons under the life of a thing, for the app of now. The history asks for them when it draws itself. */
   L.alter = (life, i) => {
@@ -32,7 +32,7 @@
       return null;
     near = { view: L.view, box: [...box], kind: life.kind };
     return {
-      button: `<button data-alter${busy ? ' disabled' : ''}>${life.kind === 'picture' ? 'Change the picture' : 'Change the words'}</button>`
+      button: `<button data-alter${busy ? ' disabled' : ''}>${life.kind === 'picture' ? 'Replace image' : 'Edit text'}</button>`
     };
   };
   const head = () => L.data.commits.at(-1);
@@ -40,14 +40,14 @@
     if (busy || !near) return;
     const it = { ...near };
     busy = true;
-    L.say('Looking for it in the code…', false, true);
+    L.say('Searching the code…', false, true);
     const got = await L.post('/api/edit', { ask: true, view: it.view, box: it.box, head: head() });
     busy = false;
     $('toast').hidden = true;
     if (got.why) return L.say(got.why);
     mine = { ...it, ...got, thing: it.kind, data: null };
     const words = got.kind === 'words';
-    $('altert').textContent = words ? `Change ${WORD[it.kind] ?? 'the words'}` : 'Change the picture';
+    $('altert').textContent = words ? `Edit ${WORD[it.kind] ?? 'the text'}` : 'Replace image';
     $('alterw').hidden = !words;
     $('alterp').hidden = words;
     $('altery').disabled = !words;
@@ -57,16 +57,16 @@
       $('altera').hidden = got.places < 2;
       $('alterall').checked = false;
       $('altera').lastElementChild.textContent =
-        `The app says this in ${count(got.places, 'place', 'places')} of its code. Without this, only the one you clicked on changes.`;
+        `The code has this text in ${count(got.places, 'place', 'places')}. If unchecked, only the one you clicked changes.`;
       $('altern').textContent = got.long
-        ? 'This is only the beginning of a longer text. The rest stays as it is.'
-        : 'You see a real picture of the result before anything changes.';
+        ? 'Only the start of this text is shown. The rest stays the same.'
+        : 'You’ll see a preview before it’s saved.';
     } else {
       $('alterold').src = await crop(it);
       $('alternew').removeAttribute('src');
       $('alterf').value = '';
       $('altern').textContent =
-        `${got.path.split('/').at(-1)}${got.width ? `, ${got.width} by ${got.height} points` : ''}. ${/svg|gif|avif/.test(got.type) ? `The new one has to be a file of the same kind, ${got.path.slice(got.path.lastIndexOf('.'))}.` : 'The new one may have any size. Lookback makes it as large as it has to be.'}${got.sets ? ' Smaller or sharper screens get another file, and that one stays as it is.' : ''}`;
+        `${got.path.split('/').at(-1)}${got.width ? `, ${got.width} by ${got.height} points` : ''}. ${/svg|gif|avif/.test(got.type) ? `The new file has to be ${got.path.slice(got.path.lastIndexOf('.'))}.` : 'Any size works. It’s resized for you.'}${got.sets ? ' Versions for other screen sizes aren’t replaced.' : ''}`;
     }
     $('alter').returnValue = 'no';
     $('alter').showModal();
@@ -125,13 +125,13 @@
       mine.data = await fit(file, mine);
       $('alternew').src = mine.data;
       $('altern').textContent =
-        `${file.name} takes the place of ${mine.path.split('/').at(-1)}${mine.places > 1 ? `, and the other ${mine.places - 1} with the same picture stay` : ''}.`;
+        `${file.name} will replace ${mine.path.split('/').at(-1)}${mine.places > 1 ? `. ${mine.places - 1} other places with the same image stay the same` : ''}.`;
       $('altery').disabled = false;
     } catch (e) {
       $('altern').textContent =
         e.message === 'same'
-          ? `The old picture is a file of the kind ${mine.path.slice(mine.path.lastIndexOf('.'))}, so the new one has to be the same.`
-          : 'Your browser cannot read this picture. Try another file.';
+          ? `Please choose a ${mine.path.slice(mine.path.lastIndexOf('.'))} file.`
+          : 'This image can’t be opened. Try another file.';
     }
   });
   /* Asks for a real picture of the result, and then for a yes. */
@@ -142,7 +142,7 @@
     if (busy || (words && !text)) return;
     busy = true;
     $('altery').disabled = true;
-    $('altern').textContent = 'Changing it on a copy, and taking a picture of that…';
+    $('altern').textContent = 'Creating a preview…';
     const got = await L.post('/api/edit', {
       view: mine.view,
       box: mine.box,
@@ -159,11 +159,9 @@
     L.offer(got, at, {
       view: mine.view,
       title: `${got.title}?`,
-      yes: 'Keep it',
+      yes: 'Save',
       alt: 'The app with this change',
-      done: words
-        ? `It says “${text.length > 50 ? `${text.slice(0, 49)}…` : text}” now.`
-        : 'The new picture is in your app.'
+      done: words ? `Changed to “${text.length > 50 ? `${text.slice(0, 49)}…` : text}”.` : 'Replaced the image.'
     });
   }
   $('altery').addEventListener('click', show);

@@ -85,14 +85,11 @@ after(async () => {
 test('it shows before and after, and says what is lost and what breaks', async () => {
   const idea = await tryouts.one(pull(1, 'Lose a button', 'lose')),
     { text, pictures } = letter(site.project, site.album, idea)!;
+  assert.match(text, /^### Visual changes\n\n#### Home\n\n\| Before \| After \|/);
+  assert.match(text, /- Removed: \*\*Button “Rules”\*\*\n- Added: Link “Prices for @\u200bdana”/);
   assert.match(
     text,
-    /^### How your app looks with this pull request\n\n#### Home\n\n\| Today \| With this pull request \|/
-  );
-  assert.match(text, /- Gone: \*\*Button “Rules”\*\*\n- New: Link “Prices for @\u200bdana”/);
-  assert.match(
-    text,
-    /> \[!WARNING\]\n> Not right with it: Link “Prices for @\u200bdana” leads to a page that does not exist: \/gone\.html/
+    /> \[!WARNING\]\n> New problem: Link “Prices for @\u200bdana” goes to a page that doesn’t exist: \/gone\.html/
   );
   assert.match(text, /#### Home, on a phone/);
   assert.deepEqual(
@@ -122,36 +119,36 @@ test('nothing to see means no comment, but an old one is brought up to date', as
   assert.equal(comments.length, 0);
   comments.push({ pull: 3, body: `Old pictures ${MARK}` });
   assert.equal(await say(3, idea), 'https://example.com/0');
-  assert.match(comments[0]!.body, /^### Nothing you can see changes/);
+  assert.match(comments[0]!.body, /^### No visible changes/);
   assert.equal(comments.length, 1);
 });
 test('more work on it changes the comment instead of adding one', async () => {
   await say(4, await tryouts.one(pull(4, 'Break it', 'broken')));
   await say(4, await tryouts.one(pull(4, 'Break it', 'broken')));
   assert.equal(comments.length, 1);
-  assert.match(comments[0]!.body, /hard to read/);
+  assert.match(comments[0]!.body, /too little contrast/);
 });
 test('what cannot be shown any more is said, also when it is only on a phone', async () => {
   const idea = await tryouts.one(pull(5, 'Hang', 'hang')),
     { text } = letter(site.project, site.album, idea)!;
-  assert.deepEqual([idea.state, idea.lost], ['ready', [{ view: 1, why: 'It took too long to open.' }]]);
+  assert.deepEqual([idea.state, idea.lost], ['ready', [{ view: 1, why: 'The page took too long to load.' }]]);
   assert.match(
     text,
-    /#### Home, on a phone\n\n> \[!WARNING\]\n> This page can be seen today, but not with this pull request\. It took too long to open\./
+    /#### Home, on a phone\n\n> \[!WARNING\]\n> This page can’t be opened with this pull request\. The page took too long to load\./
   );
   // Nothing was compared, so nobody may say that nothing changes.
   const clash = letter(site.project, site.album, {
     ...idea,
     state: 'clash',
-    why: 'The app changed in the same places since then: index.html.',
+    why: 'Conflicts in index.html.',
     made: null,
     looks: [],
     lost: [],
-    broken: 'It did not open.'
+    broken: 'It couldn’t be opened.'
   })!;
   assert.match(
     clash.text,
-    /^### With this pull request, the app cannot be shown\n\n> \[!NOTE\][^]*index\.html[^]*It did not open\./
+    /^### This pull request breaks the app\n\n> \[!NOTE\][^]*index\.html[^]*It couldn’t be opened\./
   );
 });
 test('folders of this computer stay here, and building is no news', async () => {
@@ -168,9 +165,9 @@ test('folders of this computer stay here, and building is no news', async () => 
     say(2, {
       ...idea,
       state: 'failed',
-      broken: 'This version has to be built first. Start Lookback with --build if you trust this repository.'
+      broken: 'This version needs a build. Start Lookback with --build if you trust the project’s code.'
     }),
-    /building is off/
+    /builds are off/
   );
   assert.equal(comments.length, 0);
 });
@@ -180,10 +177,7 @@ test('people put the pictures there from the try-outs', () =>
     const card = at.locator('.card', { hasText: 'Lose a button' });
     // All branches get their picture first, and one of them never opens. A slow computer needs its time for that.
     await card.locator('[data-post]').waitFor({ timeout: 240_000 });
-    assert.match(
-      await card.innerText(),
-      /Not right with it: Link “Prices for @dana” leads to a page that does not exist/
-    );
+    assert.match(await card.innerText(), /New problem: Link “Prices for @dana” goes to a page that doesn’t exist/);
     assert.equal(await at.locator('[data-post]').count(), 1);
     await card.locator('[data-post]').dblclick();
     await card.getByText('on the pull request').locator('visible=true').first().waitFor();

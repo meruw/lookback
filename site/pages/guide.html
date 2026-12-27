@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{about}}" />
+    <link rel="canonical" href="https://lookback.meruw.dev/{{path}}" />
+    <link rel="icon" href="{{up}}icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#100f0e" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="{{title}}" />
+    <meta property="og:description" content="{{about}}" />
+    <meta property="og:url" content="https://lookback.meruw.dev/{{path}}" />
+    <meta property="og:image" content="https://lookback.meruw.dev/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"
+    />
+    <link rel="stylesheet" href="{{up}}style.css" />
+    <link rel="stylesheet" href="{{up}}pages.css" />
+    <script type="module" src="{{up}}page.js"></script>
+  </head>
+  <body>
+    <header class="bar" id="top">
+      <a class="name" href="{{up}}">lookback</a>
+      <nav aria-label="Main">
+        <a href="{{up}}demo/">Demo</a>
+        <a href="{{up}}guide/" aria-current="page">Guide</a>
+        <a href="https://github.com/meruw/lookback">GitHub</a>
+      </nav>
+    </header>
+    <div class="guide">
+      <aside>
+        <nav class="tabs" aria-label="Guide">{{pages}}</nav>
+        <details class="toc" open>
+          <summary>On this page</summary>
+          <nav aria-label="On this page">{{contents}}</nav>
+        </details>
+      </aside>
+      <main>
+        {{html}}
+        <p class="source"><a href="{{source}}">Edit this page on GitHub</a></p>
+      </main>
+    </div>
+    <footer>
+      <div class="end">
+        <nav aria-label="Lookback">
+          <a href="{{up}}demo/">Demo</a>
+          <a href="{{up}}guide/">Guide</a>
+          <a href="https://github.com/meruw/lookback">GitHub</a>
+          <a href="https://github.com/meruw/lookback/releases">Releases</a>
+          <a href="https://github.com/meruw/lookback/issues">Report a problem</a>
+          <a href="mailto:support@meruw.dev">support@meruw.dev</a>
+        </nav>
+        <p>Made by <a href="https://github.com/meruw">meruw</a>. MIT license.</p>
+      </div>
+      <a class="mark" href="#top" aria-label="Back to top"
+        ><span aria-hidden="true">l<b>o</b><b>o</b>kback</span></a
+      >
+    </footer>
+  </body>
+</html>

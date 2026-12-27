@@ -44,7 +44,7 @@ type Picture = { png: Buffer; at: number; width: number; height: number };
 
 /** Unpacks a PNG as browsers write them: 8 bits per color, no interlacing. */
 function open(png: Buffer): Picture {
-  const wrong = new Error('This is not a picture that Lookback took.');
+  const wrong = new Error('This isn’t a screenshot from Lookback.');
   if (png.length < 33 || png.readUInt32BE(0) !== 0x89504e47 || png[24] !== 8 || png[28] !== 0) throw wrong;
   const parts: Buffer[] = [];
   for (let at = 8; at + 12 <= png.length;) {

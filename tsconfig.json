@@ -16,5 +16,5 @@
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "test", "engine", "action"]
+  "include": ["src", "test", "engine", "action", "site"]
 }

@@ -98,16 +98,13 @@ test('pages that are alike are counted, not opened', () => {
 });
 test('a page that sends people on is no screen of its own', () => {
   assert.equal(at('/old.html').state, 'failed');
-  assert.match(at('/old.html').why!, /leads to “Our courts”/);
+  assert.match(at('/old.html').why!, /Redirects to “Our courts”/);
   assert.ok(!atlas.spots.some(s => s.to.includes(atlas.spots.indexOf(at('/old.html')))));
 });
 test('it says what is wrong on every screen', () => {
   assert.deepEqual(
     at('/courts/indoor.html').problems.map(p => p.text),
-    [
-      'Link “Prices” leads to a page that does not exist: /prices',
-      'Text “Only in winter” is hard to read: its color is too close to the background'
-    ]
+    ['Link “Prices” goes to a page that doesn’t exist: /prices', 'Text “Only in winter” has too little contrast']
   );
 });
 test('the second walk needs no new pictures, and the first one is still there', async () => {
@@ -158,10 +155,13 @@ test('screens behind a hash, links in a closed menu and files that are gone', as
     );
     await other.visit(async at => {
       await at.locator('[data-room=map]').click();
-      await at.locator('#room h1').getByText('Your app has').waitFor();
+      await at
+        .locator('#room h1')
+        .getByText(/^\d+ pages?$/)
+        .waitFor();
       assert.match(
         await at.locator('.wrongs').innerText(),
-        /Link “Menu” leads to a page that does not exist: \/menu\.pdf/
+        /Link “Menu” goes to a page that doesn’t exist: \/menu\.pdf/
       );
     });
   } finally {
@@ -171,18 +171,15 @@ test('screens behind a hash, links in a closed menu and files that are gone', as
 test('people see the whole app at once', () =>
   site.visit(async at => {
     await at.locator('[data-room=map]').click();
-    await at.locator('#room h1').getByText('Your app has 8 screens').waitFor();
+    await at.locator('#room h1').getByText('8 pages').waitFor();
     assert.equal(await at.locator('.spot.missing').count(), 1);
     assert.ok((await at.locator('.lines path').count()) >= 4);
     assert.match(
       await at.locator('.wrongs').innerText(),
-      /“Prices” leads to a page that does not exist: \/prices\s+On “Home”/
+      /“Prices” goes to a page that doesn’t exist: \/prices\s+On “Home”/
     );
     await at.locator('.spot', { hasText: 'Inside' }).click();
-    assert.match(
-      await at.locator('#spot').innerText(),
-      /Inside\s+\/courts\/indoor\.html\s+People get here from Our courts\./
-    );
+    assert.match(await at.locator('#spot').innerText(), /Inside\s+\/courts\/indoor\.html\s+Linked from Our courts\./);
     assert.match(await at.locator('#sdo').innerText(), /--page "courts\/indoor\.html"/);
     assert.match(
       (await at.locator('#sdo a').getAttribute('href'))!,

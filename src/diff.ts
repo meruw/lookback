@@ -64,6 +64,9 @@ export type Change = {
   boxes: Box[];
   /** Where the places of something that is gone would be now, when the page around them moved. */
   now?: Box[];
+  /** Where the places of anything else were before, when that is another place. For something new, it is where the page
+   * opened to make room for it. */
+  was?: Box[];
   /** What was lost, as "kind name", so that it can be recognized when it comes back. */
   who?: string[];
 };
@@ -75,7 +78,7 @@ export const WORD: Record<Kind, [one: string, many: string]> = {
   field: ['Field', 'fields'],
   heading: ['Title', 'titles'],
   link: ['Link', 'links'],
-  picture: ['Picture', 'pictures'],
+  picture: ['Image', 'images'],
   text: ['Text', 'paragraphs']
 };
 const KINDS = Object.keys(WORD) as Kind[];
@@ -338,13 +341,13 @@ export function comparePages(
       after.blocked
         ? {
             type: 'changed',
-            text: `The way to this screen is blocked: “${clip(after.blocked)}” is not there`,
+            text: `This screen can’t be reached: “${clip(after.blocked)}” is missing`,
             loud: true,
             boxes: []
           }
         : {
             type: 'changed',
-            text: `The way to this screen is open: “${clip(before.blocked!)}” is there`,
+            text: `This screen can be reached again: “${clip(before.blocked!)}” is back`,
             loud: false,
             boxes: []
           }
@@ -353,37 +356,47 @@ export function comparePages(
     gone = away.filter(i => !broken(i, after)),
     fresh = came.filter(i => !broken(i, before)),
     out: Change[] = [];
-  const changed = (text: string, boxes: Box[] = [], loud = false) => out.push({ type: 'changed', text, loud, boxes });
+  const changed = (text: string, boxes: Box[] = [], loud = false, was?: Box[]) =>
+    out.push({ type: 'changed', text, loud, boxes, ...(was && { was }) });
 
   // Its place may have closed when it did not arrive. Then it is not on the page, but nobody took it out either.
   for (const i of away)
-    if (!gone.includes(i)) changed(`Picture ${quote(i, before)} does not load any more`, [i.box], true);
-  for (const i of came) if (!fresh.includes(i)) changed(`Picture ${quote(i, after)} loads again`, [i.box]);
+    if (!gone.includes(i)) changed(`Image ${quote(i, before)} doesn’t load anymore`, [i.box], true, [i.box]);
+  for (const i of came) if (!fresh.includes(i)) changed(`Image ${quote(i, after)} loads again`, [i.box]);
   let recolored = 0;
   /** Places of what comes from somewhere else, and was there only once. */
   const unsure: Box[] = [];
-  const bigger: Item[] = [],
-    smaller: Item[] = [],
+  const bigger: [Item, Item][] = [],
+    smaller: [Item, Item][] = [],
     reworded: [Item, Item][] = [];
   for (const [a, b] of pairs) {
     if (a.kind !== b.kind)
-      changed(`${WORD[a.kind][0]} ${quote(b, after)} is now a ${WORD[b.kind][0].toLowerCase()}`, [b.box]);
+      changed(`${WORD[a.kind][0]} ${quote(b, after)} is now a ${WORD[b.kind][0].toLowerCase()}`, [b.box], false, [
+        a.box
+      ]);
     if (b.covered && !a.covered)
-      changed(`${WORD[b.kind][0]} ${quote(b, after)} is covered by something else`, [b.box], true);
+      changed(`${WORD[b.kind][0]} ${quote(b, after)} is covered by something else`, [b.box], true, [a.box]);
     // The name of a picture is a description for screen readers: nobody sees it change.
     // Nobody sees another name for those who listen to the page either.
     if (a.name !== b.name && b.kind !== 'picture' && words(a) !== words(b)) {
       if (b.kind === 'text') reworded.push([a, b]);
-      else changed(`${WORD[b.kind][0]} ${quote(a, before)} now says ${quoteChange(a.name, b.name)}`, [b.box]);
+      else
+        changed(`${WORD[b.kind][0]} ${quote(a, before)} now says ${quoteChange(a.name, b.name)}`, [b.box], false, [
+          a.box
+        ]);
     }
     // The words on it changed, and its name for those who listen to the page did not.
     else if (b.kind !== 'picture' && words(a) !== words(b) && b.shown)
-      changed(`${WORD[b.kind][0]} ${quote(b, after)} now shows ${quoteChange(words(a), b.shown)}`, [b.box]);
+      changed(`${WORD[b.kind][0]} ${quote(b, after)} now shows ${quoteChange(words(a), b.shown)}`, [b.box], false, [
+        a.box
+      ]);
     // A picture that did not arrive is smaller, but that is not what happened to it. When it comes from somewhere
     // else, it is not the project that changed.
     if (!!a.lacks !== !!b.lacks) {
       if (b.src ?? a.src)
-        changed(`Picture ${quote(b, after)} ${b.lacks ? 'does not load any more' : 'loads again'}`, [b.box], !!b.lacks);
+        changed(`Image ${quote(b, after)} ${b.lacks ? 'doesn’t load anymore' : 'loads again'}`, [b.box], !!b.lacks, [
+          a.box
+        ]);
       else unsure.push(a.box, b.box);
       continue;
     }
@@ -394,16 +407,19 @@ export function comparePages(
         : b.size / Math.max(1, a.size);
     // Of the texts, only those as large as a title.
     if (b.kind === 'text' && Math.max(a.size, b.size) < 24) continue;
-    if (ratio >= 1.2) bigger.push(b);
-    if (ratio <= 1 / 1.2) smaller.push(b);
+    if (ratio >= 1.2) bigger.push([a, b]);
+    if (ratio <= 1 / 1.2) smaller.push([a, b]);
   }
-  const sized = (items: Item[], word: string) => {
+  const sized = (items: [Item, Item][], word: string) => {
     if (items.length > 3)
       changed(
-        `${items.length} things are ${word}`,
-        items.map(i => i.box)
+        `${items.length} elements are ${word}`,
+        items.map(([, b]) => b.box),
+        false,
+        items.map(([a]) => a.box)
       );
-    else for (const i of items) changed(`${WORD[i.kind][0]} ${quote(i, after)} is ${word}`, [i.box]);
+    else
+      for (const [a, b] of items) changed(`${WORD[b.kind][0]} ${quote(b, after)} is ${word}`, [b.box], false, [a.box]);
   };
   sized(bigger, 'bigger');
   sized(smaller, 'smaller');
@@ -411,13 +427,15 @@ export function comparePages(
     changed(
       reworded.length === 1
         ? `Text now reads ${quoteChange(reworded[0]![0].name, reworded[0]![1].name)}`
-        : `${reworded.length} paragraphs reworded`,
-      reworded.map(([, b]) => b.box)
+        : `${reworded.length} paragraphs changed`,
+      reworded.map(([, b]) => b.box),
+      false,
+      reworded.map(([a]) => a.box)
     );
   const small = out.length;
-  if (!sameColor(before.back, after.back)) changed('New background');
+  if (!sameColor(before.back, after.back)) changed('New background color');
   else if (pairs.length && recolored / pairs.length > 0.4) changed('New colors');
-  if (before.font !== after.font) changed('New lettering');
+  if (before.font !== after.font) changed('New font');
   // Small moves are normal. Losing the first screen is not, even when nothing is missing.
   const top = (i: Item) => i.box[1] + i.box[3] / 2 < after.fold && i.box[1] + i.box[3] > 0;
   const was = pairs.filter(([a]) => top(a)),
@@ -428,7 +446,7 @@ export function comparePages(
     changed('Most of the first screen came into view');
   const everywhere = out.length > small;
   // Without its data, nobody knows whether the page before was fine.
-  if (after.errors && !before.errors && !before.missing) changed('The page reports an error', [], true);
+  if (after.errors && !before.errors && !before.missing) changed('New JavaScript error', [], true);
 
   const all = [...group('gone', gone, before), ...group('new', fresh, after), ...out];
   // When the whole page looks new, pointing at every place says nothing.
@@ -464,8 +482,14 @@ export function comparePages(
         boxes: []
       });
   }
-  if (below?.bands.length)
-    for (const c of all) if (c.type === 'gone' && c.boxes.length) c.now = c.boxes.map(b => carried(b, below.bands));
+  if (below?.bands.length) {
+    const back = below.bands.map(([a, b, c, d]): Band => [c, d, a, b]);
+    for (const c of all.filter(c => c.boxes.length))
+      if (c.type === 'gone') c.now = c.boxes.map(b => carried(b, below.bands));
+      else c.was ??= c.boxes.map(b => carried(b, back));
+  }
+  // What stayed where it was needs to be told only once.
+  for (const c of all) if (c.was && String(c.was) === String(c.boxes)) delete c.was;
   const order = ['gone', 'new', 'changed'];
   return all.sort((a, b) => Number(b.loud) - Number(a.loud) || order.indexOf(a.type) - order.indexOf(b.type));
 }

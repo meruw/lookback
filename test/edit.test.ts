@@ -135,8 +135,8 @@ test('only what is different is touched', () => {
   assert.equal(to('Four red clay courts by the river'), '<p>Four red <a href="/c">clay courts</a> by the river</p>');
   assert.equal(to('Four clay courts by river'), '<p>Four <a href="/c">clay courts</a> by river</p>');
   assert.equal(to('Four courts by the river'), '<p>Four <a href="/c">courts</a> by the river</p>');
-  assert.throws(() => to('Many places near the river'), /looks different from the rest/);
-  assert.throws(() => to('Four clay courts by the river'), /says that already/);
+  assert.throws(() => to('Many places near the river'), /has its own style/);
+  assert.throws(() => to('Four clay courts by the river'), /already the same/);
 });
 test('it knows what kind of picture a file is, and how large', () => {
   const png = PNG.sync.write(new PNG({ width: 30, height: 20 }));
@@ -256,7 +256,7 @@ test('or all of them, when people say so', async () => {
 test('words that the app puts together are refused, and nothing changes', async () => {
   const at = head,
     got = await ask({ box: boxOf('2 courts are free', 'text'), text: '3 courts are free' });
-  assert.deepEqual([got.status, /not written in the code as you see them/.test(got.why!)], [409, true]);
+  assert.deepEqual([got.status, /isn’t in the code/.test(got.why!)], [409, true]);
   assert.equal((await ask({ box: [1, 2, 3, 4], text: 'x' })).status, 409);
   assert.equal((await ask({ box: boxOf('Book a court', 'heading'), text: '  ' })).status, 409);
   assert.equal(head, at);
@@ -271,21 +271,17 @@ test('words that are put together from two parts change in the part where they a
     /one: 'This made me', two: 'think of you & me\.'/
   );
   assert.match((await ask({ box, text: 'This makes us think of you.' })).why ?? 'none', /none/, 'inside of one part');
-  assert.match(
-    (await ask({ box, text: 'Nobody ever thought of you.' })).why!,
-    /not written in the code as you see them/,
-    'over both'
-  );
+  assert.match((await ask({ box, text: 'Nobody ever thought of you.' })).why!, /isn’t in the code/, 'over both');
 });
 test('a picture is replaced in its own file', async () => {
   const box = boxOf('A court', 'picture'),
     about = await ask({ ask: true, box }),
     fresh = square(20, 90, 200, 240);
   assert.deepEqual([about.path], ['court.png']);
-  assert.match((await ask({ box, data: Buffer.from('hello').toString('base64') })).why!, /is no picture/);
+  assert.match((await ask({ box, data: Buffer.from('hello').toString('base64') })).why!, /isn’t an image/);
   assert.match(
     (await ask({ box, data: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64') })).why!,
-    /has to be the same/
+    /choose a \.png file/
   );
   const made = await ask({ box, data: `data:image/png;base64,${fresh.toString('base64')}` });
   assert.equal(made.status, 200, made.why);
@@ -410,10 +406,10 @@ test('what looks like the right place in the code, and is not', async t => {
     file(await to({ box: box('Reserve'), text: 'Start' }), 'index.html'),
     /aria-label="Reserve a court">Start</
   );
-  assert.match((await to({ ask: true, box: box('Close') })).why!, /no words to see/);
+  assert.match((await to({ ask: true, box: box('Close') })).why!, /no text here|label for screen readers/);
   // The code shows one thing or another by this name.
   const cost = await to({ box: box('Prices'), text: 'Costs' });
-  assert.match(cost.warnings?.join() ?? '', /uses these words to decide something/);
+  assert.match(cost.warnings?.join() ?? '', /uses this text in its logic/);
   assert.match(file(cost, 'tabs.js'), /'Costs'\][\s\S]*=== 'Prices'/);
   assert.match(file(await to({ box: box('Prices'), text: "Today's", all: true }), 'about.js'), /<h2>Today’s<\/h2>'/);
 

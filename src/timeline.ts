@@ -193,7 +193,7 @@ export function versionBy(
 }
 
 const title = (c: Commit) => c.message.split('\n')[0]!.trim();
-const whole = (type: 'gone' | 'new'): Change => ({ type, text: 'This whole page', loud: type === 'gone', boxes: [] });
+const whole = (type: 'gone' | 'new'): Change => ({ type, text: 'Entire page', loud: type === 'gone', boxes: [] });
 
 /** Pictures of a page and what is on it. The part below the first screen can be large, so it stays in its
  * file until somebody needs it. */
@@ -433,7 +433,7 @@ export class Album {
       last = versions.at(-1),
       from = versions.find(v => v.sha === sameAs),
       origin = this.#same.get(sameAs) ?? sameAs;
-    if (!last || !from) throw new Error('That version has no picture.');
+    if (!last || !from) throw new Error('This version has no screenshot.');
     this.#same.set(commit.sha, origin);
     this.#days.set(commit.sha, this.#days.get(sameAs) ?? from.date);
     const looks = await Promise.all(
@@ -471,7 +471,7 @@ export class Album {
     const { versions, views } = this.timeline,
       last = versions.at(-1),
       shots = await this.#capture(commit, camera, source, 0, []);
-    if (!shots.some(taken)) throw shots.find(s => s instanceof Error) ?? new Error('There would be no web page.');
+    if (!shots.some(taken)) throw shots.find(s => s instanceof Error) ?? new Error('The result has no web page.');
     const looks = await Promise.all(
       shots.map(async (shot, i): Promise<Look | null> => {
         const known = this.#latest[i],
@@ -788,7 +788,7 @@ export class Album {
           const shoot = () => camera.shoot(place.at(v.page), commit.date, v);
           // A busy computer or a slow server is no reason to leave a version out. Pages that never open are.
           const { png, rest, page } = await shoot().catch((e: unknown) => {
-            if (!/too long to open|ERR_CONNECTION/.test(String(e)) || this.#again-- <= 0) throw e;
+            if (!/too long to load|ERR_CONNECTION/.test(String(e)) || this.#again-- <= 0) throw e;
             return shoot();
           });
           if (page.weight) page.weight.from = place.kind;
@@ -874,7 +874,7 @@ export class Album {
         continue;
       }
       if (!got.some(taken)) {
-        fail(got.find(s => s instanceof Error)?.message ?? 'There is no web page in this version.');
+        fail(got.find(s => s instanceof Error)?.message ?? 'This version has no web page.');
         continue;
       }
       const looks = await Promise.all(

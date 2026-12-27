@@ -8,9 +8,9 @@
     mine = null;
   document.body.insertAdjacentHTML(
     'beforeend',
-    `<dialog id="vow" aria-labelledby="vowt"><h2 id="vowt"></h2><p>Lookback looks for it in every new version, in every try-out and on every pull request, and says so when it would be lost.</p>
-  <form method="dialog" style="display:block;margin:0"><label class="opt" id="vowa"><input type="checkbox" id="vowtop"><b>Without scrolling</b><span>It has to be on the first screen, with nothing in front of it.</span></label><label class="opt"><input type="checkbox" id="vowwords"><b>With exactly these words</b><span>Otherwise it may be reworded, as long as it is still the same thing.</span></label>
-  <p class="mute" id="vown" style="margin:12px 0 0"></p><div style="display:flex;flex-direction:row-reverse;gap:8px;margin-top:18px"><button value="yes" class="main">It must stay</button><button value="no" formnovalidate>Cancel</button></div></form></dialog>`
+    `<dialog id="vow" aria-labelledby="vowt"><h2 id="vowt"></h2><p>You’ll get a warning if a new version, a branch or a pull request removes it.</p>
+  <form method="dialog" style="display:block;margin:0"><label class="opt" id="vowa"><input type="checkbox" id="vowtop"><b>Visible without scrolling</b></label><label class="opt"><input type="checkbox" id="vowwords"><b>Exact text</b><span>Otherwise the text can change.</span></label>
+  <p class="mute" id="vown" style="margin:12px 0 0"></p><div style="display:flex;flex-direction:row-reverse;gap:8px;margin-top:18px"><button value="yes" class="main">Mark as required</button><button value="no" formnovalidate>Cancel</button></div></form></dialog>`
   );
   const vs = () => L.data.versions,
     page = view => L.data.views[view].name,
@@ -29,26 +29,26 @@
     /* It has other words now. People can say that those are the right ones. */
     const anew =
       there && there.name !== name && mine && L.data.restores
-        ? ` It was called “${esc(there.name.length > 40 ? `${there.name.slice(0, 39)}…` : there.name)}” then. <button class="link" data-vow="make ${esc(there.id)}">Keep the new words</button>`
+        ? ` It was “${esc(there.name.length > 40 ? `${there.name.slice(0, 39)}…` : there.name)}” then. <button class="link" data-vow="make ${esc(there.id)}">Use the new text</button>`
         : '';
     if (there)
       return {
-        note: `<p class="mute" style="margin:0">${there.state === 'broken' ? 'You said that this must stay, and it did not.' : 'You said that this must stay.'} <button class="link" data-vow="see">See it in the check-up</button>${anew}</p>`
+        note: `<p class="mute" style="margin:0">${there.state === 'broken' ? 'This required element is missing.' : 'This element is required.'} <button class="link" data-vow="see">View in check-up</button>${anew}</p>`
       };
-    return mine && L.data.restores ? { button: '<button data-vow="make">This must stay</button>' } : null;
+    return mine && L.data.restores ? { button: '<button data-vow="make">Mark as required</button>' } : null;
   }
-  const WORD = { button: 'Button', field: 'Field', heading: 'Title', link: 'Link', picture: 'Picture', text: 'Text' };
+  const WORD = { button: 'Button', field: 'Field', heading: 'Title', link: 'Link', picture: 'Image', text: 'Text' };
   function make(instead) {
     const V = L.data.views[mine.view],
       up = mine.box[1] + Math.min(mine.box[3], 40) <= V.height;
     $('vowt').textContent =
-      `${WORD[mine.kind]} “${mine.name.length > 60 ? `${mine.name.slice(0, 59)}…` : mine.name}” must stay`;
+      `${WORD[mine.kind]} “${mine.name.length > 60 ? `${mine.name.slice(0, 59)}…` : mine.name}” is required`;
     $('vowtop').checked = up && /button|field/.test(mine.kind);
     $('vowtop').disabled = !up;
     $('vowa').classList.toggle('off', !up);
     $('vowwords').checked = false;
     $('vown').textContent =
-      `It is kept on GitHub with ${L.data.repo}, away from the code.${new Set(L.data.views.map(v => v.screen)).size > 1 ? ' If it is there on a computer and on a phone, it has to stay on both, and without scrolling where that is so today.' : ''}`;
+      `Saved in ${L.data.repo} on GitHub, outside your branches.${new Set(L.data.views.map(v => v.screen)).size > 1 ? ' Applies to desktop and phone if it’s on both.' : ''}`;
     $('vow').returnValue = 'no';
     $('vow').showModal();
     $('vow').onclose = async () => {
@@ -65,13 +65,13 @@
       await load();
       L.history();
       L.redraw();
-      L.say('Lookback keeps an eye on it from now on.');
+      L.say('Marked as required.');
     };
   }
   async function load() {
     const got = await fetch('/api/promises')
       .then(r => r.json())
-      .catch(() => ({ why: 'Lookback did not answer.' }));
+      .catch(() => ({ why: 'Lookback didn’t respond.' }));
     const first = !P;
     P = got.promises ?? P ?? [];
     problem = got.why ?? null;
@@ -84,15 +84,15 @@
       row = (p, n) => {
         const text =
           p.state === 'broken'
-            ? `Not since ${day(p.since)}, with “${p.since.title}”: ${p.why}.`
+            ? `Missing since ${day(p.since)}, in “${p.since.title}”: ${p.why}.`
             : p.state === 'unsure'
               ? p.why
               : p.back
-                ? `There again since ${day(p.back)}, with “${p.back.title}”.`
+                ? `Restored on ${day(p.back)}, in “${p.back.title}”.`
                 : `In every version since ${day(p.from)}.`;
-        return `<li class="${p.state === 'broken' ? 'loud' : ''}"><div class="see">${p.view !== null && p.box && p.shown !== null && p.box[1] + p.box[3] / 2 < L.endOf(p.shown, p.view) ? `<canvas data-pr="${n}"></canvas>` : 'No picture'}</div><div><b>${esc(p.text)}</b><p class="state">${esc(text)}</p>${p.says && p.state === 'kept' ? `<p>It says “${esc(p.says)}” now.</p>` : ''}</div><div class="do">${p.state === 'broken' ? `<button data-vow="where ${n}">See where it was lost</button>${L.data.wishes ? `<button data-vow="fix ${n}">Ask for a fix</button>` : ''}` : ''}${can ? `<button data-vow="drop ${n}">It may go</button>` : ''}</div></li>`;
+        return `<li class="${p.state === 'broken' ? 'loud' : ''}"><div class="see">${p.view !== null && p.box && p.shown !== null && p.box[1] + p.box[3] / 2 < L.endOf(p.shown, p.view) ? `<canvas data-pr="${n}"></canvas>` : 'No screenshot'}</div><div><b>${esc(p.text)}</b><p class="state">${esc(text)}</p>${p.says && p.state === 'kept' ? `<p>Current text: “${esc(p.says)}”</p>` : ''}</div><div class="do">${p.state === 'broken' ? `<button data-vow="where ${n}">View commit</button>${L.data.wishes ? `<button data-vow="fix ${n}">Request a fix</button>` : ''}` : ''}${can ? `<button data-vow="drop ${n}">Remove</button>` : ''}</div></li>`;
       };
-    return `<section class="vows"><h2>What must stay</h2>${problem ? `<p class="mute">${esc(problem)}</p>` : ''}${P.length ? `<ul class="rows">${P.map(row).join('')}</ul>` : `<p class="mute">${can ? 'Nothing yet. In the history, click on a button that people cannot do without, and choose “This must stay”. When an agent takes it away, you see it here, and GitHub shows it on the pull request.' : `Nothing yet. ${esc(L.off())}`}</p>`}</section>`;
+    return `<section class="vows"><h2>Required elements</h2>${problem ? `<p class="mute">${esc(problem)}</p>` : ''}${P.length ? `<ul class="rows">${P.map(row).join('')}</ul>` : `<p class="mute">${can ? 'None yet. Click an element in the history and choose “Mark as required”.' : `None yet. ${esc(L.off())}`}</p>`}</section>`;
   }
   function ready() {
     for (const c of document.querySelectorAll('#room canvas[data-pr]')) {
@@ -119,7 +119,7 @@
         kind: p.kind,
         name: p.says ?? p.name,
         text: L.quiet(
-          `Bring this back: ${p.text}.\nIt must stay, but ${p.why} since “${p.since.title.slice(0, 200)}” (${p.since.sha.slice(0, 7)}).`
+          `Bring this back: ${p.text}.\nIt’s a required element, but ${p.why} since “${p.since.title.slice(0, 200)}” (${p.since.sha.slice(0, 7)}).`
         )
       });
     b.disabled = true;

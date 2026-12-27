@@ -141,7 +141,7 @@ test('what goes wrong is said in one sentence', async () => {
   assert.deepEqual(await post('/api/open', { name: 'dana/broken', settings: {} }), [
     409,
     {
-      why: 'GitHub does not show dana/broken to you. Check the name, and with gh auth status the account you are using.'
+      why: 'dana/broken wasn’t found, or you don’t have access. Run gh auth status to check your account.'
     }
   ]);
   assert.equal((await post('/api/open', { name: '../../etc', settings: {} }))[0], 400);
@@ -172,7 +172,7 @@ test('the thing on the desktop starts Lookback, and never replaces something els
   assert.ok(existsSync(file));
   await shortcut(dir);
   writeFileSync(file, 'mine');
-  await assert.rejects(shortcut(dir), /already something called/);
+  await assert.rejects(shortcut(dir), /already a file called/);
   assert.equal(readFileSync(file, 'utf8'), 'mine');
 });
 test('people find a project, set it up and open it', async () => {
@@ -187,7 +187,7 @@ test('people find a project, set it up and open it', async () => {
     await page.locator('#web li').first().waitFor();
     assert.equal(await page.locator('#web li').count(), 2);
     assert.match(await page.locator('#web').innerText(), /dana\/<b>odd<\/b>/);
-    assert.equal(await page.locator('#rest summary').innerText(), '1 that may have no page to show');
+    assert.equal(await page.locator('#rest summary').innerText(), '1 without a web page');
     await page.locator('#q').fill('court');
     assert.equal(await page.locator('#web li').count(), 1);
     await page.locator('#web button').click();
@@ -210,7 +210,7 @@ test('people find a project, set it up and open it', async () => {
     // Somebody else's project cannot be changed.
     await page.locator('#q').fill('https://github.com/other/app');
     await page.locator('#find button').click();
-    await page.getByText('You cannot add to this project').waitFor();
+    await page.getByText('You don’t have write access to this repo').waitFor();
     assert.equal(await page.locator('[name=restore]').isDisabled(), true);
     assert.equal(await page.locator('[name=build]').isChecked(), false);
     assert.deepEqual(wrong, []);

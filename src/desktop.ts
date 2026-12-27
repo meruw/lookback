@@ -39,7 +39,7 @@ async function desktop(): Promise<string> {
           ? await ask('xdg-user-dir', ['DESKTOP'])
           : '',
     at = told || join(homedir(), 'Desktop');
-  if (!(await stat(at).catch(() => null))?.isDirectory()) throw new Error('Lookback did not find your desktop.');
+  if (!(await stat(at).catch(() => null))?.isDirectory()) throw new Error('Your desktop folder wasn’t found.');
   return at;
 }
 
@@ -66,7 +66,7 @@ export async function shortcut(folder?: string): Promise<string> {
     file = join(folder ?? (await desktop()), name),
     there = await readFile(file, 'utf8').catch(() => null);
   if (there !== null && !there.includes(COMMAND))
-    throw new Error(`There is already something called ${name} on your desktop.`);
+    throw new Error(`There’s already a file called ${name} on your desktop.`);
   await writeFile(file, text);
   if (process.platform !== 'win32') await chmod(file, 0o755);
   return name;

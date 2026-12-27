@@ -3,7 +3,7 @@
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'web/', 'engine/target/'] },
+  { ignores: ['dist/', 'web/', 'site/*.js', 'engine/target/'] },
   ...tseslint.configs.recommendedTypeChecked,
   {
     languageOptions: {

@@ -137,7 +137,7 @@ test('only the versions a person could tell apart are kept', () => {
   assert.deepEqual(timeline.versions[1]!.unseen, ['Write the readme', 'Tidy the styles']);
 });
 test('a new look is noticed', () => {
-  assert.ok(said('Club colors')!.includes('changed: New background'));
+  assert.ok(said('Club colors')!.includes('changed: New background color'));
 });
 test('a reworded button is noticed', () => {
   assert.deepEqual(said('Clearer button'), ['changed: Button “Submit” now says “Book court 3”']);

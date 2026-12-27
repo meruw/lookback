@@ -111,7 +111,7 @@ export function readStyle(): Style {
   const family = (css: string) => {
     const first = css.split(',')[0]!.replace(/["']/g, '').trim();
     return /^(-apple-system|blinkmacsystemfont|system-ui|ui-sans-serif|segoe ui|sans-serif)$/i.test(first)
-      ? 'The one of the device'
+      ? 'System font'
       : first;
   };
   const shown = (el: Element, r: DOMRect) =>
@@ -318,11 +318,11 @@ function gather<T extends Told>(
   return [...all.values()].sort((a, b) => b.n - a.n);
 }
 
-const corner = (n: number) => (n === 999 ? 'fully round ends' : n ? `corners of ${n} px` : 'square corners'),
+const corner = (n: number) => (n === 999 ? 'fully rounded corners' : n ? `${n}px corners` : 'square corners'),
   weight = (n: number) =>
-    n >= 700 ? 'bold' : n >= 600 ? 'half bold' : n >= 500 ? 'medium' : n < 400 ? 'thin' : 'normal';
+    n >= 700 ? 'bold' : n >= 600 ? 'semibold' : n >= 500 ? 'medium' : n < 400 ? 'thin' : 'normal';
 const called = (t: { name: string }) =>
-  t.name ? `“${t.name.length > 40 ? `${t.name.slice(0, 39)}…` : t.name}”` : 'one without a name';
+  t.name ? `“${t.name.length > 40 ? `${t.name.slice(0, 39)}…` : t.name}”` : 'a button without text';
 
 /** What is almost the same as something that is used more. */
 function odds({ colors, letters, buttons }: Pick<Taste, 'colors' | 'letters' | 'buttons'>): Odd[] {
@@ -338,8 +338,8 @@ function odds({ colors, letters, buttons }: Pick<Taste, 'colors' | 'letters' | '
       out.push({
         kind: 'color',
         pair: [near.at, i],
-        text: `${near.o.hex} and ${c.hex} look almost the same`,
-        wish: `Use one color instead of two that look almost the same: ${near.o.hex} everywhere, also where it is ${c.hex} now, as in ${called(c)}.`
+        text: `${near.o.hex} and ${c.hex} are almost the same`,
+        wish: `Replace ${c.hex} with ${near.o.hex}, which is almost the same. Example: ${called(c)}.`
       });
   }
   for (const [i, l] of letters.entries()) {
@@ -357,8 +357,8 @@ function odds({ colors, letters, buttons }: Pick<Taste, 'colors' | 'letters' | '
       out.push({
         kind: 'size',
         pair: [near, i],
-        text: `Letters of ${l.size} px next to letters of ${letters[near]!.size} px`,
-        wish: `Write ${called(l)} in letters of ${letters[near]!.size} px, like the rest. Now they are ${l.size} px.`
+        text: `${l.size}px and ${letters[near]!.size}px text`,
+        wish: `Change the font size of ${called(l)} from ${l.size}px to ${letters[near]!.size}px.`
       });
   }
   for (const [i, b] of buttons.entries()) {
@@ -366,8 +366,8 @@ function odds({ colors, letters, buttons }: Pick<Taste, 'colors' | 'letters' | '
       const same = (x: string | null, y: string | null) => x === y || (!!x && !!y && twins(x, y)),
         differ = [
           o.round !== b.round && [corner(o.round), corner(b.round)],
-          o.size !== b.size && [`letters of ${o.size} px`, `letters of ${b.size} px`],
-          weight(o.bold) !== weight(b.bold) && [`${weight(o.bold)} letters`, `${weight(b.bold)} letters`]
+          o.size !== b.size && [`${o.size}px text`, `${b.size}px text`],
+          weight(o.bold) !== weight(b.bold) && [`${weight(o.bold)} text`, `${weight(b.bold)} text`]
         ].filter(d => d !== false);
       if (
         !same(o.back, b.back) ||
@@ -382,8 +382,8 @@ function odds({ colors, letters, buttons }: Pick<Taste, 'colors' | 'letters' | '
       out.push({
         kind: 'button',
         pair: [at, i],
-        text: `Two buttons that are almost the same: ${called(o)} has ${was}, ${called(b)} has ${is}`,
-        wish: `Make all buttons of this kind the same. ${called(b)} has ${is}, and ${o.n > 1 ? `most others, such as ${called(o)}, have` : `${called(o)} has`} ${was}.`
+        text: `Two similar buttons: ${called(o)} has ${was}, ${called(b)} has ${is}`,
+        wish: `Use one style for these buttons. ${called(b)} has ${is}, and ${o.n > 1 ? `most others, such as ${called(o)}, have` : `${called(o)} has`} ${was}.`
       });
       break;
     }

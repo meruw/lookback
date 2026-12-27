@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lookback: screenshots of your app at every commit</title>
+    <meta
+      name="description"
+      content="Lookback takes a screenshot of every version in your GitHub repo and shows you what changed, so you can find the commit that broke something and undo it."
+    />
+    <link rel="canonical" href="https://lookback.meruw.dev/" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#100f0e" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Lookback: screenshots of your app at every commit" />
+    <meta property="og:description" content="Find the commit that broke something and undo it." />
+    <meta property="og:url" content="https://lookback.meruw.dev/" />
+    <meta property="og:image" content="https://lookback.meruw.dev/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="page.js"></script>
+  </head>
+  <body>
+    <header class="top" id="top">
+      <nav aria-label="Main">
+        <a href="demo/">Demo</a>
+        <a href="guide/">Guide</a>
+        <a href="https://github.com/meruw/lookback">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- The history of one app in four steps, each as large as the screen. Without WebGL every step has its own picture. -->
+      <section class="story" id="story">
+        <div class="hero">
+          <p class="word"><span>lookback</span></p>
+          <div class="pitch">
+            <h1>See what your app looked like at every commit</h1>
+            <p>Lookback takes screenshots of your GitHub history, so you can find what broke and undo it.</p>
+            <div class="start">
+              <button class="command" type="button" data-copy="npx github:meruw/lookback">
+                <code>npx github:meruw/lookback</code><span>Copy</span>
+              </button>
+              <a href="demo/">Open the demo</a>
+            </div>
+          </div>
+          <a class="cue" href="#commits">
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r="20.5" pathLength="1" />
+              <circle class="far" cx="22" cy="22" r="20.5" pathLength="1" />
+              <path d="M22 14.500v14m-6-6 6 6 6-6" />
+            </svg>
+            <span>Scroll to see how it works</span>
+          </a>
+        </div>
+
+        <div class="stage">
+          <canvas id="film" aria-hidden="true"></canvas>
+          <svg class="ring" id="ring" aria-hidden="true"><path pathLength="1" /></svg>
+        </div>
+
+        <div class="steps">
+          <div class="say" id="commits">
+            <h2><a href="https://flowers.meruw.dev">flowers4u</a> has 247 commits</h2>
+            <div class="plain squares" role="img" aria-label="247 squares, one for each commit"></div>
+          </div>
+          <div class="say" id="versions">
+            <h2>29 of them changed how it looks</h2>
+            <img
+              class="plain"
+              src="frames/07.webp"
+              width="640"
+              height="400"
+              loading="lazy"
+              alt="Version 8 of flowers4u: a small 3D garden with a house"
+            />
+          </div>
+          <div class="say" id="broke">
+            <h2>This one broke the home page</h2>
+            <img
+              class="plain"
+              src="frames/24-large.webp"
+              width="1280"
+              height="800"
+              loading="lazy"
+              alt="The broken version: an almost empty sky"
+            />
+          </div>
+          <div class="say" id="back">
+            <h2>Undo it with one click</h2>
+            <img
+              class="plain"
+              src="frames/23-large.webp"
+              width="1280"
+              height="800"
+              loading="lazy"
+              alt="The version before it: a handwritten note next to a record in an envelope"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="roll">
+        <h2>What else it does</h2>
+        <ol>
+          <li>
+            <a href="guide/#before-and-after">
+              <img
+                src="shots/compare.webp"
+                width="1280"
+                height="860"
+                loading="lazy"
+                alt="Two versions of a page side by side, with numbered changes"
+              />
+              <h3>Compare versions</h3>
+            </a>
+          </li>
+          <li>
+            <a href="guide/#check-up">
+              <img
+                src="shots/check-up.webp"
+                width="1280"
+                height="860"
+                loading="lazy"
+                alt="A list of problems, each with a screenshot and the commit where it started"
+              />
+              <h3>Find what’s broken</h3>
+            </a>
+          </li>
+          <li>
+            <a href="guide/#branches-and-pull-requests">
+              <img
+                src="shots/try-outs.webp"
+                width="1280"
+                height="860"
+                loading="lazy"
+                alt="Screenshots of the current app next to three branches"
+              />
+              <h3>Preview branches</h3>
+            </a>
+          </li>
+          <li>
+            <a href="guide/action/#screenshots-on-pull-requests">
+              <img
+                src="shots/pull-request.webp"
+                width="1280"
+                height="860"
+                loading="lazy"
+                alt="A pull request comment with a before and an after screenshot"
+              />
+              <h3>Review pull requests</h3>
+            </a>
+          </li>
+          <li>
+            <a href="guide/#required-elements">
+              <img
+                src="shots/must-stay.webp"
+                width="1280"
+                height="860"
+                loading="lazy"
+                alt="Two required elements, one of them missing since December 14"
+              />
+              <h3>Protect a button</h3>
+            </a>
+          </li>
+          <li>
+            <a href="guide/#edit-text-and-images">
+              <img
+                src="shots/by-hand.webp"
+                width="1280"
+                height="860"
+                loading="lazy"
+                alt="A dialog with the current page and a preview of the edited one"
+              />
+              <h3>Edit text and images</h3>
+            </a>
+          </li>
+        </ol>
+      </section>
+
+      <section class="begin">
+        <h2>Try it on your own repo</h2>
+        <button class="command large" type="button" data-copy="npx github:meruw/lookback">
+          <code>npx github:meruw/lookback</code><span>Copy</span>
+        </button>
+        <p>
+          Needs <a href="https://nodejs.org">Node.js</a> 22.18+, <a href="https://git-scm.com">Git</a>, the
+          <a href="https://cli.github.com">GitHub CLI</a> and Chrome or Edge.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <div class="end">
+        <nav aria-label="Lookback">
+          <a href="demo/">Demo</a>
+          <a href="guide/">Guide</a>
+          <a href="https://github.com/meruw/lookback">GitHub</a>
+          <a href="mailto:support@meruw.dev">support@meruw.dev</a>
+        </nav>
+        <p>Made by <a href="https://github.com/meruw">meruw</a></p>
+      </div>
+      <a class="mark" href="#top" aria-label="Back to top"
+        ><span aria-hidden="true">l<b>o</b><b>o</b>kback</span></a
+      >
+    </footer>
+  </body>
+</html>

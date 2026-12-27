@@ -97,23 +97,21 @@ export class News {
     const { versions, views } = this.#album.timeline,
       title = name.trim().slice(0, 200) || tag;
     if (!/^[A-Za-z0-9][\w.+-]{0,60}$/.test(tag) || /\.\.|\.$|\.lock$/.test(tag))
-      throw new Refusal('The short name can have letters, numbers, dots and dashes, such as v1.2.0.');
-    if (!told.length) throw new Refusal('Choose at least one thing to tell.');
-    if (told.length > MOST) throw new Refusal(`That is a lot to read. Choose at most ${MOST} things.`);
+      throw new Refusal('The tag can have letters, numbers, dots and dashes, such as v1.2.0.');
+    if (!told.length) throw new Refusal('Select at least one change.');
+    if (told.length > MOST) throw new Refusal(`Select at most ${MOST} changes.`);
     for (const t of told) {
-      if (!t.text.trim()) throw new Refusal('One of the things you chose has no words.');
+      if (!t.text.trim()) throw new Refusal('One of the selected changes has no text.');
       if (t.text.length > LONGEST) throw new Refusal('One of the texts is too long.');
       if (!versions.some(v => v.sha === t.sha) || (t.view !== null && !views[t.view]))
-        throw new Refusal('Lookback does not know that version.');
+        throw new Refusal('This version doesn’t exist.');
     }
     const [all, tags] = await Promise.all([this.#desk.releases(), this.#tags()]),
       same = all.find(r => r.tag === tag);
     if (same?.draft)
-      throw new Refusal(
-        `There is a draft called ${tag} already. Delete that one on GitHub first, or choose another short name.`
-      );
+      throw new Refusal(`There’s already a draft for ${tag}. Delete it on GitHub or choose another tag.`);
     // GitHub would take the code that the tag was made for, and not the one of today.
-    if (same || tags.has(tag)) throw new Refusal(`${tag} is taken already. Choose another short name.`);
+    if (same || tags.has(tag)) throw new Refusal(`The tag ${tag} already exists.`);
     const camera = told.some(t => t.view !== null) ? await this.#studio() : null,
       mark = stamp(),
       pictures: { name: string; data: Buffer; of: Told }[] = [];

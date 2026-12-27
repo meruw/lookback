@@ -33,7 +33,7 @@ test('without the word there is nothing to see, and with it a browser remembers'
     { sha } = site.album.timeline.versions[0]!;
   for (const path of ['/', '/api/timeline', '/api/things', `/shots/0/${sha}.png`, '/rooms.js', '/?door=guess'])
     assert.equal((await ask(at + path)).status, 403, path);
-  assert.match(await ask(at).then(r => r.text()), /Open Lookback from its own address/);
+  assert.match(await ask(at).then(r => r.text()), /This URL is incomplete/);
   const enter = await ask(site.host.address),
     cookie = enter.headers.get('set-cookie')!;
   assert.deepEqual([enter.status, enter.headers.get('location')], [303, '/'], 'the word does not stay in the address');

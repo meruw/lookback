@@ -79,10 +79,10 @@ test('it unpacks, tells where an address leads, and stops when there is too much
   const moved = await get(`${at}/moved`);
   assert.deepEqual([moved.status, onward(moved)], [302, `${at}/packed`]);
   assert.equal((await follow(`${at}/moved`)).body.toString(), 'unpacked');
-  await assert.rejects(follow(`${at}/circle`), /circle/);
+  await assert.rejects(follow(`${at}/circle`), /redirects/);
   await assert.rejects(
     follow(`${at}/away`, {}, u => u.origin === at),
-    /somewhere else/
+    /another site/
   );
   await assert.rejects(get(`${at}/large`, { most: 1000 }), /too large/);
   assert.equal(
@@ -109,7 +109,7 @@ test('it knows what is outside of a home, also when a name leads into one', asyn
     'db.internal'
   ])
     assert.ok(!isOpen(host), host);
-  await assert.rejects(get(`${at}/packed`, { outside: true }), /into a home/);
+  await assert.rejects(get(`${at}/packed`, { outside: true }), /private network/);
   const ask = (address: string) =>
     new Promise<string>(done => {
       keepOut(((_: string, __: object, reply: (e: null, all: object[]) => void) => {
@@ -121,7 +121,7 @@ test('it knows what is outside of a home, also when a name leads into one', asyn
         done(e?.message ?? JSON.stringify(all));
       });
     });
-  assert.match(await ask('10.0.0.3'), /into a home/);
+  assert.match(await ask('10.0.0.3'), /private network/);
   assert.match(await ask('203.0.113.8'), /203\.0\.113\.8/);
 });
 test('while its picture is taken, an app cannot get anything out', async () => {

@@ -67,7 +67,7 @@ test('a branch of somebody else is left alone', async () => {
   there = { ours: false, print: null };
   await assert.rejects(
     hang(site.album, site.camera, desk),
-    (e: unknown) => e instanceof Refusal && /did not make/.test(e.message)
+    (e: unknown) => e instanceof Refusal && /wasn’t created by Lookback/.test(e.message)
   );
   assert.equal(hung.length, 0);
 });
@@ -88,11 +88,11 @@ test('people put it on GitHub and get the line to write', () =>
     await at.waitForFunction(() => (document.querySelector('#walli') as HTMLImageElement).naturalWidth === 1200);
     assert.match(
       await at.locator('#walln').innerText(),
-      /Only people who can open the project see it\. It shows the data that you recorded\./
+      /Only people with access to the repo can see it\. Your recorded data is visible in it\./
     );
     assert.equal((await fetch(`http://localhost:${site.host.port}/portrait.webp`)).status, 409);
     await at.locator('#wallg').click();
-    await at.locator('#walln').getByText('It is there.').waitFor();
+    await at.locator('#walln').getByText('Saved.').waitFor();
     assert.equal(await at.locator('#wallm').inputValue(), markdown(site.project));
     assert.equal(hung.length, 1);
   }));

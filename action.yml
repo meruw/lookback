@@ -1,5 +1,5 @@
 name: Lookback
-description: A visual history of your app that keeps itself up to date, and pictures of every pull request.
+description: Before and after screenshots on pull requests, and a visual history of your app.
 author: meruw
 branding:
   icon: film
@@ -7,60 +7,60 @@ branding:
 
 inputs:
   build:
-    description: Build the versions that need it, as apps made with React, Vite or Next.js do.
+    description: Build versions that need it, for React, Vite, Next.js and similar.
     default: 'false'
   phone:
-    description: Follow how the app looks on a phone too.
+    description: Add screenshots at phone size.
     default: 'true'
   dark:
-    description: Follow how the app looks in the dark too.
+    description: Add screenshots in dark mode.
     default: 'false'
   languages:
-    description: Other languages to follow the app in, such as es, fr. Lookback also finds what is not translated.
+    description: Other languages to capture, such as es, fr. Also finds untranslated text.
     default: ''
   pages:
-    description: Pages to follow, one per line, such as about/. The home page when empty.
+    description: Pages to follow, one per line, such as about/. Defaults to the home page.
     default: ''
   app:
-    description: Folder of the web app, such as apps/web. Found automatically when empty.
+    description: Folder of the web app, such as apps/web. Detected if empty.
     default: ''
   language:
-    description: Language to ask the app for, such as en-US.
+    description: Language to request from the app, such as en-US.
     default: en-US
   settings:
-    description: Public settings the app needs while building, one NAME=value per line.
+    description: Public settings the app needs during the build, one NAME=value per line.
     default: ''
   answers:
-    description: File of this repository with recorded answers of the app's server. See --record.
+    description: File in this repo with recorded responses of the app's backend. See --record.
     default: ''
   max:
-    description: How many commits to go back, at most 1000.
+    description: How many commits to load, up to 1000.
     default: '100'
   alerts:
-    description: Open an issue when a button, a field or a page is lost. Needs the permission issues, write.
+    description: 'Open an issue when a button, a form field or a page disappears. Needs "issues: write".'
     default: 'false'
   picture:
-    description: Keep a picture of the app up to date, for the README. It lives on a branch called lookback. Needs the permission contents, write.
+    description: 'Keep a screenshot for the README on a branch called lookback. Needs "contents: write".'
     default: 'false'
   week:
-    description: Once a week, write in an issue what changed, with pictures. GitHub sends it by mail. Needs the permissions issues and contents, write.
+    description: 'Post a weekly summary of visible changes to an issue. Needs "issues: write" and "contents: write".'
     default: 'false'
   publish:
-    description: Put the history on GitHub Pages. With false it is only saved in a folder.
+    description: Publish the history on GitHub Pages. If false, it is only saved in a folder.
     default: 'true'
   folder:
     description: Folder where the page is saved.
     default: lookback-history
   repository:
-    description: Repository to follow, as owner/repo. This one when empty.
+    description: Repo to follow, as owner/repo. Defaults to this one.
     default: ''
   token:
-    description: Token to read the repository with.
+    description: Token to read the repo.
     default: ${{ github.token }}
 
 outputs:
   url:
-    description: Address of the page, when it was published.
+    description: URL of the published page.
     value: ${{ steps.publish.outputs.page_url }}
   folder:
     description: Folder with the page.

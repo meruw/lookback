@@ -80,7 +80,7 @@ type Kind = {
   renew: string | null;
   /** Whether it is a real key, and one that is meant to be secret. */ real?: (f: Find) => boolean;
 };
-const SPEND = 'use the service in your name, and you pay for it';
+const SPEND = 'use the service at your expense';
 const KINDS: Kind[] = [
   {
     what: 'Anthropic key',
@@ -102,7 +102,7 @@ const KINDS: Kind[] = [
   },
   // The keys of Firebase and of maps look the same, and those are meant to be in the page.
   {
-    what: 'Google key for Gemini',
+    what: 'Gemini key',
     test: /\bAIza[\w-]{35}/g,
     can: SPEND,
     renew: 'https://aistudio.google.com/apikey',
@@ -126,7 +126,7 @@ const KINDS: Kind[] = [
   {
     what: 'Stripe key',
     test: /\b[sr]k_live_[A-Za-z0-9]{20,}/g,
-    can: 'see what your customers paid, and send money back',
+    can: 'see payments and issue refunds',
     renew: 'https://dashboard.stripe.com/apikeys'
   },
   {
@@ -137,9 +137,9 @@ const KINDS: Kind[] = [
   },
   // Its first half is only a name. The second half next to it opens the door.
   {
-    what: 'Amazon key',
+    what: 'AWS key',
     test: /\bAKIA[A-Z0-9]{16}\b/g,
-    can: 'use your account at Amazon, and you pay for it',
+    can: 'use your AWS account at your expense',
     renew: 'https://console.aws.amazon.com/iam/home#/security_credentials',
     real: f =>
       (f.around.match(/(?<![\w/+-])[A-Za-z0-9/+]{40}(?![\w/+=-])/g) ?? []).some(
@@ -155,19 +155,19 @@ const KINDS: Kind[] = [
   {
     what: 'SendGrid key',
     test: /\bSG\.[\w-]{20,}\.[\w-]{30,}/g,
-    can: 'send mail in your name',
+    can: 'send email in your name',
     renew: 'https://app.sendgrid.com/settings/api_keys'
   },
   {
     what: 'Resend key',
     test: /\bre_[A-Za-z0-9]{8}_[A-Za-z0-9]{20,}/g,
-    can: 'send mail in your name',
+    can: 'send email in your name',
     renew: 'https://resend.com/api-keys'
   },
   {
     what: 'Telegram key',
     test: /\b\d{8,10}:AA[\w-]{33}\b/g,
-    can: 'speak as your bot',
+    can: 'control your bot',
     renew: 'https://t.me/BotFather'
   },
   {
@@ -196,7 +196,7 @@ const KINDS: Kind[] = [
   },
   // A password may have any sign in it, also the one that ends it.
   {
-    what: 'Address of a database, with its password',
+    what: 'Database URL with password',
     test: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?|amqps?):\/\/([^\s:@/'"`<>]*):([^\s'"`<>{}]{5,})@(\[[0-9a-f:.]+\]|[A-Za-z0-9.-]+)(?=[:/?,;\s'"`<>)\\]|$)/g,
     can: 'read, change and delete everything in it',
     renew: null,
@@ -210,7 +210,7 @@ const KINDS: Kind[] = [
   {
     what: 'Private key',
     test: /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----(?:\\[rn]|[\s"',+])*([A-Za-z0-9+/]{40,})/g,
-    can: 'pretend to be you, wherever this key opens something',
+    can: 'log in wherever this key is used',
     renew: null
   }
 ];
@@ -347,7 +347,7 @@ export class Guard {
           this.problem = null;
         },
         () => {
-          this.problem = 'Something could not be read. Check your connection, and look again.';
+          this.problem = 'Not everything could be loaded. Check your connection and try again.';
         }
       )
       .finally(() => {
@@ -370,10 +370,10 @@ export class Guard {
       or(this.#code(head), 'the code', []),
       or(this.#branches(head), 'the other branches', []),
       or(this.#settings(head), 'the settings', []),
-      or(this.#here(), 'what the app sends', []),
-      or(this.#there(), 'your website', { online: null, hits: [], folder: null }),
-      or(this.#desk.holes(), 'the warnings of GitHub', none),
-      or(this.#desk.keys(), 'the keys that GitHub found', none),
+      or(this.#here(), 'the app', []),
+      or(this.#there(), 'the live site', { online: null, hits: [], folder: null }),
+      or(this.#desk.holes(), 'Dependabot alerts', none),
+      or(this.#desk.keys(), 'secret scanning alerts', none),
       this.#pulls().catch(() => [])
     ]);
     if (this.#end.signal.aborted) return;
@@ -512,7 +512,7 @@ export class Guard {
       }
     }
     if (rest) this.#commit(rest, mark, out);
-    if ((await end) !== 0) throw new Error('Git did not read the history to its end.');
+    if ((await end) !== 0) throw new Error('Git couldn’t read the full history.');
     return out;
   }
   #commit(text: string, mark: string, out: Map<string, Seen>): void {
@@ -638,7 +638,7 @@ export class Guard {
     if (!address) return { online: null, folder: null, hits: [] };
     // Many addresses only lead to another one, such as the same with a lock or without "www".
     const first = await this.#ask(new URL(address), null);
-    if (!first) throw new Error('It did not answer.');
+    if (!first) throw new Error('The site didn’t respond.');
     const home = new URL('./', first.at),
       { hits } = await this.#follow(first.at, async url =>
         url.href === first.at.href ? first.text : ((await this.#ask(url, home))?.text ?? null)
@@ -684,8 +684,7 @@ export class Guard {
         const at = some[n]!;
         if (text === null) continue;
         weight += text.length;
-        for (const hit of keysIn(text))
-          hits.push({ hit, file: i + n ? decode(at.pathname.slice(1)) : 'the page itself' });
+        for (const hit of keysIn(text)) hits.push({ hit, file: i + n ? decode(at.pathname.slice(1)) : 'the HTML' });
         for (const [, url] of text.matchAll(/["'`(=]\s*((?:https?:\/)?[\w./~%@+-]*\.m?js)(?:\?[^"'`)\s>]*)?["'`)\s>]/g))
           for (const base of [at, home]) {
             if (!URL.canParse(url!, base)) continue;

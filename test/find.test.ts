@@ -65,10 +65,10 @@ test('a version gets a name, keeps it, and loses it again', async () => {
     point = await saved.save(sha, '  The one   my client liked ');
   assert.deepEqual([point.name, point.sha, point.version, point.by], ['The one my client liked', sha, 1, 'Test']);
   for (const [at, name, why] of [
-    [sha, ' ', /Give it a name/],
+    [sha, ' ', /enter a name/],
     [sha, 'the one MY client liked', /already/],
-    [sha, 'x'.repeat(61), /too long/],
-    ['f'.repeat(40), 'Lost', /does not know/]
+    [sha, 'x'.repeat(61), /at most/],
+    ['f'.repeat(40), 'Lost', /doesn’t exist/]
   ] as const)
     await assert.rejects(saved.save(at, name), (e: unknown) => e instanceof Refusal && why.test(e.message));
   // It is neither a branch nor a tag, so no workflow takes it for one.
@@ -78,7 +78,7 @@ test('a version gets a name, keeps it, and loses it again', async () => {
   );
   await saved.forget(point.id);
   assert.deepEqual(await saved.list(), []);
-  await assert.rejects(saved.forget(point.id), /gone already/);
+  await assert.rejects(saved.forget(point.id), /already removed/);
 });
 test('people name a version and come back to it', () =>
   site.visit(async at => {
@@ -106,7 +106,7 @@ const look = async (at: Parameters<Parameters<Site['visit']>[0]>[0]) => {
   assert.deepEqual(await at.locator('#film button.has').evaluateAll(all => all.length), 2);
   await at.locator('[data-hit]').first().click();
   await at.locator('#title').getByText('Text “Free cake on Mondays.”').waitFor();
-  assert.match((await at.locator('#events').innerText()).replace(/\s+/g, ' '), /Appears .*Gone/);
+  assert.match((await at.locator('#events').innerText()).replace(/\s+/g, ' '), /Added .*Removed/);
   await at.locator('[data-act=life]').click();
   // Accents do not matter, and neither does what a button was called later.
   await at.locator('#q').fill('jazmin');
@@ -126,7 +126,7 @@ const look = async (at: Parameters<Parameters<Site['visit']>[0]>[0]) => {
   await at.locator('#title').getByText('“muffin”').waitFor();
   assert.equal(await at.locator('#events [data-hit]').count(), 1);
   await at.locator('#q').fill('pizza');
-  await at.locator('#tip').getByText('Lookback did not find these words').waitFor();
+  await at.locator('#tip').getByText('No version has this text').waitFor();
   await at.locator('[data-act=unhunt]').click();
   // The version of the last find is still on the screen.
   assert.equal(await at.locator('#title').innerText(), 'Name the button');

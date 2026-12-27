@@ -65,7 +65,7 @@ export const wording = ({
   top,
   words
 }: Pick<Promised, 'kind' | 'name' | 'page' | 'screens' | 'top' | 'words'>) =>
-  `${WORD[kind][0]} “${clip(name, 70)}” on ${page}${top.length ? `, without scrolling${on(top[0]!, top.length < screens.length)}` : ''}${words ? ', with exactly these words' : ''}`;
+  `${WORD[kind][0]} “${clip(name, 70)}” on ${page}${top.length ? `, visible without scrolling${on(top[0]!, top.length < screens.length)}` : ''}${words ? ', exact text' : ''}`;
 /** Says why, and where that is not everywhere. */
 const together = (all: [why: string, where: string][], screens: number) =>
   all.length === screens && all.every(([why]) => why === all[0]![0])
@@ -87,8 +87,8 @@ const high = (i: Item) => i.box[1] + Math.min(i.box[3], 40);
 /** Why this is not what was promised, or nothing when it is. */
 function broken({ top, words, name }: Promised, screen: string, thing: Item, page: Page): string | null {
   if (words && thing.name.slice(0, LONGEST) !== name) return `it says “${clip(thing.name)}”`;
-  if (top.includes(screen) && high(thing) > page.fold) return 'people have to scroll down to it';
-  if (top.includes(screen) && thing.covered) return 'something covers it';
+  if (top.includes(screen) && high(thing) > page.fold) return 'it’s only visible after scrolling';
+  if (top.includes(screen) && thing.covered) return 'it’s covered by something else';
   return null;
 }
 /** How a thing goes from one page to the next: what it is there, or why it is gone. `before` is the page
@@ -101,7 +101,7 @@ function step(
   page: Page
 ): { thing: Item | null; why: string | null } {
   if (page.blocked)
-    return { thing: null, why: `people cannot get to it, because “${clip(page.blocked)}” is not there` };
+    return { thing: null, why: `its page can’t be reached, because “${clip(page.blocked)}” is missing` };
   let next: Item | undefined;
   if (before && !before.blocked) {
     const { pairs, fresh } = pair(before.items, page.items);
@@ -116,9 +116,9 @@ function step(
         .filter(o => o.like >= 0.8)
         .sort((a, b) => b.like - a.like)[0]?.i;
   } else next = named(thing, page.items) ?? named(promise, page.items);
-  if (!next) return { thing: null, why: 'it is gone' };
+  if (!next) return { thing: null, why: 'it was removed' };
   if (next.name !== thing.name && !akin(next.name, promise.name) && !(next.key && next.key === thing.key))
-    return { thing: null, why: next.name ? `“${clip(next.name)}” took its place` : 'it is gone' };
+    return { thing: null, why: next.name ? `it was replaced by “${clip(next.name)}”` : 'it was removed' };
   return { thing: next, why: broken(promise, screen, next, page) };
 }
 
@@ -143,7 +143,7 @@ function follow(promise: Promised, view: number, screen: string, steps: Step[]):
     view,
     screen,
     state: 'unsure',
-    why: 'Lookback does not find it. It may have another name by now.',
+    why: 'It wasn’t found. Its text may have changed.',
     from: null,
     since: null,
     back: null,
@@ -173,9 +173,7 @@ function follow(promise: Promised, view: number, screen: string, steps: Step[]):
       });
       continue;
     }
-    const now = page
-      ? step(promise, screen, out.thing, out.page, page)
-      : { thing: null, why: 'the whole page is gone' };
+    const now = page ? step(promise, screen, out.thing, out.page, page) : { thing: null, why: 'the page was removed' };
     out.here = now.thing !== null;
     out.page = page;
     if (now.thing) {
@@ -265,7 +263,7 @@ export class Promises {
           ...p,
           text: wording(p),
           state: 'unsure' as const,
-          why: `${traces.length ? 'This page is only followed on some screens' : 'This page is not followed'} now.`,
+          why: `${traces.length ? 'This page isn’t followed on all screen sizes' : 'This page isn’t followed'}.`,
           since: null,
           back: null,
           version: null,
@@ -324,13 +322,13 @@ export class Promises {
           return now && !broken(p, t.screen, now, page!) ? say('repairs') : say('unsure', t.why);
         }
         // It can be seen today. With this, nobody knows.
-        if (page === undefined) return say(t.here ? 'breaks' : 'still', 'its page cannot be shown');
-        const now = page ? step(p, t.screen, t.thing, t.page, page) : { thing: null, why: 'the whole page is gone' },
+        if (page === undefined) return say(t.here ? 'breaks' : 'still', 'its page can’t be opened');
+        const now = page ? step(p, t.screen, t.thing, t.page, page) : { thing: null, why: 'the page was removed' },
           { why } = now;
         // Something that is only too far down today can still be lost.
         if (why)
           return t.state === 'kept' || (t.here && !now.thing)
-            ? say('breaks', why.replace(/ is gone$/, ' would be gone'))
+            ? say('breaks', why.replace(/ was removed$/, ' would be removed'))
             : say('still', why);
         return say(
           t.state === 'kept' ? 'keeps' : 'repairs',
@@ -352,7 +350,7 @@ export class Promises {
         return {
           text,
           does: 'unsure',
-          why: traces.length ? 'its page is only followed on some screens here' : 'its page is not followed here'
+          why: traces.length ? 'its page isn’t followed on all screen sizes' : 'its page isn’t followed'
         };
       const says = said.find(s => s.says)?.says;
       return { text, does: all('repairs').length ? 'repairs' : 'keeps', why: null, ...(says && { says }) };
@@ -378,9 +376,8 @@ export class Promises {
     const { views, versions } = this.#album.timeline,
       v = views[view],
       thing = v && versions.some(o => o.sha === sha) ? this.#album.itemAt(sha, view, box) : null;
-    if (!v || !thing) throw new Refusal('Lookback does not know that thing. Click on it again.');
-    if (!thing.name.trim())
-      throw new Refusal('This has no name, so Lookback could not find it again for sure. Choose something with words.');
+    if (!v || !thing) throw new Refusal('This element wasn’t found. Click it again.');
+    if (!thing.name.trim()) throw new Refusal('This element has no text to recognize it by. Choose one with text.');
     const all = (await this.#read()).filter(p => p.id !== instead),
       there = views.flatMap((o, i) => {
         const page = o.name === v.name ? this.#album.page(sha, i) : null,
@@ -397,9 +394,8 @@ export class Promises {
       words
     };
     if (all.some(p => p.kind === said.kind && p.name === said.name && p.page === said.page))
-      throw new Refusal('That is promised already. You see it in the check-up.');
-    if (all.length >= MOST)
-      throw new Refusal(`There are ${MOST} promises already. Remove one that you no longer need.`);
+      throw new Refusal('This element is already required.');
+    if (all.length >= MOST) throw new Refusal(`You can have up to ${MOST} required elements. Remove one first.`);
     const id = Date.now().toString(36);
     // It is one line, and it may have any letter in it.
     await this.#desk.mark(
@@ -412,7 +408,7 @@ export class Promises {
   }
 
   async release(id: string): Promise<void> {
-    if (!(await this.#read()).some(p => p.id === id)) throw new Refusal('That promise is gone already.');
+    if (!(await this.#read()).some(p => p.id === id)) throw new Refusal('This was already removed.');
     await this.#desk.unmark(`${PLACE}/${id}`);
   }
 }
@@ -458,31 +454,29 @@ export function sentence({ state, broken: closed, vows }: { state: string; broke
     blind = all('unsure').length,
     well = all('keeps').length + all('repairs').length,
     says = vows.find(v => v.says),
-    things = (n: number) => (n === 1 ? 'One thing' : `${n} things`);
+    things = (n: number) => String(n);
   const say = (state: 'success' | 'failure', text: string) => ({ state, text: clip(text, 138) });
-  if (state === 'clash') return say('failure', 'The app changed in the same places, so this cannot be checked');
-  if (state === 'failed' || closed !== null)
-    return say('failure', 'The app cannot be shown with this, so nobody knows');
+  if (state === 'clash') return say('failure', 'Can’t check: the branch has conflicts');
+  if (state === 'failed' || closed !== null) return say('failure', 'Can’t check: the app doesn’t open');
   if (bad.length)
     return say(
       'failure',
-      bad.length === 1 ? `${bad[0]!.text}: ${bad[0]!.why}` : `${bad.length} things that must stay would be lost`
+      bad.length === 1 ? `${bad[0]!.text}: ${bad[0]!.why}` : `${bad.length} required elements are missing`
     );
-  if (!vows.length)
-    return say('success', state === 'same' ? 'Nothing that people can see changes' : 'Nobody said yet what must stay');
+  if (!vows.length) return say('success', state === 'same' ? 'No visible changes' : 'No required elements yet');
   if (still || blind)
     return say(
       'success',
       [
-        well && `${things(well)} ${well === 1 ? 'is' : 'are'} still there`,
-        still && `${things(still)} ${still === 1 ? 'was' : 'were'} not right before either`,
-        blind && `${things(blind)} could not be checked here`
+        well && `${things(well)} OK`,
+        still && `${things(still)} already missing`,
+        blind && `${things(blind)} couldn’t be checked`
       ]
         .filter(Boolean)
         .join('. ')
     );
   return say(
     'success',
-    `${well === 1 ? 'What must stay is still there' : `All ${well} things that must stay are still there`}${says ? `. One says “${clip(says.says!, 50)}” now` : ''}`
+    `${well === 1 ? 'The required element is there' : `All ${well} required elements are there`}${says ? `. One now says “${clip(says.says!, 50)}”` : ''}`
   );
 }

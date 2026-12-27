@@ -115,7 +115,7 @@ const working: Record<string, string> = {
   late: page('<button id="b">Book</button>', "setTimeout(()=>on('#b',()=>{$('#out').textContent='Booked'}),11000);")
 };
 Object.assign(pages, working);
-const dead = (...names: string[]) => names.map(n => `Button “${n}” does nothing when people press it`);
+const dead = (...names: string[]) => names.map(n => `Button “${n}” does nothing when clicked`);
 
 test('a button that nobody listens to does nothing, and neither does one that only waits to be written', async () => {
   assert.deepEqual(await idle('plain'), dead('Export', 'Share'));
@@ -125,18 +125,16 @@ test('what a button does may be nothing that can be seen', async () => {
   assert.deepEqual(await idle('silent'), []);
 });
 test('a link to nowhere is told, but the way to the top is none', async () => {
-  assert.deepEqual(await idle('links'), ['Link “Terms” leads nowhere', 'Link “Privacy” leads nowhere']);
+  assert.deepEqual(await idle('links'), ['Link “Terms” has no destination', 'Link “Privacy” has no destination']);
 });
 test('a form that nobody reads is told, and one that somebody reads is not', async () => {
-  assert.deepEqual(await idle('form'), [
-    'What people write goes nowhere. Button “Subscribe” only loads the page again'
-  ]);
+  assert.deepEqual(await idle('form'), ['The form isn’t sent. Button “Subscribe” only reloads the page']);
   assert.deepEqual(
     await idle('both'),
     [
       ...dead('Export'),
-      'Link “Terms” leads nowhere',
-      'What people write goes nowhere. Button “Subscribe” only loads the page again'
+      'Link “Terms” has no destination',
+      'The form isn’t sent. Button “Subscribe” only reloads the page'
     ],
     'one does not hide the others'
   );

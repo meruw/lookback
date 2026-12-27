@@ -11,7 +11,7 @@ const same = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 const CLOSED =
-  '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lookback</title><style>body{max-width:34rem;margin:18vh auto;padding:0 1.5rem;font:18px/1.5 system-ui,sans-serif;color-scheme:light dark}h1{font-size:2rem;line-height:1.15}</style><h1>Open Lookback from its own address</h1><p>Lookback wrote a longer address when it started, one with “door=” in it. Open that one. After that, this short one works too, in this browser.</p>';
+  '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lookback</title><style>body{max-width:34rem;margin:18vh auto;padding:0 1.5rem;font:18px/1.5 system-ui,sans-serif;color-scheme:light dark}h1{font-size:2rem;line-height:1.15}</style><h1>This URL is incomplete</h1><p>Lookback wrote a longer address when it started, one with “door=” in it. Open that one. After that, this short one works too, in this browser.</p>';
 
 export type Stop = { status: number; headers: Record<string, string>; text: string };
 
@@ -68,7 +68,7 @@ export class Door {
       : {
           status: 403,
           headers: { 'content-type': 'application/json' },
-          text: JSON.stringify({ why: 'Open Lookback from the address that it wrote when it started.' })
+          text: JSON.stringify({ why: 'Open Lookback with the URL it printed when it started.' })
         };
   }
 }

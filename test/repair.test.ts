@@ -116,7 +116,7 @@ test('a folder of somebody else is never written over, whatever its files are ca
   mkdirSync(join(mine, 'pictures'), { recursive: true });
   writeFileSync(join(mine, 'history.js'), 'console.log("my own")');
   writeFileSync(join(mine, 'pictures', 'holiday.jpg'), 'x');
-  await assert.rejects(checkFolder(mine), /other things/);
+  await assert.rejects(checkFolder(mine), /isn’t empty/);
   writeFileSync(join(mine, 'history.js'), 'window.LOOKBACK = {};');
   await checkFolder(mine);
 });

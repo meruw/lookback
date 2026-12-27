@@ -32,9 +32,8 @@ export const touchesData = (files: string[]) => files.some(f => DATABASE.test(f)
 /** The first names of a list, and how many more there are. */
 export const some = (files: string[]) =>
   `${files.slice(0, 3).join(', ')}${files.length > 3 ? ` and ${files.length - 3} more files` : ''}`;
-const MOVED =
-  'The project changed on GitHub after Lookback read it. Nothing was done. Start Lookback again to see the newest version first.';
-const ARRIVED = 'A new version is just arriving. Nothing was done. Look at it first, and then try again.';
+const MOVED = 'Someone pushed to the repo. Nothing was changed. Restart Lookback to load the latest version.';
+const ARRIVED = 'A new version is loading. Nothing was changed. Try again when it’s ready.';
 /** A title that is quoted in a new commit must not do its work again: close an issue, call somebody,
  * or keep the project from being published. */
 export const quiet = (title: string) =>
@@ -83,7 +82,7 @@ export class Restorer {
     return this.#move(
       sha,
       head,
-      `Go back to the version from ${date}\n\nBrings back every file as it was in ${sha.slice(0, 7)}.\nThe versions in between stay in the history.\n\nMade with Lookback.`,
+      `Go back to the version from ${date}\n\nRestores all files from ${sha.slice(0, 7)}.\n\nMade with Lookback.`,
       commit => {
         this.#last = { now: commit.sha, before: head, looked, date };
         return { commit, sameAs: sha };
@@ -94,11 +93,11 @@ export class Restorer {
 
   async undo(head: string, then?: Then<Done>): Promise<Done> {
     const last = this.#last;
-    if (!last || !this.canUndo) throw new Refusal('There is nothing to undo.');
+    if (!last || !this.canUndo) throw new Refusal('There’s nothing to undo.');
     return this.#move(
       last.before,
       head,
-      `${last.undone ? `Take back: ${last.undone}` : `Undo going back to the version from ${last.date}`}\n\nBrings back every file as it was in ${last.before.slice(0, 7)}.\n\nMade with Lookback.`,
+      `${last.undone ? `Revert: ${last.undone}` : `Undo going back to the version from ${last.date}`}\n\nRestores all files from ${last.before.slice(0, 7)}.\n\nMade with Lookback.`,
       commit => {
         this.#last = null;
         return { commit, sameAs: last.looked };
@@ -109,7 +108,7 @@ export class Restorer {
 
   /** Takes one change out and leaves everything that came later. Nobody sees it yet. */
   draft(sha: string, head: string, then?: Then<Draft>): Promise<Draft> {
-    return this.#turn.take('preparing a preview', async () => {
+    return this.#turn.take('creating a preview', async () => {
       const made = await this.#draft(sha, head);
       await then?.(made);
       return made;
@@ -122,19 +121,18 @@ export class Restorer {
       r => r.stdout.trim(),
       () => null
     );
-    if (!parent) throw new Refusal('This is where the project starts, so there is nothing to go back to.');
+    if (!parent) throw new Refusal('This is the first commit, so it can’t be undone.');
     const me = await this.#hub.me();
     // The newest files, minus what this change did: a merge with a commit that only takes it back.
     // Nobody ever sees that commit.
     const merged = await this.#repo.merge(head, await this.#repo.commit(`${parent}^{tree}`, [sha], 'back', me));
     if ('clash' in merged)
       throw new Refusal(
-        `Later changes touched the same places, so this one cannot be undone by itself. It is about ${some(merged.clash)}. Nothing was changed.`
+        `Later commits changed the same lines, so this one can’t be undone on its own. Conflicts: ${some(merged.clash)}.`
       );
-    if (merged.tree === (await this.#repo.tree(head)))
-      throw new Refusal('Nothing is left of this change, so there is nothing to undo.');
+    if (merged.tree === (await this.#repo.tree(head))) throw new Refusal('This change was already undone.');
     const title = quiet(target.message.split('\n')[0]!.trim());
-    const message = `Undo "${title}"\n\nTakes out what ${sha.slice(0, 7)} did and keeps everything that came later.\n\nMade with Lookback.`;
+    const message = `Undo "${title}"\n\nReverts ${sha.slice(0, 7)} and keeps later changes.\n\nMade with Lookback.`;
     const made = await this.#repo.commit(merged.tree, [head], message, me),
       changed = await this.#repo.changed(head, made);
     return {
@@ -153,7 +151,7 @@ export class Restorer {
     message: string,
     fits: (made: Draft, turn: number) => Promise<boolean>
   ): Promise<Draft | null> {
-    return this.#turn.take('preparing a preview', async () => {
+    return this.#turn.take('creating a preview', async () => {
       if (head !== this.#newest || (await this.#hub.head()) !== head) throw new Refusal(MOVED);
       const me = await this.#hub.me();
       for (const [turn, files] of tries.entries()) {
@@ -186,7 +184,7 @@ export class Restorer {
 
   /** Makes a draft real. `looked` is the newest version the person has a picture of. */
   keep({ commit, head }: Draft, looked: string, then?: Then<Commit>): Promise<Commit> {
-    return this.#turn.take('changing the project', async () => {
+    return this.#turn.take('saving a change', async () => {
       if (head !== this.#newest || (await this.#hub.head()) !== head) throw new Refusal(MOVED);
       await this.#hub.publish(commit.sha);
       this.#project.commits.push(commit);
@@ -207,7 +205,7 @@ export class Restorer {
 
   #known(sha: string): Commit {
     const found = this.#project.commits.find(c => c.sha === sha);
-    if (!found) throw new Refusal('Lookback does not know that version.');
+    if (!found) throw new Refusal('This version doesn’t exist.');
     return found;
   }
 
@@ -218,11 +216,10 @@ export class Restorer {
     finish: (commit: Commit) => Done,
     then?: Then<Done>
   ): Promise<Done> {
-    return this.#turn.take('changing the project', async () => {
+    return this.#turn.take('saving a change', async () => {
       if (head !== this.#newest || (await this.#hub.head()) !== head) throw new Refusal(MOVED);
       const wanted = await this.#repo.tree(sha);
-      if (wanted === (await this.#repo.tree(head)))
-        throw new Refusal('The newest version already has exactly these files.');
+      if (wanted === (await this.#repo.tree(head))) throw new Refusal('The latest version already has the same files.');
       const commit = await this.#hub.commit(wanted, head, message);
       await this.#hub.advance(commit.sha);
       this.#project.commits.push(commit);

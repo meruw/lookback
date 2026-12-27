@@ -134,20 +134,20 @@ test('work elsewhere in the repository needs no build', () => {
 test('a version that does not build says why', () => {
   assert.deepEqual(
     timeline.failed.map(f => [f.title, f.why]),
-    [['Break it', 'It did not build. Error: label is broken']]
+    [['Break it', 'The build failed. Error: label is broken']]
   );
 });
 test('a version that does not build is not tried again', async () => {
   // Another album, as if the person had asked for another page or language.
   const broken = timeline.failed[0]!.sha,
     other = new Album(join(dir, 'other shots'));
-  writeFileSync(`${builder.site(broken)}.txt`, 'It did not build. This is what was remembered.');
+  writeFileSync(`${builder.site(broken)}.txt`, 'The build failed. This is what was remembered.');
   const again = new Source(project, repo, ['/'], builder, true);
   again.local = source.local;
   const second = await other.fill(project, again, camera, 2);
   assert.deepEqual(
     [second.versions.length, second.failed.map(f => f.why)],
-    [3, ['It did not build. This is what was remembered.']]
+    [3, ['The build failed. This is what was remembered.']]
   );
 });
 test('builds do not see the environment of this computer', async () => {
@@ -244,7 +244,7 @@ test('the reason for a failed build is the line that explains it', () => {
     reason('Build failed with 1 error:\nerrors: [Getter/Setter]\nCould not resolve "./tree"'),
     'Could not resolve "./tree"'
   );
-  assert.equal(reason(''), 'No reason was given.');
+  assert.equal(reason(''), 'Unknown error.');
 });
 test('only the main line of a branch is followed', () => {
   const c = (sha: string, ...parents: string[]) => ({

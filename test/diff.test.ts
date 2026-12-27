@@ -49,11 +49,36 @@ test('a reworded button is one change, not one gone and one new', () => {
   ]);
 });
 
+test('a change knows where it was before and where it is now', () => {
+  const at = (y: number, name: string) => item('button', name, { box: [40, y, 200, 40] }),
+    places = (a: Page, b: Page, bands: [number, number, number, number][] = []) =>
+      comparePages(a, b, null, { bands, regions: [] }).map(({ text, boxes, was, now }) => ({
+        text,
+        boxes,
+        ...(was && { was }),
+        ...(now && { now })
+      }));
+  assert.deepEqual(places(page([at(100, 'Book it')]), page([at(500, 'Book it now')])), [
+    { text: 'Button “Book it” now says “Book it now”', boxes: [[40, 500, 200, 40]], was: [[40, 100, 200, 40]] }
+  ]);
+  // In the same place there is nothing more to say.
+  assert.deepEqual(places(page([at(100, 'Book it')]), page([at(100, 'Reserve now')])), [
+    { text: 'Button “Book it” now says “Reserve now”', boxes: [[40, 100, 200, 40]] }
+  ]);
+  // A part of 300 points came in at 200. What is new in it had its place where the page opened.
+  assert.deepEqual(places(page([]), page([at(420, 'Pay')]), [[200, 200, 200, 500]]), [
+    { text: 'Button “Pay”', boxes: [[40, 420, 200, 40]], was: [[40, 200, 200, 40]] }
+  ]);
+  assert.deepEqual(places(page([at(420, 'Pay')]), page([]), [[200, 500, 200, 200]]), [
+    { text: 'Button “Pay”', boxes: [[40, 420, 200, 40]], now: [[40, 200, 200, 40]] }
+  ]);
+});
+
 test('things without a name are called by their place', () => {
   const picture = (box: Item['box']) => item('picture', '', { box });
   assert.deepEqual(
     say(page([]), page([picture([440, 280, 400, 240]), picture([900, 40, 200, 100]), picture([0, 900, 300, 200])])),
-    ['new: Picture in the middle', 'new: Picture at the top right', 'new: Picture further down']
+    ['new: Image in the middle', 'new: Image at the top right', 'new: Image further down']
   );
 });
 

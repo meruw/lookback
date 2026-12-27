@@ -63,11 +63,11 @@ test('what came and went is not told as a change, only as the way there', async 
   );
   assert.deepEqual(
     d.broke.map(t => t.text),
-    ['Link “Map” leads to a page that does not exist: /lost.html']
+    ['Link “Map” goes to a page that doesn’t exist: /lost.html']
   );
   assert.deepEqual(
     d.mended.map(t => t.text),
-    ['Link “Prices” leads to a page that does not exist: /gone.html']
+    ['Link “Prices” goes to a page that doesn’t exist: /gone.html']
   );
   assert.deepEqual(
     d.waiting.map(p => p.number),
@@ -125,16 +125,13 @@ test('the letter of a week becomes an issue, and later ones are added to it', as
     body,
     /\| November 3 \| Now \|\n\| --- \| --- \|\n\| <img src="https:\/\/example\.com\/week-[a-z0-9]+-0\.webp"/
   );
-  assert.match(body, /- New: Title “Where we are”/);
-  assert.match(
-    body,
-    /\*\*Not right since then\*\*\n\n- Link “Map” leads to a page that does not exist: \/lost\.html \(Home\)/
-  );
-  assert.match(body, /\*\*Waiting for you\*\*\n\n- #4 Say who we are/);
-  assert.match(body, /\*\*Close this issue\*\* when you no longer want it/);
+  assert.match(body, /- Added: Title “Where we are”/);
+  assert.match(body, /\*\*New problems\*\*\n\n- Link “Map” goes to a page that doesn’t exist: \/lost\.html \(Home\)/);
+  assert.match(body, /\*\*Open pull requests\*\*\n\n- #4 Say who we are/);
+  assert.match(body, /Close this issue to stop it/);
   assert.equal(kept.length, 2);
   // Nothing new, or too early: no letter.
-  assert.match((await write(18)).text, /no letter/);
+  assert.match((await write(18)).text, /nothing was posted/);
   assert.match((await write(11, 6.5)).text, /too early/);
   assert.equal(told.length, 0);
   issue!.body = body.replace(/(lookback:week )[0-9a-f]{40} \S+/, `$1${commits[4]!.sha} ${day(5).toISOString()}`);
@@ -146,7 +143,7 @@ test('the letter of a week becomes an issue, and later ones are added to it', as
       issue!.body.split('lookback:week').length === 2
   );
   issue!.open = false;
-  assert.match((await write(20)).text, /nobody wants them/);
+  assert.match((await write(20)).text, /its issue is closed/);
   assert.equal(told.length, 1);
 });
 test('names in a letter call nobody', async () => {
@@ -161,7 +158,7 @@ test('names in a letter call nobody', async () => {
   const first = letter(site.project, site.album, await ledger.since(null, day(0).toISOString()), day(7))!;
   assert.match(
     first.text,
-    /^### October 31 to November 7\n\n4 new versions from 6 commits\.\n\n#### Home\n\n<img src="picture:0" alt="The app now">/
+    /^### October 31 to November 7\n\n4 new versions from 6 commits\.\n\n#### Home\n\n<img src="picture:0" alt="Now">/
   );
   assert.equal(first.pictures.length, 1);
 });
@@ -178,7 +175,7 @@ test('people see what is new since they were here', async () => {
     assert.equal(await at.locator('#room .card').count(), 1);
     assert.match(
       await at.locator('.lists').innerText(),
-      /Not right since then[^]*Link “Map” leads[^]*How it got there[^]*Add a map[^]*Waiting for you[^]*Say who we are/
+      /New problems[^]*Link “Map” goes[^]*Versions[^]*Add a map[^]*Open pull requests[^]*Say who we are/
     );
     if (process.env.LOOKBACK_LOOK)
       await at.screenshot({ path: `${process.env.LOOKBACK_LOOK}/since.png`, fullPage: true });
@@ -219,21 +216,21 @@ test('pages that come and go are told, and so is an app that no longer opens', a
       ['Start', 'Say who we are', 'Say more', 'Nobody read it', 'Less again']
     );
     const second = await said(1);
-    assert.deepEqual(second.told, [['/about', ['gone: This whole page'], 1, null]]);
+    assert.deepEqual(second.told, [['/about', ['gone: Entire page'], 1, null]]);
     assert.deepEqual(
       [second.d.closed, second.d.failed.length],
-      [{ date: commits[5]!.date, title: 'Break it', why: 'There is no web page in this version.' }, 1]
+      [{ date: commits[5]!.date, title: 'Break it', why: 'This version has no web page.' }, 1]
     );
-    assert.match(second.text, /\*\*Since November 6 your app cannot be shown\*\*\n> Break it: There is no web page/);
-    assert.ok(!second.text.includes('looks as it did before'));
     assert.match(
       second.text,
-      /#### \/about\n\n<img src="picture:0" alt="The app then">\n\n- Gone: \*\*This whole page\*\*/
+      /\*\*Since November 6 your app can’t be opened\*\*\n> Break it: This version has no web page/
     );
+    assert.ok(!second.text.includes('looks the same as before'));
+    assert.match(second.text, /#### \/about\n\n<img src="picture:0" alt="Before">\n\n- Removed: \*\*Entire page\*\*/);
     // Even when nothing else came after the newest version.
     assert.equal((await said(4)).d.versions.length, 0);
     assert.deepEqual(await two.album.net(0, 1, 1), {
-      changes: [{ type: 'new', text: 'This whole page', loud: false, boxes: [] }],
+      changes: [{ type: 'new', text: 'Entire page', loud: false, boxes: [] }],
       differs: 1,
       was: null,
       is: 1
@@ -248,7 +245,7 @@ test('a history that was cut off or written anew still begins at the right place
     book = new Ledger({ project: { ...project, cut: true }, album, file }),
     all = await book.since(null, day(-40).toISOString());
   assert.deepEqual([all.cut, all.from, all.date, all.versions.length], [true, 0, project.commits[0]!.date, 3]);
-  assert.match(letter(project, album, all, day(9))!.text, /older commits that Lookback did not read/);
+  assert.match(letter(project, album, all, day(9))!.text, /Older commits aren’t loaded/);
   // The commit of the last visit is nowhere now. Its day is.
   const seen = JSON.stringify({ sha: 'f'.repeat(40), date: day(4, 18).toISOString() });
   writeFileSync(file, seen);
@@ -264,7 +261,7 @@ test('what must stay is only called there when it is', async () => {
       ({
         state,
         text: `Button “${state}”`,
-        why: 'it is gone',
+        why: 'it was removed',
         since: since === null ? null : { ...site.project.commits[since]!, title: '' }
       }) as never,
     book = new Ledger({
@@ -275,10 +272,10 @@ test('what must stay is only called there when it is', async () => {
   const d = await book.since(site.project.commits[3]!.sha, site.project.commits[3]!.date),
     { text } = letter(site.project, site.album, d, day(9))!;
   assert.deepEqual([d.torn.length, d.open.length, d.kept], [1, 2, 1]);
-  assert.match(text, /\*\*What must stay and does not\*\*/);
+  assert.match(text, /\*\*Missing required elements\*\*/);
   assert.match(
     text,
-    /\*\*Must stay, and is not right for longer\*\*\n\n- Button “broken”: it is gone\n- Button “unsure”/
+    /\*\*Required elements missing for longer\*\*\n\n- Button “broken”: it was removed\n- Button “unsure”/
   );
-  assert.match(text, /\*\*What must stay and is there:\*\* 1 thing\./);
+  assert.match(text, /\*\*Other required elements:\*\* 1 OK\./);
 });

@@ -119,10 +119,7 @@ test('the check-up looks at the whole page', () => {
       .filter(t => t.until === null)
       .map(t => t.text)
       .sort(),
-    [
-      'A picture does not load: “A map” (map.png)',
-      'Text “Open every day until six.” is hard to read: its color is too close to the background'
-    ]
+    ['Image doesn’t load: “A map” (map.png)', 'Text “Open every day until six.” has too little contrast']
   );
 });
 test('people are taken to a change that is further down', () =>
@@ -154,12 +151,13 @@ test('things further down have a life too, and can be compared', () =>
     await at.locator('#film button').nth(2).click();
     await at.locator('#chg li').first().click();
     await at.locator('#title').getByText('Title “The pond”').waitFor();
-    assert.match((await at.locator('#events').innerText()).replace(/\s+/g, ' '), /Nov 3 Appears/);
+    assert.match((await at.locator('#events').innerText()).replace(/\s+/g, ' '), /Nov 3 Added/);
     await at.waitForFunction(() => document.querySelector<HTMLCanvasElement>('#events canvas')!.width > 60);
     await at.locator('[data-act=life]').click();
-    await at.locator('[data-act=cmp]').click();
+    await at.locator('[data-way=slide]').click();
     await at.locator('#bar').waitFor();
-    assert.equal((await at.locator('#baser').isVisible()) && (await at.locator('#overr').isVisible()), true);
+    // They show up when they have arrived, which takes a slow computer a moment.
+    for (const id of ['#baser', '#overr']) await at.locator(id).waitFor();
     // The line stays on the screen while the page moves behind it.
     const line = async () => (await at.locator('#bar').boundingBox())!.y,
       y = await line();
@@ -167,6 +165,100 @@ test('things further down have a life too, and can be compared', () =>
     await at.mouse.wheel(0, 500);
     await at.waitForFunction(() => document.querySelector('#sheet')!.scrollTop > 200);
     assert.equal(await line(), y);
+  }));
+test('before and after are next to each other, and every change has a number on both', () =>
+  site.visit(async at => {
+    await at.locator('#film button').nth(3).waitFor();
+    await at.locator('#film button').nth(2).click();
+    await at.locator('[data-way=both]').click();
+    // Without a choice, a version is next to the one before it.
+    assert.equal(await at.locator('#title').innerText(), 'Add the pond');
+    assert.deepEqual(await at.locator('#film [data-side]').evaluateAll(all => all.map(b => b.dataset.side)), [
+      'Before',
+      'After'
+    ]);
+    const numbers = (side: number) => at.locator('.half').nth(side).locator('.pins text').allTextContents();
+    assert.deepEqual(await at.locator('#chg li i').allInnerTexts(), ['1', '2']);
+    assert.deepEqual(
+      [await numbers(0), await numbers(1)],
+      [
+        ['1', '2'],
+        ['1', '2']
+      ]
+    );
+    // On the page before, the pond is missing.
+    assert.equal(await at.locator('.half').nth(0).locator('.pins .away').count(), 2);
+    assert.equal(await at.locator('.half').nth(1).locator('.pins .away').count(), 0);
+    assert.deepEqual(await at.locator('#chg li').first().locator('figcaption').allInnerTexts(), [
+      'Before: not added yet',
+      'After'
+    ]);
+    // Both are shown from nearby, and those two pictures are not the same.
+    await at.waitForFunction(() =>
+      [...document.querySelectorAll<HTMLCanvasElement>('.close canvas')].every(c => c.width !== 300)
+    );
+    const [old, now] = await at
+      .locator('#chg li')
+      .first()
+      .locator('canvas')
+      .evaluateAll(all => all.map(c => (c as HTMLCanvasElement).toDataURL()));
+    assert.notEqual(old, now);
+    // A click leaves only that change, and both pages go there.
+    await at.locator('#chg li').nth(1).click();
+    assert.deepEqual([await numbers(0), await numbers(1)], [['2'], ['2']]);
+    assert.equal(await at.locator('#chg li').nth(1).getAttribute('aria-pressed'), 'true');
+    await at.locator('#chg li').nth(1).click();
+    await at.mouse.move(5, 5);
+    assert.deepEqual(await numbers(1), ['1', '2']);
+  }));
+test('when one page is scrolled, the other one shows the same part, also below something new', () =>
+  site.visit(async at => {
+    await at.locator('#film button').nth(3).waitFor();
+    await at.locator('#film button').nth(2).click();
+    await at.locator('[data-way=both]').click();
+    await at.locator('#chg li').first().waitFor();
+    const sheets = at.locator('.half .sheet'),
+      /** How far down both pages are, in points of the page. */
+      down = () => sheets.evaluateAll(all => all.map(s => (s.scrollTop / s.clientWidth) * 1280)),
+      trees = (version: number) =>
+        site.album.page(site.album.timeline.versions[version]!.sha)!.items.find(i => i.name === 'Trees')!.box[1];
+    await sheets.nth(1).evaluate(s => s.scrollTo({ top: 0, behavior: 'instant' }));
+    await sheets.nth(1).hover();
+    await at.mouse.wheel(0, (1000 * (await sheets.nth(1).evaluate(s => s.clientWidth))) / 1280);
+    await at.waitForFunction(() => document.querySelectorAll('.half .sheet')[1]!.scrollTop > 300);
+    await at.waitForTimeout(400);
+    // "Trees" is as far from the top of the screen on one page as on the other, although the pond pushed it down.
+    await sheets
+      .nth(1)
+      .evaluate((s, y) => s.scrollTo({ top: (y / 1280) * s.clientWidth, behavior: 'instant' }), trees(2) - 100);
+    await at.waitForTimeout(200);
+    const [a, b] = await down();
+    assert.ok(trees(2) - trees(1) > 600);
+    assert.ok(Math.abs(trees(1) - a! - (trees(2) - b!)) < 60, `${trees(1) - a!} and ${trees(2) - b!}`);
+  }));
+test('any two versions can be next to each other, with the commit that did each change', () =>
+  site.visit(async at => {
+    await at.locator('#film button').nth(3).waitFor();
+    await at.locator('#film button').nth(3).click();
+    await at.locator('[data-way=both]').click();
+    await at.locator('#from').selectOption({ index: 0 });
+    await at.locator('.came').first().waitFor();
+    assert.equal(await at.locator('#title').innerText(), 'All changes between these versions');
+    const said = (await at.locator('#chg').innerText()).replace(/\s+/g, ' ');
+    assert.match(said, /Removed ?Button “Plant one”.*Since \w+ \d+, in Drop the button/);
+    assert.match(said, /Added ?Title “The pond”.*Since \w+ \d+, in Add the pond/);
+    // From there it is one click to what that commit did.
+    await at.locator('.came button').getByText('Add the pond').first().click();
+    assert.equal(await at.locator('#title').innerText(), 'Add the pond');
+    assert.equal(await at.locator('#from').inputValue(), site.album.timeline.versions[1]!.sha);
+    // The keyboard does the same as the mouse.
+    await at.locator('#chg li').first().focus();
+    await at.keyboard.press('Enter');
+    assert.equal(await at.locator('#chg li').first().getAttribute('aria-pressed'), 'true');
+    await at.locator('#till').selectOption(site.album.timeline.versions[3]!.sha);
+    assert.equal(await at.locator('#from').inputValue(), site.album.timeline.versions[1]!.sha);
+    await at.locator('[data-act=step]').click();
+    assert.equal(await at.locator('#title').innerText(), 'Drop the button');
   }));
 test('a phone page that is too wide keeps everything further down', async () => {
   const wide = await Site.make(
@@ -198,9 +290,9 @@ test('a phone page that is too wide keeps everything further down', async () => 
         .map(t => t.text)
         .sort(),
       [
-        'A picture does not load: “A map” (map.png)',
-        'Text “Open every day until six.” is hard to read: its color is too close to the background',
-        'The page is wider than the screen, so it does not fit'
+        'Image doesn’t load: “A map” (map.png)',
+        'Text “Open every day until six.” has too little contrast',
+        'The page is wider than the screen'
       ]
     );
   } finally {
@@ -236,7 +328,7 @@ test('pages that do not keep still are shown as far as possible', async () => {
     );
     assert.deepEqual(
       restless.album.checkup(0).map(t => t.text),
-      ['Link “Bad link” leads to a page that does not exist: /gone.html']
+      ['Link “Bad link” goes to a page that doesn’t exist: /gone.html']
     );
     assert.ok(restless.album.page(sha, 0)!.items.some(i => i.name === 'More 2') && looks[0]!.tall! > 1500);
     assert.equal(looks[2]!.tall, undefined, 'nobody can scroll there');
@@ -256,7 +348,7 @@ test('what is gone is named after the title it was under, and a repaint is told 
   ]);
   try {
     assert.deepEqual(garden.said(1), ['gone: Title “The pond”', 'gone: Something under “Roses”']);
-    assert.deepEqual(garden.said(2), ['new: Title “The pond”', 'changed: Picture “Tree” looks different']);
+    assert.deepEqual(garden.said(2), ['new: Title “The pond”', 'changed: Image “Tree” looks different']);
   } finally {
     await garden.close();
   }

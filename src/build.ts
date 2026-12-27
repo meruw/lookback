@@ -356,7 +356,7 @@ export class Builder {
     await mkdir(join(this.#dir, 'home'), { recursive: true });
     if (this.#envFile) await cp(this.#envFile, join(here, '.env.local'));
     await this.#install(tree, app).catch((e: Error) => {
-      throw new Error(`Its packages could not be installed. ${e.message}`, { cause: e });
+      throw new Error(`Installing the packages failed. ${e.message}`, { cause: e });
     });
     const env = this.#env([here, join(tree, app.root)]);
     await rm(part, { recursive: true, force: true });
@@ -386,14 +386,14 @@ export class Builder {
           await this.#run([NPM, 'run', 'build'], here, { ...env, NODE_OPTIONS: '--openssl-legacy-provider' }, BUILD);
         });
     } catch (e) {
-      throw new BuildError(`It did not build. ${(e as Error).message}`, { cause: e });
+      throw new BuildError(`The build failed. ${(e as Error).message}`, { cause: e });
     }
 
     if (!existsSync(join(part, 'index.html'))) {
       const out = OUTPUTS.map(o => join(here, o)).find(o => existsSync(join(o, 'index.html')));
       if (out) await cp(out, part, { recursive: true });
       else if (next) return await this.#start(next, here, env, worker);
-      else throw new Error('It built, but there is no page in the result.');
+      else throw new Error('The build has no HTML page.');
     }
     await rm(this.site(sha), { recursive: true, force: true });
     await rename(part, this.site(sha));
@@ -439,7 +439,7 @@ export class Builder {
       await new Promise(r => setTimeout(r, 150));
     }
     await stop();
-    throw new Error('It built, but its server did not start.');
+    throw new Error('The build worked, but the server didn’t start.');
   }
 
   /** Finished sites stay; working copies and their packages, which are large, do not. */
@@ -474,6 +474,6 @@ export function reason(log: string): string {
     useful.find(l => /error|could not|cannot|can't|failed to/i.test(l)) ??
     useful.at(-1) ??
     lines.at(-1) ??
-    'No reason was given.';
+    'Unknown error.';
   return line.length > 180 ? line.slice(0, 179) + '…' : line;
 }

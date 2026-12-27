@@ -34,7 +34,7 @@ test('help and version answer without doing anything', async () => {
   assert.equal(version.code, 0);
   assert.match(version.text, /^\d+\.\d+\.\d+$/);
   assert.equal(nothing.code, 1);
-  assert.match(nothing.text, /^Say which project, such as owner\/repo/);
+  assert.match(nothing.text, /^Add a repo, such as owner\/repo/);
 });
 test('without a project it offers a page to choose one, and waits', async () => {
   const child = spawn(process.execPath, [main, '--port', '0'], { env: { ...process.env, LOOKBACK_CACHE: dir } });
@@ -55,7 +55,7 @@ test('without a project it offers a page to choose one, and waits', async () => 
         headers: { cookie: enter.headers.get('set-cookie')!.split(';')[0]! }
       });
     assert.equal(page.status, 200);
-    assert.match(await page.text(), /See what your app looked like/);
+    assert.match(await page.text(), /Open a repo/);
   } finally {
     child.removeAllListeners('close');
     child.kill();
@@ -75,11 +75,11 @@ test('mistakes in the command are explained in one line', async () => {
     [1, 1, 1, 1, 1]
   );
   for (const [i, why] of [
-    /not the name of a repository/,
+    /isn’t a repo name/,
     /--max must be a number/,
     /--colour/,
     /--lang must be/,
-    /other things/
+    /isn’t empty/
   ].entries()) {
     assert.match(said[i]!.text, why);
     assert.equal(said[i]!.text.split('\n').length, 1);
@@ -88,7 +88,7 @@ test('mistakes in the command are explained in one line', async () => {
 test('missing tools are named', async () => {
   const none = await ask(['a/b'], { PATH: dir, Path: dir });
   assert.equal(none.code, 1);
-  assert.match(none.text, /^Lookback needs (the GitHub CLI|Git)\. Get it at https:/);
+  assert.match(none.text, /^Lookback needs (the GitHub CLI|Git)\. Install it from https:/);
 });
 test('answers of GitHub become advice', () => {
   const say = (message: string) => explain(new Error(message), 'you/app');
@@ -96,9 +96,9 @@ test('answers of GitHub become advice', () => {
     say('Command failed: gh api repos/you/app\nTo get started with GitHub CLI, please run:  gh auth login'),
     /not signed in/
   );
-  assert.match(say('Command failed: gh api repos/you/app\ngh: Not Found (HTTP 404)'), /does not show you\/app to you/);
-  assert.match(say('gh: API rate limit exceeded for 1.2.3.4 (HTTP 403)'), /wait/);
-  assert.match(say('gh: Git Repository is empty. (HTTP 409)'), /no commits yet/);
+  assert.match(say('Command failed: gh api repos/you/app\ngh: Not Found (HTTP 404)'), /^you\/app wasn’t found/);
+  assert.match(say('gh: API rate limit exceeded for 1.2.3.4 (HTTP 403)'), /rate limit/);
+  assert.match(say('gh: Git Repository is empty. (HTTP 409)'), /any commits yet/);
   assert.match(say('Something nobody expected'), /^Something went wrong: Something nobody expected\n.*issues/);
 });
 test('what GitHub is asked can be read by it', () => {

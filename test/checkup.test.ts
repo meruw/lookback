@@ -125,12 +125,12 @@ test('what does not work is found', async () => {
   assert.deepEqual(
     found.map(f => f.replace(/error: .*/, 'error')),
     [
-      'A button at the top left has no name, so people who listen to the page cannot know what it does',
-      'A file of the app is missing: gone.js',
-      'A picture does not load: “A court” (gone.png)',
-      'Link “Our courts” leads to a page that does not exist: /nowhere',
-      'Link “Prices” leads to a part of the page that does not exist: #nothing',
-      'The page reports an error'
+      'A button at the top left has no label for screen readers',
+      'Image doesn’t load: “A court” (gone.png)',
+      'JavaScript error',
+      'Link “Our courts” goes to a page that doesn’t exist: /nowhere',
+      'Link “Prices” goes to a section that doesn’t exist: #nothing',
+      'Missing file: gone.js'
     ]
   );
   // Asking whether a page is there is not the app asking for data.
@@ -143,13 +143,9 @@ test('what does not work is found', async () => {
 test('words are measured against what is behind them', async () => {
   assert.deepEqual(
     await wrong('pale'),
-    ['“Nobody can read this line.”', '“Half gone by now.”']
-      .map(t => `Text ${t} is hard to read: its color is too close to the background`)
-      .sort()
+    ['“Nobody can read this line.”', '“Half gone by now.”'].map(t => `Text ${t} has too little contrast`).sort()
   );
-  assert.deepEqual(await wrong('photo'), [
-    'Title “White on white” is hard to read: its color is too close to the background'
-  ]);
+  assert.deepEqual(await wrong('photo'), ['Title “White on white” has too little contrast']);
 });
 test('what only looks like a problem is left alone', async () => {
   assert.deepEqual(await wrong('tricky'), []);
@@ -158,7 +154,7 @@ test('what only looks like a problem is left alone', async () => {
 test('what works for people is no problem', async () => {
   for (const name of ['router', 'worker', 'followed', 'clipped', 'sends'])
     assert.deepEqual(await wrong(name), [], name);
-  assert.deepEqual(await wrong('backs'), ['A picture does not load: gone.png']);
+  assert.deepEqual(await wrong('backs'), ['Image doesn’t load: gone.png']);
 });
 test('an error is the same one in every version, and says nothing about this computer', () => {
   const facts = {
@@ -173,7 +169,7 @@ test('an error is the same one in every version, and says nothing about this com
   assert.equal(mark({ kind: 'error', note }), mark({ kind: 'error', note: note.replace('Ab12Cd34', 'Zz98Yy76') }));
   assert.notEqual(mark({ kind: 'file', note: 'main-page.css' }), mark({ kind: 'file', note: 'next-page.css' }));
 });
-test('a page that sticks out is measured where the picture shows it', async () => {
+test('a page that sticks out is measured where screenshot shows it', async () => {
   const { page: seen } = await camera.shoot(
       `http://127.0.0.1:${(server.address() as AddressInfo).port}/stuck`,
       '2026-11-01T10:00:00Z',
@@ -186,12 +182,12 @@ test('a page that sticks out is measured where the picture shows it', async () =
 test('phones have problems of their own', async () => {
   assert.deepEqual(await wrong('wide'), []);
   assert.deepEqual(await wrong('wide', 'phone'), [
-    'Button “i” is too small for a finger',
-    'The page is wider than the screen, so it does not fit. Button “Book” sticks out the most'
+    'Button “i” is too small to tap',
+    'The page is wider than the screen. Button “Book” sticks out the most'
   ]);
-  assert.deepEqual(await wrong('hidden', 'phone'), ['Button “Book” is cut off at the edge of the screen']);
-  assert.deepEqual(await wrong('heavy', 'phone'), ['Picture “A court” weighs 2.1 MB, which takes long on a phone']);
-  assert.deepEqual(await wrong('desktop', 'phone'), ['This page was not made for phones, so everything is tiny there']);
+  assert.deepEqual(await wrong('hidden', 'phone'), ['Button “Book” is cut off']);
+  assert.deepEqual(await wrong('heavy', 'phone'), ['Image “A court” is 2.1 MB, too large for phones']);
+  assert.deepEqual(await wrong('desktop', 'phone'), ['This page isn’t adapted to phones']);
 });
 
 test('a page that GitHub makes, or that lives in another project, is not missing', async () => {
@@ -247,7 +243,7 @@ test('a page that GitHub makes, or that lives in another project, is not missing
   }
   assert.deepEqual(
     site.checkup().map(t => t.text),
-    ['Link “Lost” leads to a page that does not exist: /lost']
+    ['Link “Lost” goes to a page that doesn’t exist: /lost']
   );
   // Another website is not asked, however the path is written.
   assert.equal(
@@ -332,10 +328,10 @@ test('a problem is followed from the commit where it began to the one that ended
     .checkup()
     .map(t => [t.text.split(':')[0], t.began.title, t.since, t.ended?.title, t.until, t.boxes.length]);
   assert.deepEqual(found, [
-    ['Text “Open until ten.” is hard to read', 'Softer colors', 0, 'Darker again', 1, 2],
-    ['Link “About” leads to a page that does not exist', 'Clean up', 0, undefined, null, 2]
+    ['Text “Open until ten.” has too little contrast', 'Softer colors', 0, 'Darker again', 1, 2],
+    ['Link “About” goes to a page that doesn’t exist', 'Clean up', 0, undefined, null, 2]
   ]);
-  // The version on screen is older than the pale line, so the picture has to be of the commit itself.
+  // The version on screen is older than the pale line, so screenshot has to be of the commit itself.
   const [pale] = album.checkup(),
     shown = pale!.boxes.map(b => b[2]);
   assert.deepEqual(
@@ -379,12 +375,6 @@ test('a page that stays too wide has one problem, whatever sticks out', () => {
   }));
   assert.deepEqual(
     troubles(trail).map(t => [t.began.title, t.until, t.text]),
-    [
-      [
-        'Version 0',
-        null,
-        'The page is wider than the screen, so it does not fit. Button “Something else entirely” sticks out the most'
-      ]
-    ]
+    [['Version 0', null, 'The page is wider than the screen. Button “Something else entirely” sticks out the most']]
   );
 });

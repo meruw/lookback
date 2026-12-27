@@ -65,14 +65,12 @@ export class Saved {
   async save(sha: string, name: string): Promise<Point> {
     const text = name.replace(/\s+/g, ' ').trim(),
       all = await this.list();
-    if (!this.#album.timeline.versions.some(v => v.sha === sha))
-      throw new Refusal('Lookback does not know that version.');
-    if (!text) throw new Refusal('Give it a name, so that you find it again.');
-    if (text.length > LONGEST) throw new Refusal(`That name is too long. Use at most ${LONGEST} letters.`);
+    if (!this.#album.timeline.versions.some(v => v.sha === sha)) throw new Refusal('This version doesn’t exist.');
+    if (!text) throw new Refusal('Please enter a name.');
+    if (text.length > LONGEST) throw new Refusal(`Use at most ${LONGEST} characters.`);
     if (all.some(p => p.name.toLowerCase() === text.toLowerCase()))
-      throw new Refusal(`There is a saved version called “${text}” already.`);
-    if (all.length >= MOST)
-      throw new Refusal(`There are ${MOST} saved versions already. Remove a name you no longer need.`);
+      throw new Refusal(`There’s already a version called “${text}”.`);
+    if (all.length >= MOST) throw new Refusal(`You can save up to ${MOST} versions. Remove one first.`);
     const id = Date.now().toString(36);
     await this.#desk.mark(`${PLACE}/${id}`, text, sha);
     return (
@@ -89,7 +87,7 @@ export class Saved {
 
   /** Takes the name away. The version itself stays where it is. */
   async forget(id: string): Promise<void> {
-    if (!(await this.list()).some(p => p.id === id)) throw new Refusal('That name is gone already.');
+    if (!(await this.list()).some(p => p.id === id)) throw new Refusal('This name was already removed.');
     await this.#desk.unmark(`${PLACE}/${id}`);
   }
 }

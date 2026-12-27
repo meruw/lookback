@@ -5,8 +5,8 @@
     { $, esc, count, day } = L;
   let T = null;
   const vs = () => L.data.versions,
-    weight = n => (n >= 700 ? 'bold' : n >= 600 ? 'half bold' : n >= 500 ? 'medium' : n < 400 ? 'thin' : 'normal'),
-    round = n => (n === 999 ? 'round ends' : n ? `corners of ${n} px` : 'square corners');
+    weight = n => (n >= 700 ? 'bold' : n >= 600 ? 'semibold' : n >= 500 ? 'medium' : n < 400 ? 'thin' : 'normal'),
+    round = n => (n === 999 ? 'fully rounded' : n ? `${n}px corners` : 'square corners');
   /* White on white needs an edge, and words on a color have to be readable. */
   const light = hex => {
     const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -16,9 +16,11 @@
     const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     return Math.max(...c) - Math.min(...c) < 14;
   };
-  const since = o => (o.always ? 'From the start' : `Since ${day(o.since)}`),
+  const since = o => (o.always ? 'Since the first version' : `Since ${day(o.since)}`),
     came = o =>
-      o.always ? 'It was there from the start.' : `The second one came on ${day(o.since)}, with “${o.since.title}”.`;
+      o.always
+        ? 'Both are in the first version.'
+        : `The second one was added on ${day(o.since)} in “${o.since.title}”.`;
   const LIST = { color: 'colors', size: 'letters', button: 'buttons' },
     look = o => ({
       sha: L.last.sha,
@@ -26,10 +28,10 @@
       box: o.boxes.find(b => b[1] + b[3] / 2 < L.endOf(vs().length - 1, o.view))
     });
   const crop = (key, o) =>
-    look(o).box ? `<canvas data-crop="${key}"></canvas>` : '<span class="mute">Further down the page</span>';
+    look(o).box ? `<canvas data-crop="${key}"></canvas>` : '<span class="mute">Further down</span>';
   const times = n => (n === 1 ? 'once' : `${n} times`);
   const uses = c =>
-    [c.back > 0 && 'background', c.text > 0 && 'words', c.line > 0 && 'lines'].filter(Boolean).join(', ');
+    [c.back > 0 && 'background', c.text > 0 && 'text', c.line > 0 && 'border'].filter(Boolean).join(', ');
 
   function odd(o, n) {
     const [a, b] = o.pair.map(i => T[LIST[o.kind]][i]);
@@ -41,7 +43,7 @@
       o.kind === 'color'
         ? ` ${a.hex} is used ${times(a.n)}, ${b.hex} ${times(b.n)}${b.name ? `, ${b.n === 1 ? '' : 'such as '}in “${b.name.slice(0, 50)}”` : ''}.`
         : '';
-    return `<li>${see}<div><b>${esc(o.text)}</b><p>${esc(came(b) + used)}</p></div><div class="do"><button data-style="${LIST[o.kind]} ${o.pair[1]}">Show me the second</button>${L.data.wishes ? `<button data-even="${n}">Ask for a fix</button>` : ''}</div></li>`;
+    return `<li>${see}<div><b>${esc(o.text)}</b><p>${esc(came(b) + used)}</p></div><div class="do"><button data-style="${LIST[o.kind]} ${o.pair[1]}">Show the second one</button>${L.data.wishes ? `<button data-even="${n}">Request a fix</button>` : ''}</div></li>`;
   }
   /* How many there were in every version: three small pictures with the same time below them. */
   function growth() {
@@ -53,11 +55,11 @@
         most = Math.max(...known);
       return `<div class="grow"><p><b>${known.at(-1)}</b> ${name}${known[0] === known.at(-1) ? '' : `, ${known[0]} in the first version`}</p><div class="bars">${all.map((n, i) => (n === null ? '<span></span>' : `<button data-at="${i}" title="${esc(`${day(vs()[i])}, ${vs()[i].title}: ${n}`)}" aria-label="${esc(`${day(vs()[i])}, ${vs()[i].title}: ${n} ${name}`)}"><b style="height:${(n / most) * 100}%"></b></button>`)).join('')}</div></div>`;
     };
-    return `<h2>How it grew</h2><p class="mute">One bar for every version. Click on one to see it.</p><div class="grows">${row('colors', 'colors')}${row('sizes', 'sizes of letters')}${row('buttons', 'kinds of buttons')}</div>`;
+    return `<h2>Per version</h2><div class="grows">${row('colors', 'colors')}${row('sizes', 'font sizes')}${row('buttons', 'button styles')}</div>`;
   }
   function draw() {
-    if (!T) return L.put('<h1>Style</h1><p class="lead">Looking at colors, letters and buttons…</p>');
-    if (!T.colors.length) return L.put('<h1>Style</h1><p class="lead">There is no page to look at.</p>');
+    if (!T) return L.put('<h1>Style</h1><p class="lead">Checking colors, fonts and buttons…</p>');
+    if (!T.colors.length) return L.put('<h1>Style</h1><p class="lead">There’s no page to check.</p>');
     const n = T.odd.length,
       sizes = new Set(T.letters.map(l => l.size)).size,
       fonts = [...Map.groupBy(T.letters, l => l.font)],
@@ -66,19 +68,19 @@
         `<button class="swatch" data-style="colors ${i}"><i style="background:${c.hex};color:${light(c.hex) ? '#000' : '#fff'}">Aa</i><b>${c.hex}</b><span>${uses(c)}</span><span>${esc(since(c))}</span></button>`,
       set = (name, all) =>
         all.length
-          ? `<h3>${name}</h3><div class="swatches">${all.slice(0, 24).map(swatch).join('')}</div>${all.length > 24 ? `<details><summary>${all.length - 24} more</summary><div class="swatches">${all.slice(24).map(swatch).join('')}</div></details>` : ''}`
+          ? `${name ? `<h3>${name}</h3>` : ''}<div class="swatches">${all.slice(0, 24).map(swatch).join('')}</div>${all.length > 24 ? `<details><summary>${all.length - 24} more</summary><div class="swatches">${all.slice(24).map(swatch).join('')}</div></details>` : ''}`
           : '';
     L.put(
-      `<h1>${n ? `${count(n, 'pair is', 'pairs are')} almost the same` : 'Everything fits together'}</h1><p class="lead">When an app is made one request at a time, it collects colors and buttons that nobody decided on. ${T.pages > 1 ? `The ${T.pages} pages Lookback follows use` : 'The page Lookback follows uses'} ${count(T.colors.length, 'color', 'colors')}, ${count(sizes, 'size', 'sizes')} of letters and ${count(T.buttons.length, 'kind', 'kinds')} of buttons.</p>
+      `<h1>${n ? count(n, 'near-duplicate', 'near-duplicates') : 'No near-duplicates'}</h1><p class="lead">${count(T.colors.length, 'color', 'colors')}, ${count(sizes, 'font size', 'font sizes')} and ${count(T.buttons.length, 'button style', 'button styles')} on ${T.pages > 1 ? `${T.pages} pages` : 'this page'}.</p>
     ${n ? `<ul class="rows">${T.odd.slice(0, 12).map(odd).join('')}</ul>${n > 12 ? `<p class="mute" style="margin-top:10px">And ${n - 12} more.</p>` : ''}` : ''}
     <div class="dress"><h2>Colors</h2>${set(
-      'With a color',
+      '',
       loud.filter(([c]) => !gray(c.hex))
     )}${set(
-      'Black, white and gray',
+      'Grays',
       loud.filter(([c]) => gray(c.hex))
     )}
-    <h2>Letters</h2>${fonts
+    <h2>Fonts</h2>${fonts
       .map(
         ([font, all]) =>
           `<h3>${esc(font)}</h3><ul class="faces">${all
@@ -98,7 +100,7 @@
             .slice(0, 16)
             .map(
               (b, i) =>
-                `<button data-style="buttons ${i}"><span class="face">${crop(`buttons ${i}`, b)}</span><b>Used ${times(b.n)}</b><span class="mute">${esc([b.back || b.line ? round(b.round) : 'without a frame', `letters of ${b.size} px`].join(', '))}</span><span class="mute">${esc(since(b))}</span></button>`
+                `<button data-style="buttons ${i}"><span class="face">${crop(`buttons ${i}`, b)}</span><b>Used ${times(b.n)}</b><span class="mute">${esc([b.back || b.line ? round(b.round) : 'no border', `${b.size}px text`].join(', '))}</span><span class="mute">${esc(since(b))}</span></button>`
             )
             .join('')}</div>${T.buttons.length > 16 ? `<p class="mute">And ${T.buttons.length - 16} more.</p>` : ''}`
         : ''
@@ -167,7 +169,7 @@
       kind: null,
       name: '',
       text: L.quiet(
-        `${o.wish}\n${thing.always ? '' : `It came on ${day(thing.since)} with “${thing.since.title.slice(0, 200)}” (${thing.since.sha.slice(0, 7)}).`}`.trim()
+        `${o.wish}\n${thing.always ? '' : `It was added on ${day(thing.since)} in “${thing.since.title.slice(0, 200)}” (${thing.since.sha.slice(0, 7)}).`}`.trim()
       )
     });
   });

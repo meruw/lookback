@@ -53,7 +53,7 @@ export async function launch(options: LaunchOptions): Promise<Browser> {
         last = error;
       }
     }
-  throw new Error('Lookback needs Google Chrome or Microsoft Edge to take pictures.', { cause: last });
+  throw new Error('Lookback needs Google Chrome or Microsoft Edge.', { cause: last });
 }
 
 /** A door that leads nowhere. The browser has to go through it, so what this file does not fetch for a page never
@@ -319,10 +319,10 @@ export class Camera {
 /** Opens the page and lets it start. */
 async function visit(page: BrowserPage, url: string): Promise<Response> {
   const answer = await page.goto(url, { waitUntil: 'load', timeout: 20_000 }).catch((e: unknown) => {
-    if (/Timeout .* exceeded/.test(String(e))) throw new Error('It took too long to open.', { cause: e });
+    if (/Timeout .* exceeded/.test(String(e))) throw new Error('The page took too long to load.', { cause: e });
     throw e;
   });
-  if (answer?.status() === 404) throw new NoPage('This page is not in this version.');
+  if (answer?.status() === 404) throw new NoPage('This page doesn’t exist in this version.');
   if (!answer?.ok()) throw new Error(`This version has no page here (${answer?.status() ?? 'no answer'}).`);
   await page.evaluate(() => document.fonts.ready.then(() => true));
   // Let the page start, then finish what it asked for, then show it.

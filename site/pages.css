@@ -1,0 +1,294 @@
+/* The guide and the demo. */
+.bar {
+  display: flex;
+  align-items: baseline;
+  gap: 14px 34px;
+  padding: 18px var(--side);
+  border-bottom: 1px solid var(--line);
+}
+.name {
+  color: var(--red);
+  font-size: 23px;
+  font-weight: 700;
+  font-stretch: 125%;
+  text-decoration: none;
+}
+.bar nav {
+  flex: 1;
+}
+.bar nav a:last-child {
+  margin-left: auto;
+}
+.bar [aria-current],
+.tabs [aria-current] {
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+}
+
+.guide {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 760px);
+  gap: clamp(40px, 6vw, 110px);
+  padding: 0 var(--side);
+}
+.guide aside {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  padding: 38px 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  font-size: 15px;
+}
+.tabs {
+  gap: 6px 18px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.toc summary {
+  display: none;
+}
+.toc nav {
+  display: block;
+}
+.toc h2 {
+  margin-top: 22px;
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.toc ul {
+  margin-top: 8px;
+}
+.toc > nav > ul:first-child {
+  margin-top: 20px;
+}
+.toc li a {
+  display: block;
+  padding: 4px 0;
+  color: var(--soft);
+  text-decoration: none;
+}
+.toc li a:hover {
+  color: var(--ink);
+}
+.toc li [aria-current] {
+  color: var(--red);
+}
+
+.guide main {
+  padding: 34px 0 40px;
+  color: #d8d3c7;
+}
+.guide main > * + * {
+  margin-top: 18px;
+}
+.guide h1,
+.guide main h2,
+.guide main h3 {
+  color: var(--ink);
+  scroll-margin-top: 24px;
+}
+.guide h1 {
+  max-width: none;
+  font-size: clamp(38px, 4vw, 54px);
+}
+.guide main h2 {
+  margin-top: 74px;
+  font-size: 32px;
+}
+.guide main h3 {
+  margin-top: 44px;
+  font-size: 22px;
+}
+.guide strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.guide main ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.guide main li + li {
+  margin-top: 8px;
+}
+.guide li::marker {
+  color: var(--soft);
+}
+.guide main a {
+  color: var(--ink);
+}
+.guide code {
+  font:
+    0.88em/1.5 ui-monospace,
+    'Cascadia Mono',
+    Menlo,
+    monospace;
+}
+.guide :is(p, li, td) code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #24211d;
+  overflow-wrap: anywhere;
+}
+.code {
+  position: relative;
+}
+.code pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: #1c1a17;
+}
+.code button {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: #35312b;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.code button:hover,
+.code button.done {
+  background: var(--red);
+  color: #150b08;
+}
+figure {
+  margin: 0;
+}
+.guide figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.table {
+  overflow-x: auto;
+}
+.guide table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15.5px;
+}
+.guide :is(th, td) {
+  padding: 11px 16px 11px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.guide th {
+  color: var(--soft);
+  font-weight: 500;
+}
+.guide td:first-child {
+  white-space: nowrap;
+}
+.guide .source {
+  margin-top: 80px;
+  font-size: 15px;
+}
+@media (max-width: 900px) {
+  .guide {
+    display: block;
+  }
+  .guide aside {
+    position: static;
+    max-height: none;
+    padding: 24px 0 0;
+  }
+  .toc {
+    border-bottom: 1px solid var(--line);
+  }
+  .toc summary {
+    display: list-item;
+    padding: 14px 0;
+    cursor: pointer;
+  }
+  .toc[open] {
+    padding-bottom: 20px;
+  }
+  .guide main h2 {
+    margin-top: 58px;
+    font-size: 28px;
+  }
+}
+
+/* The demo is as large as the window, with a few words above it. */
+.demo {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.demo main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 22px;
+  padding: 16px var(--side);
+}
+.intro h1 {
+  font-size: 24px;
+}
+.intro p {
+  flex: 1 1 60ch;
+  color: var(--soft);
+  font-size: 16px;
+}
+.intro p a {
+  color: var(--ink);
+}
+.try {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.try button {
+  padding: 8px 14px;
+  border: 1px solid #4a453e;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.try button:hover {
+  border-color: var(--ink);
+}
+.try [aria-pressed='true'] {
+  border-color: var(--red);
+  background: var(--red);
+  color: #150b08;
+}
+#history {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 640px;
+  border: 0;
+  background: #fff;
+}
+@media (max-width: 760px) {
+  .bar {
+    gap: 14px 20px;
+  }
+  .bar nav {
+    gap: 8px 16px;
+  }
+  #history {
+    min-height: 92vh;
+  }
+}

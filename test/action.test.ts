@@ -8,11 +8,8 @@ const at = { html_url: 'https://you.github.io/app/', build_type: 'workflow' };
 test('a history is never published over a website', () => {
   assert.equal(obstacle('you/app', at, null), null);
   assert.equal(obstacle('you/app', at, '<title>The history of app</title><script src="history.js"></script>'), null);
-  assert.match(
-    obstacle('you/app', at, '<h1>My shop</h1>')!,
-    /already has a website at https:\/\/you\.github\.io\/app\//
-  );
-  assert.match(obstacle('you/app', { ...at, build_type: 'legacy' }, null)!, /already has a website/);
+  assert.match(obstacle('you/app', at, '<h1>My shop</h1>')!, /already publishes https:\/\/you\.github\.io\/app\//);
+  assert.match(obstacle('you/app', { ...at, build_type: 'legacy' }, null)!, /already publishes/);
   assert.match(obstacle('you/app', null, null)!, /settings\/pages/);
 });
 test('inputs become a command', () => {
@@ -67,13 +64,10 @@ test('on a pull request it says how that one looks, and publishes nothing', () =
     pullOf({ ...env, GITHUB_EVENT_NAME: 'push' }, () => '{}'),
     null
   );
-  assert.throws(
-    () => pullOf({ ...env, GITHUB_REPOSITORY: 'you/other' }, () => '{"number":12}'),
-    /leave out "repository"/
-  );
+  assert.throws(() => pullOf({ ...env, GITHUB_REPOSITORY: 'you/other' }, () => '{"number":12}'), /Remove "repository"/);
   assert.throws(
     () => pullOf({ ...env, GITHUB_EVENT_NAME: 'pull_request_target' }),
-    /anybody could change your project/
+    /from a fork could change your repo/
   );
   assert.deepEqual(command(env, { pull: 12 }, null), ['you/app', '--pull', '12', '--phone']);
 });

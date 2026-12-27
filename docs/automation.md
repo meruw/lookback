@@ -1,51 +1,56 @@
-# Running by itself
+# GitHub Action
 
-Lookback is also a GitHub Action. It can say on every pull request how the app would look with it, write a letter once a week, keep a picture for the README up to date, and publish the history as a web page.
+Each workflow below does one job. Copy the ones you need.
 
-- [Pictures on every pull request](#pictures-on-every-pull-request) · [A letter every week](#a-letter-every-week) · [A picture for your README](#a-picture-for-your-readme) · [Sharing a history](#sharing-a-history) · [A history that updates itself](#a-history-that-updates-itself)
+<!-- contents -->
 
-## Pictures on every pull request
+- [Screenshots on pull requests](#screenshots-on-pull-requests) · [Weekly email](#weekly-email) · [Screenshot for your README](#screenshot-for-your-readme) · [Share a history](#share-a-history) · [Publish the history automatically](#publish-the-history-automatically)
 
-![A comment on a pull request. Two pictures show the same part of a page, today and with the pull request, with red rings around a button that is gone and a link that is new. Below, a list says what changes, and a warning says that the new link leads to a page that does not exist.](pull-request.webp)
+<!-- /contents -->
 
-An agent opens a pull request while you are away. GitHub shows you the lines of code, and with this file, saved as `.github/workflows/looks.yml`, also what they do to your app:
+## Screenshots on pull requests
+
+![A pull request comment with a before and an after screenshot and a list of changes](pull-request.webp)
+
+Save this as `.github/workflows/looks.yml`:
 
 ```yaml
 name: Looks
 on: pull_request
 permissions:
-  contents: write       # keeps the pictures, away from your branches
-  pull-requests: write  # writes the comment
-  statuses: write       # puts a sign when something that must stay would be lost
+  contents: write       # stores the screenshots, outside your branches
+  pull-requests: write  # posts the comment
+  statuses: write       # adds the check for required elements
 jobs:
   looks:
     runs-on: ubuntu-latest
     steps:
       - uses: meruw/lookback@v0
         with:
-          build: true  # only if the app has to be built
+          build: true  # only if your app has a build step
 ```
 
-- The pictures show your app **of today** with the pull request in it, on a computer and on a phone, at the place that changes.
-- It says what would be broken, such as a link to a page that does not exist, and what the pull request puts right.
-- There is one comment. When more work arrives, it is brought up to date. When nobody could see a difference, there is none.
-- A pull request from somebody else's copy of the project may not write, so GitHub shows the words in the summary of the run, without pictures. Never use `pull_request_target` for this: it would give the code of strangers all the rights of your project. Lookback refuses to run with it.
-- With `build: true`, the code of the pull request and the packages it installs run in that job, next to a token that may write to the repository. Install scripts are off, and a build does not get the token, but it could look for it. That is the same in any workflow that builds with these permissions. If you do not trust your packages that far, leave the workflow out and use one of the ways below.
+Each pull request gets one comment with before and after screenshots, on desktop and phone, and a list of new problems. It's updated when you push again. If nothing visible changed, there's no comment.
 
-Without a workflow, `npx github:meruw/lookback you/your-app --pull 12` does the same once. **Put these pictures on the pull request** in the try-outs writes the comment, without the sign.
+- In a private repo, the screenshots show on GitHub but not in its notification emails.
+- For pull requests from forks, the list goes into the summary of the workflow run, without screenshots.
+- Don't use `pull_request_target`. It gives code from a fork write access to your repo, so Lookback refuses to run with it.
+- With `build: true`, the pull request's code runs in the same job as a token that can write to your repo. Lookback disables install scripts and doesn't pass the token to the build, but malicious code could still look for it.
 
-## A letter every week
+To do this once, without a workflow, run `npx github:meruw/lookback you/your-app --pull 12`.
 
-GitHub can tell you once a week [what is different](guide.md#catching-up), by mail. Save this file as `.github/workflows/week.yml`:
+## Weekly email
+
+Save this as `.github/workflows/week.yml` to get a [summary of what changed](guide.md#since-your-last-visit) every Monday:
 
 ```yaml
 name: Week
 on:
   schedule:
-    - cron: '0 7 * * 1'  # Mondays at seven, in UTC
+    - cron: '0 7 * * 1'  # Mondays at 7:00 UTC
 permissions:
-  contents: write  # keeps the pictures, away from your branches
-  issues: write    # writes the letter
+  contents: write  # stores the screenshots, outside your branches
+  issues: write    # writes the summary
 jobs:
   week:
     runs-on: ubuntu-latest
@@ -54,16 +59,16 @@ jobs:
         with:
           week: true
           publish: false
-          build: true  # only if the app has to be built
+          build: true  # only if your app has a build step
 ```
 
-The first letter opens an issue, and every later one is a comment in it. GitHub sends them by mail to everybody who watches the project. When nothing that people can see happened, there is no letter, and when you close the issue, there are no more of them. In a public repository, everybody can read it.
+The first summary is an issue and the next ones are comments on it, so GitHub emails them to everyone who watches the repo. In a private repo, the emails have no screenshots. Weeks without visible changes are skipped. Close the issue to stop.
 
-## A picture for your README
+## Screenshot for your README
 
-<p align="center"><img src="readme.webp" width="760" alt="The app in the frame of a window, with a phone in front of it that shows the same page."></p>
+<p align="center"><img src="readme.webp" width="760" alt="A browser window and a phone, both showing the same app"></p>
 
-A picture of an app in a README is out of date after a week. Lookback draws one, a window with a phone in front of it, and GitHub keeps it up to date. Add two lines to [the workflow below](#a-history-that-updates-itself), or save this one as `.github/workflows/picture.yml`:
+This workflow stores a screenshot of the latest version on a branch called `lookback`. Save it as `.github/workflows/picture.yml`:
 
 ```yaml
 name: Picture
@@ -71,7 +76,7 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: write  # puts the picture on a branch called lookback
+  contents: write  # updates the lookback branch
 jobs:
   picture:
     runs-on: ubuntu-latest
@@ -80,31 +85,31 @@ jobs:
         with:
           picture: true
           publish: false
-          max: 1       # only the newest version matters here
-          build: true  # only if the app has to be built
+          max: 1       # only the latest version is needed
+          build: true  # only if your app has a build step
 ```
 
-Then write this in the README, with your names in it:
+Then add this line to your README, with your own names:
 
 ```markdown
-![How my app looks today](https://github.com/you/your-app/blob/lookback/app.webp?raw=true)
+![Screenshot](https://github.com/you/your-app/blob/lookback/app.webp?raw=true)
 ```
 
-The branch holds nothing but the newest picture, so your repository does not grow. When the app looks the same, nothing is written. If you have a branch called `lookback` that Lookback did not make, it is left alone. **Picture for the README**, at the bottom of the history, does the same once and gives you the line to copy. If you [recorded data](guide.md#apps-with-a-server-or-a-sign-in) of your app, the picture shows it.
+The branch only holds the latest screenshot, so your repo doesn't grow. To create the image once, use **README screenshot** below the timeline.
 
-## Sharing a history
+## Share a history
 
 ```sh
 npx github:meruw/lookback you/your-app --share my-history
 ```
 
-This saves a folder with a web page, the pictures and what changed between any two versions. Put it on GitHub Pages or any other website, or open `index.html` on your computer. Visitors need nothing else. [This is what they see](https://meruw.dev/lookback/).
+This saves the history as a web page, like [the demo](https://lookback.meruw.dev/demo/). Upload the folder to any host, or open `index.html` on your computer.
 
-Whoever opens the page sees the pictures and the titles of their commits, also when the repository is private. The words on the pages are in it too, so that people can search for them. Names of people, code, what you wrote in a form, and versions that did not build are left out. When you recorded data of your app, the pictures show it. Lookback only saves the folder. Publishing it is up to you.
+The page contains the screenshots, their text and the commit titles, even if the repo is private. Recorded data is visible in the screenshots. Code, author names, text typed into forms and build errors aren't included.
 
-## A history that updates itself
+## Publish the history automatically
 
-GitHub can take the pictures of every new version and publish the page, with nothing installed anywhere. Add this file to your repository as `.github/workflows/history.yml`:
+This workflow publishes that page on GitHub Pages and updates it when you push. Save it as `.github/workflows/history.yml`:
 
 ```yaml
 name: History
@@ -125,14 +130,15 @@ jobs:
       - id: lookback
         uses: meruw/lookback@v0
         with:
-          build: true  # only if the app has to be built
+          build: true  # only if your app has a build step
 ```
 
-Then open **Settings → Pages** once and choose **GitHub Actions** as the source. The first run takes a picture of every version, and later ones only of what is new.
+Then go to **Settings → Pages** in your repo and choose **GitHub Actions** as the source.
 
-- **It never replaces your website.** If the repository already publishes one, Lookback stops and says so. Add `publish: false` to get only a folder with the page, and put it where you like.
-- **Private repositories** need a paid plan for GitHub Pages. With `publish: false` they work on any plan. Remember that the page is public either way.
-- **Alerts.** With `alerts: true` and the permission `issues: write`, Lookback opens an issue when a button, a field or a page is lost, with pictures of before and after. It closes the issue when the thing is back.
-- **A picture for the README.** With `picture: true` and the permission `contents: write`, it also keeps [that picture](#a-picture-for-your-readme) up to date.
-- **A letter every week.** With `week: true` and the permissions `issues: write` and `contents: write`, it also writes [what changed](guide.md#catching-up), at most once in a week.
-- **More settings:** `phone` (on by default), `dark`, `languages`, `pages`, `app`, `language`, `settings`, `answers` and `max`. They are explained in [`action.yml`](../action.yml). A file for `answers` becomes part of your repository, so record it with made-up data.
+- If the repo already has a website on GitHub Pages, Lookback stops instead of replacing it. Use `publish: false` to only create the folder.
+- GitHub Pages for private repos needs a paid plan, and the page is public either way.
+- `alerts: true` with `issues: write` opens an issue when a button, a form field or a page disappears, and closes it when it's back.
+- `picture: true` with `contents: write` also updates the [README screenshot](#screenshot-for-your-readme).
+- `week: true` with `issues: write` and `contents: write` also writes the [weekly summary](#weekly-email).
+
+All other settings are in [`action.yml`](../action.yml). An `answers` file is stored in your repo, so record it with test data.

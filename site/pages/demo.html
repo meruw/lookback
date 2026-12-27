@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lookback demo: the history of flowers4u</title>
+    <meta
+      name="description"
+      content="Try Lookback in your browser with the history of flowers4u, a small web app with 247 commits."
+    />
+    <link rel="canonical" href="https://lookback.meruw.dev/demo/" />
+    <link rel="icon" href="{{up}}icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#100f0e" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Lookback demo: the history of flowers4u" />
+    <meta property="og:description" content="Try it in your browser. No installation needed." />
+    <meta property="og:url" content="https://lookback.meruw.dev/demo/" />
+    <meta property="og:image" content="https://lookback.meruw.dev/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"
+    />
+    <link rel="stylesheet" href="{{up}}style.css" />
+    <link rel="stylesheet" href="{{up}}pages.css" />
+    <script type="module" src="{{up}}demo.js"></script>
+  </head>
+  <body class="demo">
+    <header class="bar">
+      <a class="name" href="{{up}}">lookback</a>
+      <nav aria-label="Main">
+        <a href="{{up}}demo/" aria-current="page">Demo</a>
+        <a href="{{up}}guide/">Guide</a>
+        <a href="https://github.com/meruw/lookback">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Demo</h1>
+        <p>
+          The history of <a href="https://flowers.meruw.dev">flowers4u</a>, read-only.
+          <a href="history/">Open in a new tab</a>
+        </p>
+        <div class="try" role="group" aria-label="Things to try">
+          <button type="button" data-to="b78d300..c5e0496">The commit that broke the home page</button>
+          <button type="button" data-to="d27dc0d..f671fb4">October vs. December</button>
+          <button type="button" data-to="defe5ad..654c645/slide">First vs. latest version</button>
+          <button type="button" data-to="152deb2">The garden version</button>
+        </div>
+      </div>
+      <iframe id="history" src="history/#b78d300..c5e0496" title="The history of flowers4u in Lookback"></iframe>
+    </main>
+  </body>
+</html>

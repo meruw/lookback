@@ -228,7 +228,7 @@ test('where GitHub knows no address, a person can say it', async () => {
     await at.locator('#oaddr').fill(address);
     await at.keyboard.press('Enter');
     await at.locator('#room .card').waitFor();
-    assert.equal(await at.locator('#room h1').innerText(), 'What visitors see');
+    assert.equal(await at.locator('#room h1').innerText(), 'Live site');
   });
   await lookout.look(false);
   assert.equal(lookout.now.url, address);
@@ -295,19 +295,19 @@ test('people see what visitors see, and let GitHub try again', () =>
   site.visit(async at => {
     await at.locator('#rooms .loud').getByText('!').waitFor();
     await at.locator('[data-room=online]').click();
-    await at.locator('#room h1').getByText('Visitors are 1 version behind').waitFor();
+    await at.locator('#room h1').getByText('1 version behind').waitFor();
     await at.locator('#room .card').waitFor();
     assert.match(
       await at.locator('#room .bad').innerText(),
-      /The last try to publish it failed\s+Nov 3, with “Say when”\. So visitors do not have it yet\.\s+It stopped at “Build”: Error: Could not resolve/
+      /The last deployment failed\s+Nov 3 in “Say when”\s+Failed at “Build”: Error: Could not resolve/
     );
     assert.match(
       await at.locator('#room .card').innerText(),
-      /Not the same as your newest version\s+Missing\s+Text “Open until six\.”/
+      /Different from the latest version\s+Missing\s+Text “Open until six\.”/
     );
     runs[0] = run(12, 2, 'running');
     await at.locator('[data-online=again]').click();
-    await at.getByText('It is being published now').waitFor();
+    await at.getByText('Deploying…').waitFor();
     assert.deepEqual(again, [12]);
     await assert.rejects(lookout.again(12), (e: unknown) => e instanceof Refusal);
   }));

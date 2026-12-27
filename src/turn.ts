@@ -17,10 +17,7 @@ export class Turn {
    * for a job that just looks, such as taking a picture of a branch, it waits: that changes nothing. */
   async take<T>(doing: string, job: () => Promise<T>, looks = false): Promise<T> {
     while (this.#now?.looks) await this.#now.done;
-    if (this.#now)
-      throw new Refusal(
-        `Lookback is ${this.#now.doing}. Nothing was done. Look at the newest version first, and then try again.`
-      );
+    if (this.#now) throw new Refusal(`Lookback is ${this.#now.doing}. Nothing was changed. Try again in a moment.`);
     let end = () => {};
     this.#now = {
       doing,

@@ -1652,7 +1652,7 @@
 /* There are many rooms, so they get a line of their own unless the window is very wide. */
 @media (max-width: 1599px) {
   :root {
-    --used: 468px;
+    --used: 518px;
   }
   #rooms {
     order: 9;

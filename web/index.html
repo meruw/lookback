@@ -152,7 +152,7 @@
       }
       #stage {
         position: relative;
-        width: min(100%, calc(max(100vh - var(--used, 424px), 288px) * var(--r, 1.6)));
+        width: min(100%, calc(max(100vh - var(--used, 474px), 288px) * var(--r, 1.6)));
         aspect-ratio: var(--r, 1.6);
         border-radius: 4px;
         overflow: hidden;
@@ -189,6 +189,246 @@
       }
       #paper > .rest {
         top: var(--f, 100%);
+      }
+      /* ---- Two versions at once ---- */
+      #ways {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        width: 100%;
+      }
+      #ways button {
+        min-height: 40px;
+        white-space: nowrap;
+      }
+      #picks {
+        display: flex;
+        flex: 1 1 440px;
+        gap: 16px;
+      }
+      #picks label {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+      }
+      #picks b {
+        flex: none;
+      }
+      #picks select {
+        min-height: 40px;
+        font-size: 14px;
+      }
+      #both {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        width: 100%;
+      }
+      .half {
+        position: relative;
+        width: min(calc(50% - 7px), calc(max(100vh - var(--used, 474px), 288px) * var(--r, 1.6)));
+        border-radius: 4px;
+        overflow: hidden;
+        background: var(--soft);
+        box-shadow:
+          0 0 0 1px var(--line),
+          0 14px 34px #0003;
+      }
+      .half .sheet {
+        max-height: calc(max(100vh - var(--used, 474px), 288px) - 30px);
+        overflow: hidden auto;
+        scrollbar-width: thin;
+      }
+      .half .sheet:focus-visible {
+        outline-offset: -3px;
+      }
+      .half .paper {
+        position: relative;
+        aspect-ratio: var(--p, 1.6);
+      }
+      .half .paper > * {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: block;
+      }
+      .half .paper > .rest {
+        top: var(--f, 100%);
+      }
+      .half .paper > .pins {
+        height: 100%;
+      }
+      .half .paper.none::before {
+        content: 'This page didn’t exist yet.';
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: var(--mute);
+      }
+      .side {
+        height: 30px;
+        padding: 0 11px;
+        overflow: hidden;
+        background: #121212;
+        color: #fff;
+        font-size: 14px;
+        line-height: 30px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .side b {
+        margin-right: 5px;
+      }
+      .half:last-child .side {
+        background: #d42a14;
+      }
+      /* Gone is red, new is green and changed is blue. Numbers and words say the same for whoever cannot tell. */
+      .is-gone {
+        --kind: #d42a14;
+      }
+      .is-new {
+        --kind: #16803a;
+      }
+      .is-changed {
+        --kind: #1f62d6;
+      }
+      .pins {
+        pointer-events: none;
+      }
+      .pins path {
+        fill: none;
+        stroke: var(--kind);
+        stroke-linecap: round;
+      }
+      .pins .halo {
+        stroke: #fff;
+        opacity: 0.85;
+      }
+      .pins .away {
+        stroke-dasharray: 14 12;
+      }
+      .pins .shade {
+        fill: #0b0b0b;
+        fill-opacity: 0.5;
+        stroke: none;
+      }
+      .pins circle {
+        fill: var(--kind);
+        stroke: #fff;
+      }
+      .pins text {
+        fill: #fff;
+        font-weight: 700;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      #pina {
+        clip-path: inset(0 calc(100% - var(--x, 50%)) 0 0);
+      }
+      #pinb {
+        clip-path: inset(0 0 0 var(--x, 50%));
+      }
+      /* The list takes what is left next to the pictures, so that the film stays on screen. */
+      #panel.pairs {
+        height: max(420px, calc(100vh - var(--used, 474px) + 106px));
+      }
+      #chg.pairs {
+        flex: 0 1 auto;
+        max-height: none;
+        min-height: 170px;
+      }
+      #chg.pairs li {
+        display: grid;
+        grid-template-columns: 24px 1fr;
+        gap: 2px 10px;
+        padding: 10px 6px 12px 4px;
+        cursor: pointer;
+      }
+      #chg.pairs li[aria-pressed='true'] {
+        background: var(--soft);
+      }
+      #chg i {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--kind);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        font-style: normal;
+      }
+      #chg.pairs li b {
+        width: auto;
+        margin-right: 7px;
+        color: light-dark(var(--kind), color-mix(in oklab, var(--kind), #fff 45%));
+        font-weight: 700;
+      }
+      #chg.pairs .loud {
+        color: inherit;
+        font-weight: 600;
+      }
+      .close {
+        grid-column: 1/-1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 7px;
+      }
+      .close.wide {
+        grid-template-columns: 1fr;
+      }
+      .close figure {
+        margin: 0;
+      }
+      .close canvas {
+        display: block;
+        width: 100%;
+        border-radius: 4px;
+        background: var(--soft);
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      .close .away canvas {
+        box-shadow: 0 0 0 1px var(--line);
+        opacity: 0.75;
+      }
+      .close figcaption {
+        padding-top: 3px;
+        font-size: 12.5px;
+        line-height: 1.3;
+        color: var(--mute);
+      }
+      .came button {
+        font: inherit;
+        text-align: left;
+      }
+      .came {
+        grid-column: 1/-1;
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--mute);
+      }
+      #film [data-side]::after {
+        content: attr(data-side);
+        position: absolute;
+        top: 5px;
+        left: 5px;
+        padding: 0 6px;
+        border-radius: 2px;
+        background: #fff;
+        color: #121212;
+        font-size: 12px;
+        line-height: 1.5;
+        font-weight: 700;
+      }
+      #film [data-side] img {
+        opacity: 1;
       }
       #hand {
         position: sticky;
@@ -407,6 +647,8 @@
       }
       .seg button:last-child {
         border-radius: 0 6px 6px 0;
+      }
+      .seg button + button {
         border-left: 0;
       }
       .seg [aria-pressed='true'] {
@@ -503,7 +745,7 @@
         display: flex;
         align-items: center;
         gap: 20px;
-        width: min(100%, calc((100vh - var(--used, 424px)) * 1.6));
+        width: min(100%, calc((100vh - var(--used, 474px)) * 1.6));
         min-width: min(100%, 460px);
       }
       #play {
@@ -553,11 +795,11 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
-        min-height: max(340px, calc((100vh - var(--used, 424px)) + 50px));
+        min-height: max(340px, calc((100vh - var(--used, 474px)) + 50px));
       }
       #chg,
       #events {
-        max-height: max(118px, calc(100vh - var(--used, 424px) - 270px));
+        max-height: max(118px, calc(100vh - var(--used, 474px) - 270px));
       }
       #chg {
         overflow-y: auto;
@@ -605,6 +847,9 @@
         grid-auto-flow: column;
         grid-auto-columns: 1fr;
         gap: 8px;
+      }
+      .pairs #acts .set > * {
+        font-size: 15px;
       }
       #acts .set > * {
         padding: 0 8px;
@@ -1038,6 +1283,12 @@
         #under {
           width: 100%;
         }
+        .half .sheet {
+          max-height: 56vh;
+        }
+        #panel.pairs {
+          height: auto;
+        }
         #stage.tall {
           width: min(100%, calc(62vh * var(--r)));
         }
@@ -1052,6 +1303,27 @@
         }
       }
       @media (max-width: 560px) {
+        #ways .seg {
+          width: 100%;
+        }
+        #picks {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        #picks label {
+          flex-basis: 100%;
+        }
+        #ways button {
+          flex: 1 1 auto;
+          padding: 0 8px;
+          font-size: 14px;
+        }
+        #both {
+          gap: 8px;
+        }
+        .half {
+          width: calc(50% - 4px);
+        }
         .tag {
           bottom: 5px;
           padding: 1px 7px;
@@ -1076,10 +1348,44 @@
       </header>
       <main>
         <div id="wait">
-          <h1>Reading the project</h1>
-          <p id="why">The first pictures take a few seconds.</p>
+          <h1>Loading the project</h1>
+          <p id="why">The first screenshots take a few seconds.</p>
         </div>
         <div id="left" hidden>
+          <div id="ways">
+            <div class="seg" role="group" aria-label="View">
+              <button data-way="one" aria-pressed="true">Screenshot</button
+              ><button data-way="both" aria-pressed="false">Before and after</button
+              ><button data-way="slide" aria-pressed="false">Slider</button>
+            </div>
+            <div id="picks" hidden>
+              <label
+                ><b>Before</b
+                ><select id="from"></select></label
+              ><label
+                ><b>After</b
+                ><select id="till"></select
+              ></label>
+            </div>
+          </div>
+          <div id="both" hidden>
+            <div class="half">
+              <p class="side"></p>
+              <div class="sheet" tabindex="0" role="region" aria-label="Before. Scroll to see the rest of the page.">
+                <div class="paper">
+                  <img alt="" /><img class="rest" alt="" /><svg class="pins" aria-hidden="true"></svg>
+                </div>
+              </div>
+            </div>
+            <div class="half">
+              <p class="side"></p>
+              <div class="sheet" tabindex="0" role="region" aria-label="After. Scroll to see the rest of the page.">
+                <div class="paper">
+                  <img alt="" /><img class="rest" alt="" /><svg class="pins" aria-hidden="true"></svg>
+                </div>
+              </div>
+            </div>
+          </div>
           <div id="stage">
             <div id="sheet">
               <div id="paper">
@@ -1090,6 +1396,8 @@
                 />
                 <div id="hover"><span></span></div>
                 <svg id="marks" viewBox="0 0 1280 800" aria-hidden="true"></svg>
+                <svg id="pina" class="pins" aria-hidden="true"></svg
+                ><svg id="pinb" class="pins" aria-hidden="true"></svg>
                 <div id="hand">
                   <p id="none" hidden></p>
                   <input
@@ -1098,7 +1406,7 @@
                     min="0"
                     max="100"
                     value="50"
-                    aria-label="Slide between the two versions"
+                    aria-label="Slider between both versions"
                   />
                   <div id="bar"></div>
                 </div>
@@ -1114,8 +1422,8 @@
                 <path class="go" d="M4 1.500v15l12.500-7.500z" />
                 <path class="halt" d="M3 2h4.500v14H3zM10.500 2H15v14h-4.500z" />
               </svg></button
-            ><input id="scrub" type="range" min="0" step="1" aria-label="Move through time" /><label id="mk"
-              ><input type="checkbox" id="show" checked />Circle what changed</label
+            ><input id="scrub" type="range" min="0" step="1" aria-label="Version" /><label id="mk"
+              ><input type="checkbox" id="show" checked />Show changes</label
             >
           </div>
         </div>
@@ -1126,9 +1434,7 @@
           <ul id="chg"></ul>
           <ul id="events" hidden></ul>
           <p id="tip"></p>
-          <p class="mute" id="alone">
-            This app asked for data from a server that is not running here, so it may look emptier than it was.
-          </p>
+          <p class="mute" id="alone">Some data is missing because this version’s server isn’t running.</p>
           <p class="mute" id="also"></p>
           <p class="mute" id="unseen"></p>
           <div id="acts"></div>
@@ -1143,8 +1449,8 @@
               type="search"
               autocomplete="off"
               spellcheck="false"
-              aria-label="Find words in any version"
-              placeholder="Find words in any version"
+              aria-label="Search all versions"
+              placeholder="Search all versions"
           /></label>
           <div id="stars" role="group" aria-label="Saved versions"></div>
         </div>
@@ -1156,58 +1462,56 @@
           <summary></summary>
           <ul></ul>
         </details>
-        <button id="reel" class="link" hidden>Save as a film</button
-        ><button id="frame" class="link" hidden>Picture for the README</button
-        ><span id="mode">Prototype. It only reads; nothing on GitHub is changed.</span>
+        <button id="reel" class="link" hidden>Save as GIF</button
+        ><button id="frame" class="link" hidden>README screenshot</button><span id="mode">Prototype, read-only.</span>
       </footer>
     </div>
     <dialog id="ask" aria-labelledby="askt">
       <h2 id="askt"></h2>
       <p>
-        Your app gets the files it had then, as a new version on GitHub. The versions in between stay on the timeline,
-        and you can undo this.
+        This adds a commit with the files from that version. Later versions stay in the history, and you can undo it.
       </p>
       <p id="askn"></p>
       <p class="warn" id="askd">
-        The database setup is different in that version. Going back brings back old files, not old data, so check with
-        whoever takes care of the data first.
+        The database schema is different in that version. Only files are restored, not data, so check that your database
+        still works with them.
       </p>
-      <p class="mute">If the project publishes itself from GitHub, visitors will see the change in a few minutes.</p>
+      <p class="mute">If the repo deploys automatically, your live site will update in a few minutes.</p>
       <form method="dialog">
         <button value="no" autofocus>Cancel</button><button value="yes" class="main">Go back</button>
       </form>
     </dialog>
     <dialog id="wall" aria-labelledby="wallt">
-      <h2 id="wallt">Your app in its README</h2>
-      <p>A README is the first thing people see on GitHub. This is how your app looks today.</p>
-      <div id="wallp"><img id="walli" alt="How the app looks today" /></div>
-      <p class="mute" id="wallw">Drawing it…</p>
+      <h2 id="wallt">README screenshot</h2>
+      <p>A screenshot of the latest version, for the README of your repo.</p>
+      <div id="wallp"><img id="walli" alt="The latest version of the app" /></div>
+      <p class="mute" id="wallw">Creating the image…</p>
       <p id="walln"></p>
       <p id="walll" hidden>
-        <label class="mute" for="wallm">Write this line in the README</label><input id="wallm" readonly />
+        <label class="mute" for="wallm">Add this line to your README</label><input id="wallm" readonly />
       </p>
       <form method="dialog">
-        <button value="no">Close</button><a class="btn" id="walld" download="app.webp">Save it</a
-        ><button type="button" class="main" id="wallg">Put it on GitHub</button>
+        <button value="no">Close</button><a class="btn" id="walld" download="app.webp">Download</a
+        ><button type="button" class="main" id="wallg">Save to GitHub</button>
       </form>
     </dialog>
     <dialog id="old" aria-labelledby="oldt">
       <h2 id="oldt"></h2>
       <p id="oldn"></p>
       <form method="dialog">
-        <button value="no" autofocus>Close</button><button value="yes" id="oldy">Remove the name</button>
+        <button value="no" autofocus>Close</button><button value="yes" id="oldy">Remove name</button>
       </form>
     </dialog>
     <dialog id="save" aria-labelledby="savet">
       <h2 id="savet">Save this version</h2>
       <p id="saven"></p>
       <form method="dialog" style="display: block; margin: 0">
-        <label for="savei" class="mute">What do you want to call it?</label
+        <label for="savei" class="mute">Name</label
         ><input
           id="savei"
           maxlength="60"
           autocomplete="off"
-          placeholder="The one my client liked"
+          placeholder="Approved by client"
           style="
             display: block;
             width: 100%;
@@ -1222,7 +1526,7 @@
           "
         />
         <p class="mute" style="margin: 10px 0 0">
-          The name is kept on GitHub with the project. Everybody who opens it with Lookback sees it.
+          The name is stored in the GitHub repo, so everyone who opens it with Lookback sees it.
         </p>
         <div style="display: flex; flex-direction: row-reverse; gap: 8px; margin-top: 18px">
           <button value="yes" class="main">Save</button><button value="no" formnovalidate>Cancel</button>
@@ -1239,15 +1543,15 @@
         </figure>
         <figure>
           <div class="two"><img id="sunb" alt="" /><img id="sunbr" alt="" /></div>
-          <figcaption>Afterwards</figcaption>
+          <figcaption>After</figcaption>
         </figure>
       </div>
       <ul id="surel"></ul>
       <div id="surei"></div>
       <p class="warn" id="surew"></p>
       <p class="warn" id="sured">
-        This also changes the database setup. Files change, saved data does not, so check with whoever takes care of the
-        data first.
+        This also changes the database schema. Only files are changed, not data, so check that your database still works
+        with them.
       </p>
       <p class="mute" id="surem"></p>
       <form method="dialog">
@@ -1265,6 +1569,10 @@
           sel = null,
           follow = true,
           cmp = false,
+          /* Two pages next to each other, or one over the other. */
+          slide = false,
+          /* The change that somebody chose while comparing. */
+          held = null,
           to = null,
           x = 50,
           only = null,
@@ -1275,6 +1583,14 @@
         const vs = () => D.versions,
           at = sha => vs().find(v => v.sha === sha),
           last = () => vs().at(-1);
+        /* The two versions that are compared, the older one first. Until somebody chooses another one, a version is
+   compared with the one before it, because that is what the commit did. */
+        const couple = () => {
+          const a = at(sel) ?? last(),
+            i = vs().indexOf(a),
+            b = (to !== a.sha && at(to)) || vs()[i - 1] || vs()[i + 1] || a;
+          return vs().indexOf(b) < i ? [b, a] : [a, b];
+        };
         const day = (v, long) =>
           new Date(v.date).toLocaleDateString(
             'en-US',
@@ -1373,12 +1689,12 @@
           return i < 0 ? null : vs().findLast(v => D.commits.indexOf(v.sha) <= i);
         };
 
-        function ring([bx, by, bw, bh], gone) {
-          const p = 12,
-            X = k => (bx - p + (bw + 2 * p) * k).toFixed(0),
+        function loop([bx, by, bw, bh], p = 12) {
+          const X = k => (bx - p + (bw + 2 * p) * k).toFixed(0),
             Y = k => (by - p + (bh + 2 * p) * k).toFixed(0);
-          return `<path class="${gone ? 'gone' : ''}" d="M${X(0.12)} ${Y(0.04)}C${X(0.4)} ${Y(-0.09)} ${X(0.95)} ${Y(-0.07)} ${X(1.01)} ${Y(0.34)}C${X(1.06)} ${Y(0.8)} ${X(0.86)} ${Y(1.05)} ${X(0.5)} ${Y(1.05)}C${X(0.1)} ${Y(1.05)} ${X(-0.04)} ${Y(0.86)} ${X(-0.02)} ${Y(0.46)}C${X(0)} ${Y(0.12)} ${X(0.14)} ${Y(-0.03)} ${X(0.36)} ${Y(-0.06)}"/>`;
+          return `M${X(0.12)} ${Y(0.04)}C${X(0.4)} ${Y(-0.09)} ${X(0.95)} ${Y(-0.07)} ${X(1.01)} ${Y(0.34)}C${X(1.06)} ${Y(0.8)} ${X(0.86)} ${Y(1.05)} ${X(0.5)} ${Y(1.05)}C${X(0.1)} ${Y(1.05)} ${X(-0.04)} ${Y(0.86)} ${X(-0.02)} ${Y(0.46)}C${X(0)} ${Y(0.12)} ${X(0.14)} ${Y(-0.03)} ${X(0.36)} ${Y(-0.06)}`;
         }
+        const ring = (box, gone) => `<path class="${gone ? 'gone' : ''}" d="${loop(box)}"/>`;
         /* The places of a change that can be seen on this picture, which is `end` points high. */
         const spots = (c, end) =>
           (c.now ?? c.boxes ?? []).filter(
@@ -1407,7 +1723,7 @@
           if (deep) {
             $('sheet').tabIndex = 0;
             $('sheet').setAttribute('role', 'region');
-            $('sheet').setAttribute('aria-label', 'The whole page. Scroll to see more of it.');
+            $('sheet').setAttribute('aria-label', 'Full page. Scroll to see the rest.');
           } else {
             $('sheet').removeAttribute('tabindex');
             $('sheet').removeAttribute('role');
@@ -1534,7 +1850,7 @@
           $('star').hidden = !on || !p;
           if (p)
             $('star').innerHTML =
-              `<b>★ ${esc(p.name)}</b>${D.restores ? `<button class="link mute" data-act="unstar">Remove the name</button>` : ''}`;
+              `<b>★ ${esc(p.name)}</b>${D.restores ? `<button class="link mute" data-act="unstar">Remove name</button>` : ''}`;
         }
         async function readStars() {
           const got = await fetch('/api/saved')
@@ -1556,13 +1872,13 @@
           $('save').onclose = async () => {
             if ($('save').returnValue !== 'yes') return;
             const name = $('savei').value.trim();
-            if (!name) return say('Give it a name, so that you find it again.');
+            if (!name) return say('Please enter a name.');
             say('Saving the name…', false, true);
             const got = await post('/api/saved', { sha: a.sha, name });
             if (got.why) return say(got.why);
             await readStars();
             look();
-            say(`Saved as “${got.name}”. You find it above the film.`);
+            say(`Saved as “${got.name}”. It’s listed above the timeline.`);
           };
         }
         /* A name whose version is not on the film: people can still take it away, or go back further. */
@@ -1570,7 +1886,7 @@
           const p = stars.find(p => p.id === id);
           $('oldt').textContent = `★ ${p.name}`;
           $('oldn').textContent =
-            `This version is older than the ${D.commits.length} commits that are open here. ${D.home ? 'In the settings of this project you can go back further.' : 'Start Lookback with a larger --max to see it.'}`;
+            `This version is older than the ${D.commits.length} commits that are loaded. ${D.home ? 'You can load more in the project settings.' : 'Start Lookback with a higher --max to see it.'}`;
           $('oldy').hidden = !D.restores;
           $('old').returnValue = 'no';
           $('old').showModal();
@@ -1584,7 +1900,7 @@
           if (got.why) return say(got.why);
           await readStars();
           look();
-          say(`The name “${p.name}” is gone. The version is still there.`);
+          say(`Removed the name “${p.name}”.`);
         }
 
         /* ---- Finding words: everything that ever stood on a page, and what was written about the versions. ---- */
@@ -1733,14 +2049,14 @@
           $('film').classList.add('life');
           for (const id of ['also', 'alone', 'star']) $(id).hidden = true;
           $('unseen').textContent = '';
-          $('acts').innerHTML = '<button data-act="unhunt">Back to the versions</button>';
+          $('acts').innerHTML = '<button data-act="unhunt">Clear search</button>';
           const { hits, told, text } = hunt,
             sum = hits.length + told.length;
-          $('when').textContent = 'You look for';
+          $('when').textContent = 'Search results for';
           $('title').textContent = `“${text}”`;
           $('tip').textContent = sum
-            ? `${hits.length ? `In ${count(hunt.in.size, 'version', 'versions')} of ${vs().length}.` : 'Never on a page.'} Click on a find to see its whole life.`
-            : `Lookback did not find these words on the ${D.views.length > 1 ? 'pages' : 'page'} it follows, in any version it has.`;
+            ? `${hits.length ? `In ${count(hunt.in.size, 'version', 'versions')} of ${vs().length}.` : 'Not found on any page.'} Click a result to see its history.`
+            : `No version has this text on the ${D.views.length > 1 ? 'pages' : 'page'} you follow.`;
           const html =
             hits
               .map(
@@ -1763,25 +2079,34 @@
         }
         function look() {
           const a = at(sel) ?? last(),
-            other = at(to) ?? last(),
-            b = other === a ? (vs()[vs().length - 2] ?? a) : other,
             l = lk(a),
             v = D.views[view],
-            two = cmp && a !== b && !!l?.picture && !!lk(b)?.picture,
-            i = vs().indexOf(a);
-          const [first, second] = i <= vs().indexOf(b) ? [a, b] : [b, a];
-          const list = two ? (between ?? []) : (l?.changes ?? []);
-          $('stage').style.setProperty('--r', v.width / v.height);
-          lay(l?.picture ? Math.max(tallOf(a), two ? tallOf(b) : 0) : v.height);
+            i = vs().indexOf(a),
+            [first, second] = couple(),
+            pair = cmp && first !== second,
+            /* One over the other takes two pictures. Without one of them, what is missing is shown next to the other. */
+            two = pair && slide && !!lk(first)?.picture && !!lk(second)?.picture,
+            both = pair && !two,
+            next = vs().indexOf(second) - vs().indexOf(first) === 1;
+          const list = pair ? (between ?? []) : (l?.changes ?? []);
+          $('left').style.setProperty('--r', v.width / v.height);
+          $('ways').hidden = vs().length < 2;
+          for (const b of document.querySelectorAll('[data-way]'))
+            b.setAttribute('aria-pressed', b.dataset.way === (!pair ? 'one' : slide ? 'slide' : 'both'));
+          $('both').hidden = !both;
+          $('stage').hidden = both;
+          lay(two ? Math.max(tallOf(first), tallOf(second)) : l?.picture ? tallOf(a) : v.height);
           $('base').hidden = !l?.picture;
           $('none').hidden = !!l?.picture;
           $('none').textContent = l
-            ? 'This page is gone in this version.'
-            : 'This version has no picture of this page.';
+            ? 'This page doesn’t exist in this version.'
+            : 'There’s no screenshot of this page in this version.';
           if (l?.picture) {
             $('base').src = shot(two ? second : a);
             $('base').alt = `The app on ${when(two ? second : a)}`;
           }
+          if (pair) versus(first, second, list, two, next);
+          else unpair();
           if (two) {
             $('over').src = shot(first);
             $('over').alt = `The app on ${when(first)}`;
@@ -1795,94 +2120,90 @@
             else $(id).removeAttribute('src');
           }
           for (const id of ['over', 'split', 'bar', 'ta', 'tb']) $(id).hidden = !two;
-          $('ta').textContent = when(first);
-          $('tb').textContent = when(second);
+          $('ta').textContent = `Before: ${when(first)}`;
+          $('tb').textContent = `After: ${when(second)}`;
           $('split').value = x;
           $('stage').style.setProperty('--x', x + '%');
           $('scrub').max = vs().length - 1;
           $('scrub').value = i;
           $('scrub').disabled = $('play').disabled = vs().length < 2;
           $('scrub').setAttribute('aria-valuetext', `${when(a)}: ${a.title}`);
-          $('when').textContent = two
+          $('when').textContent = pair
             ? `${when(first)} to ${when(second)}`
             : [`${day(a, 1)}, ${clock(a)}`, a === live() && 'live for everyone'].filter(Boolean).join(', ');
-          $('title').textContent = two ? 'Everything that changed in between' : a.title;
-          const label = { gone: 'Gone', new: 'New', changed: 'Changed' };
-          $('chg').innerHTML = list
-            .map(
-              (c, n) =>
-                `<li class="${c.loud ? 'loud' : ''}"${c.boxes?.length ? ` data-i="${n}"${cmp ? '' : ' tabindex="0" role="button"'}` : ''}><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`
-            )
-            .join('');
-          const rest = two || i === 0 ? [] : elsewhere(a.looks).map(n => [D.views[n], n]);
+          $('title').textContent = pair ? (next ? second.title : 'All changes between these versions') : a.title;
+          if (!pair)
+            $('chg').innerHTML = list
+              .map(
+                (c, n) =>
+                  `<li class="${c.loud ? 'loud' : ''}"${c.boxes?.length ? ` data-i="${n}" tabindex="0" role="button"` : ''}><b>${LABEL[c.type]}</b><span>${esc(c.text)}</span></li>`
+              )
+              .join('');
+          const rest = (pair ? !next : i === 0) ? [] : elsewhere((pair ? second : a).looks).map(n => [D.views[n], n]);
           $('also').hidden = !rest.length;
           $('also').innerHTML =
             'Also changed: ' +
             rest
               .map(
                 ([w, n]) =>
-                  `<button class="link${lk(a, n).changes.some(c => c.loud) ? ' loud' : ''}" data-view="${n}">${esc(viewName(w))}</button>`
+                  `<button class="link${lk(pair ? second : a, n).changes.some(c => c.loud) ? ' loud' : ''}" data-view="${n}">${esc(viewName(w))}</button>`
               )
               .join(', ');
-          $('unseen').textContent = two
-            ? ''
+          $('unseen').textContent = pair
+            ? !between
+              ? 'Comparing…'
+              : list.length
+                ? ''
+                : 'There are no visible changes.'
             : i === 0
-              ? 'The first version with a page to show.'
+              ? 'This is the first version with a page.'
               : [
                   l &&
                     !l.changes.length &&
                     (moved(l)
-                      ? `Same content, but ${Math.max(1, Math.round(l.differs * 100))}% of the picture looks different.`
-                      : 'Nothing changed here.'),
+                      ? `Same content, but ${Math.max(1, Math.round(l.differs * 100))}% of the screenshot is different.`
+                      : 'No visible changes.'),
                   a.after &&
-                    `It may also have come with ${a.after === 1 ? 'the commit before it, which did not open' : `one of the ${a.after} commits before it, which did not open`}.`,
+                    `The change may also come from ${a.after === 1 ? 'the previous commit, which couldn’t be opened' : `one of the ${a.after} previous commits, which couldn’t be opened`}.`,
                   D.views[view].lost &&
-                    `“${D.views[view].lost}” was in no version, so these pictures show another screen.`,
+                    `“${D.views[view].lost}” wasn’t found in any version, so these screenshots show a different screen.`,
                   a.unseen.length &&
-                    `${count(a.unseen.length, 'later commit', 'later commits')} changed nothing you can see.`
+                    `${count(a.unseen.length, 'later commit', 'later commits')} had no visible changes.`
                 ]
                   .filter(Boolean)
                   .join(' ');
-          $('mk').hidden = two;
-          $('alone').hidden = !(two ? l.alone || lk(b).alone : l?.alone);
-          lifeLook(a, i, two);
+          $('alone').hidden = !(pair ? lk(first)?.alone || lk(second)?.alone : l?.alone);
+          lifeLook(a, i, pair);
           const keep = document.activeElement?.id || document.activeElement?.dataset?.act;
-          const canGoBack = D.restores && D.ready && a !== last();
+          const canGoBack = D.restores && D.ready && (pair ? first : a) !== last();
           const vow = rooms.vow?.(life, i),
             hand = rooms.alter?.(life, i);
           $('acts').innerHTML =
             (hand?.button ?? '') +
-            (life && !cmp
-              ? `<button data-act="life">${hunt ? 'Back to what you looked for' : 'Back to the versions'}</button>`
-              : '') +
+            (life && !cmp ? `<button data-act="life">${hunt ? 'Back to results' : 'Close'}</button>` : '') +
             (canGoBack
-              ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>`
+              ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : pair ? 'Go back to the version before' : 'Go back to this version'}</button>`
               : '') +
-            (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life
+            (D.restores && D.ready && D.drafts && (pair ? next : i > 0) && !life
               ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>`
               : '') +
-            (cmp && a !== b
-              ? `<label class="mute" for="to">Compare with</label><select id="to">${vs()
-                  .filter(v => v !== a)
-                  .map(
-                    v =>
-                      `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`
-                  )
-                  .join('')}</select>`
+            (pair && (!next || second !== last())
+              ? `<div class="set">${next ? '' : '<button data-act="step">Only the last commit</button>'}${second === last() ? '' : '<button data-act="today">Compare with today</button>'}</div>`
               : '') +
-            `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${cmp ? 'Stop comparing' : 'Compare'}</button>${l?.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a>` : ''}</div>` +
+            (l?.open && !pair
+              ? `<div class="set"><a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a></div>`
+              : '') +
             (more => (more ? `<div class="set">${more}</div>` : ''))(
               (D.saves && D.restores && D.ready && !cmp && !life && !starOf(a)
                 ? '<button data-act="star">Save this version</button>'
                 : '') +
                 (vow?.button ?? '') +
-                (D.wishes && D.ready && !cmp && l?.picture ? '<button data-act="wish">Ask for a change</button>' : '')
+                (D.wishes && D.ready && !cmp && l?.picture ? '<button data-act="wish">Request a change</button>' : '')
             ) +
             (vow?.note ?? '');
-          if (keep === 'cmp') document.querySelector('[data-act=cmp]').focus();
-          else if (keep === 'to') $('to')?.focus();
+          if (keep === 'step' || keep === 'today') document.querySelector('[data-way=both]').focus();
           const found =
-            hunt && !life && !two
+            hunt && !life && !pair
               ? hunt.hits
                   .filter(h => h.view === view && h.seen.has(i))
                   .flatMap(h => h.t.seen.filter(s => s[0] === i).map(s => s.slice(1, 5)))
@@ -1891,24 +2212,34 @@
             ? [{ type: 'new', boxes: found }]
             : pinned?.sha === a.sha && pinned.view === view
               ? [{ type: 'new', boxes: pinned.boxes }]
-              : life && !two
+              : life && !pair
                 ? life.at[i]
                   ? [{ type: 'new', boxes: [life.at[i]] }]
                   : []
                 : list;
-          two
+          pair
             ? $('marks').replaceChildren()
             : there !== list && !life && !found
               ? ($('marks').innerHTML = pinned.boxes.map(b => ring(b)).join(''))
               : marks(there);
-          find(
-            there.flatMap(c => spots(c, paper.high)),
-            [a.sha, view, two && b.sha, life?.id, there === list ? '' : JSON.stringify(there)].join(),
-            there !== list
-          );
+          if (!both)
+            find(
+              there.flatMap(c => spots(c, paper.high)),
+              [
+                a.sha,
+                view,
+                two && first.sha + second.sha,
+                life?.id,
+                there === list ? '' : JSON.stringify(there)
+              ].join(),
+              there !== list
+            );
           for (const el of document.querySelectorAll('#film button')) {
-            const on = el.dataset.v === a.sha;
+            const on = el.dataset.v === a.sha,
+              side = pair && (el.dataset.v === first.sha ? 'Before' : el.dataset.v === second.sha && 'After');
             el.setAttribute('aria-current', on);
+            if (side) el.dataset.side = side;
+            else delete el.dataset.side;
             if (on) {
               const box = $('film'),
                 li = el.parentNode;
@@ -1919,17 +2250,46 @@
           $('gh').textContent = `commit ${a.sha.slice(0, 7)} on ${D.branch}`;
           huntLook();
           starred();
+          if (saved && (!follow || cmp) && place.last !== place()) {
+            place.last = place();
+            history.replaceState(null, '', place.last);
+          }
           rooms.look?.();
         }
+        /* The address of a shared history says what is on screen: a version, or two of them as Git writes it. */
+        const place = () => {
+          const id = v => v.sha.slice(0, 7),
+            [a, b] = couple();
+          return `#${cmp && a !== b ? `${id(a)}..${id(b)}${slide ? '/slide' : ''}` : id(at(sel) ?? last())}${view ? `@${view}` : ''}`;
+        };
+        function arrive() {
+          const m = /^#([0-9a-f]{7,40})(?:\.\.([0-9a-f]{7,40})(\/slide)?)?(?:@(\d+))?$/.exec(location.hash),
+            find = sha => vs().find(v => v.sha.startsWith(sha)),
+            a = m && find(m[1]),
+            b = m?.[2] && find(m[2]);
+          if (!a || (m[2] && !b) || location.hash === place.last) return false;
+          halt();
+          life = null;
+          only = null;
+          follow = false;
+          cmp = !!b && a !== b;
+          slide = !!m[3];
+          sel = (b || a).sha;
+          to = cmp ? a.sha : null;
+          view = D.views[m[4]] ? +m[4] : 0;
+          return true;
+        }
+        addEventListener('hashchange', () => {
+          if (saved && D && arrive()) choose(view);
+        });
         async function compare() {
-          between = null;
-          look();
-          if (!cmp) return;
-          const a = at(sel) ?? last(),
-            other = at(to) ?? last(),
-            b = other === a ? vs()[vs().length - 2] : other;
-          const [p, q] = vs().indexOf(a) < vs().indexOf(b) ? [a, b] : [b, a],
+          const [p, q] = couple(),
             asked = p.sha + q.sha;
+          /* What a commit changed is known already. */
+          between = vs()[vs().indexOf(p) + 1] === q && lk(p)?.picture && lk(q)?.picture ? lk(q).changes : null;
+          held = null;
+          look();
+          if (!cmp || between || p === q) return;
           compare.asked = asked;
           const got = saved
             ? (saved.between[view][short(p) + short(q)] ?? [])
@@ -1941,6 +2301,316 @@
             look();
           }
         }
+        /* ---- Two versions at once: every change has a number, in the list and on both pages. ---- */
+        const LABEL = { gone: 'Removed', new: 'Added', changed: 'Changed' },
+          halves = [...document.querySelectorAll('.half')].map(el => ({
+            el,
+            sheet: el.querySelector('.sheet'),
+            paper: el.querySelector('.paper'),
+            first: el.querySelector('img'),
+            rest: el.querySelector('.rest'),
+            pins: el.querySelector('.pins'),
+            name: el.querySelector('.side')
+          }));
+        /* Where a change is on the page before, and where it is on the page after. What is gone has a place on the
+   second one too, and what is new on the first: there it is missing. */
+        const sides = c =>
+            c.type === 'gone' ? [c.boxes ?? [], c.now ?? c.boxes ?? []] : [c.was ?? c.boxes ?? [], c.boxes ?? []],
+          lacks = (c, side) => (c.type === 'gone' && side === 1) || (c.type === 'new' && side === 0),
+          clamp = (n, most) => Math.max(0, Math.min(n, most));
+        /* `k` is how many points of the page are one pixel of the screen, so that rings and numbers have one size. */
+        function pins(svg, list, side, high, k) {
+          const V = D.views[view],
+            one = only ?? held,
+            fits = b => b[1] < high - 10 && b[2] * b[3] < V.width * V.height * 0.75,
+            seen = list
+              .map((c, n) => ({ c, n, boxes: sides(c)[side].filter(fits).slice(0, 9) }))
+              .filter(({ n, boxes }) => boxes.length && (one !== null ? n === one : $('show').checked)),
+            taken = [];
+          svg.setAttribute('viewBox', `0 0 ${V.width} ${high}`);
+          const p = 6 * k,
+            shade =
+              one !== null && seen.length
+                ? `<path class="shade" fill-rule="evenodd" d="M0 0H${V.width}V${high}H0z${seen[0].boxes
+                    .map(b => `${loop(b, p)}z`)
+                    .join('')}"/>`
+                : '';
+          svg.innerHTML =
+            shade +
+            seen
+              .slice(0, 24)
+              .map(({ c, n, boxes }) => {
+                const away = lacks(c, side) ? ' class="away"' : '',
+                  [x, y] = boxes[0],
+                  r = 11 * k,
+                  at = [clamp(x - p - r, V.width - 2 * r) + r, clamp(y - p - r, high - 2 * r) + r];
+                while (taken.some(([a, b]) => Math.hypot(a - at[0], b - at[1]) < 2 * r)) at[0] += 2.2 * r;
+                taken.push(at);
+                return `<g class="is-${c.type}">${boxes
+                  .map(
+                    b =>
+                      `<path class="halo" stroke-width="${6 * k}" d="${loop(b, p)}"/><path${away} stroke-width="${2.6 * k}" d="${loop(b, p)}"/>`
+                  )
+                  .join(
+                    ''
+                  )}<circle cx="${at[0]}" cy="${at[1]}" r="${r}" stroke-width="${1.6 * k}"/><text x="${at[0]}" y="${at[1]}" font-size="${13 * k}">${n + 1}</text></g>`;
+              })
+              .join('');
+        }
+        /* What the rings are drawn from, so that they can be drawn again when somebody points at one change. */
+        let shown = null;
+        function repin() {
+          if (!shown) return;
+          const { first, second, list, over } = shown,
+            V = D.views[view];
+          if (over) {
+            const k = V.width / Math.max(1, $('sheet').clientWidth);
+            for (const [side, id] of ['pina', 'pinb'].entries()) pins($(id), list, side, paper.high, k);
+          } else
+            for (const [side, v] of [first, second].entries())
+              pins(
+                halves[side].pins,
+                lk(v)?.picture ? list : [],
+                side,
+                lk(v)?.picture ? tallOf(v) : V.height,
+                V.width / Math.max(1, halves[side].sheet.clientWidth)
+              );
+        }
+        new ResizeObserver(repin).observe($('left'));
+        function unpair() {
+          shown = null;
+          for (const id of ['pina', 'pinb']) $(id).toggleAttribute('hidden', true);
+          $('picks').hidden = true;
+          for (const id of ['chg', 'panel']) $(id).classList.remove('pairs');
+          delete $('chg').dataset.of;
+        }
+        function versus(first, second, list, over, next) {
+          const V = D.views[view],
+            [i, j] = [first, second].map(v => vs().indexOf(v)),
+            key = [first.sha, second.sha, view, over, !!between].join(),
+            fresh = $('chg').dataset.of !== key;
+          shown = { first, second, list, over };
+          $('picks').hidden = false;
+          for (const id of ['pina', 'pinb']) $(id).toggleAttribute('hidden', !over);
+          for (const [id, some, one] of [
+            ['from', vs().slice(0, j), first],
+            ['till', vs().slice(i + 1), second]
+          ]) {
+            const html = some
+              .map(v => `<option value="${v.sha}">${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`)
+              .join('');
+            if ($(id).dataset.of !== html) {
+              $(id).dataset.of = html;
+              $(id).innerHTML = html;
+            }
+            $(id).value = one.sha;
+          }
+          if (!over)
+            for (const [side, v] of [first, second].entries()) {
+              const h = halves[side],
+                there = !!lk(v)?.picture,
+                high = there ? tallOf(v) : V.height,
+                rest = there && restOf(v);
+              h.paper.style.setProperty('--p', V.width / high);
+              h.paper.style.setProperty('--f', (V.height / high) * 100 + '%');
+              h.paper.classList.toggle('none', !there);
+              h.first.hidden = !there;
+              if (there) h.first.src = shot(v);
+              h.first.alt = `The app on ${when(v)}`;
+              h.rest.hidden = !rest;
+              if (rest) h.rest.src = rest;
+              h.name.innerHTML = `<b>${side ? 'After' : 'Before'}</b> ${esc(when(v))}`;
+            }
+          repin();
+          if (!fresh) return;
+          $('chg').dataset.of = key;
+          for (const id of ['chg', 'panel']) $(id).classList.add('pairs');
+          let whole = false;
+          const views = list.map(c => {
+            const view = near(c, first, second);
+            /* What is everywhere is shown once. */
+            if (!view || (view.whole && whole)) return null;
+            whole ||= view.whole;
+            return view;
+          });
+          $('chg').innerHTML = list
+            .map((c, n) => {
+              const placed = sides(c).some(b => b.length),
+                /* In a longer time, the version that did it is worth a visit. */
+                by =
+                  !next &&
+                  vs()
+                    .slice(i + 1, j + 1)
+                    .findLast(v => lk(v)?.changes.some(o => o.type === c.type && o.text === c.text));
+              return `<li class="is-${c.type}${c.loud ? ' loud' : ''}" data-i="${n}" tabindex="0" role="button" aria-pressed="false"><i>${placed ? n + 1 : '•'}</i><span><b>${LABEL[c.type]}</b>${esc(c.text)}</span>${
+                views[n]
+                  ? `<div class="close${views[n].size[0] / views[n].size[1] > 2.4 ? ' wide' : ''}">${['Before', 'After']
+                      .map(
+                        (name, side) =>
+                          `<figure${lacks(c, side) ? ' class="away"' : ''}><canvas style="aspect-ratio:${views[n].size.join('/')}"></canvas><figcaption>${name}${lacks(c, side) ? (side ? ': removed' : ': not added yet') : ''}</figcaption></figure>`
+                      )
+                      .join('')}</div>`
+                  : ''
+              }${by ? `<span class="came">Since ${day(by)}, in <button class="link" data-only="${by.sha}">${esc(by.title.slice(0, 90))}</button></span>` : ''}</li>`;
+            })
+            .join('');
+          $('chg').scrollTop = 0;
+          void closeups(first, second, list, views);
+          if (!over && between) {
+            /* When everything is further down, the pages open there. */
+            const at = list.map(c => sides(c)).filter(s => s.some(b => b.length));
+            if (at.length && !at.some(s => s.some((b, side) => b.some(b => b[1] < depth(side)[1])))) meet(at[0], false);
+            void align(i, j);
+          }
+        }
+        /* Which part of both pages shows a change from nearby. Both parts have one size, or nobody could compare them. */
+        function near(c, first, second) {
+          const V = D.views[view],
+            all = [first, second].map(v => lk(v)?.picture && tallOf(v));
+          if (!all[0] || !all[1]) return null;
+          const hull = boxes => {
+            if (!boxes.length) return null;
+            const [l, t] = [0, 1].map(n => Math.min(...boxes.map(b => b[n]))),
+              [r, b] = [0, 1].map(n => Math.max(...boxes.map(b => b[n] + b[n + 2])));
+            return (r - l) * (b - t) > V.width * V.height * 0.4 ? boxes[0] : [l, t, r - l, b - t];
+          };
+          const [a, b] = sides(c).map(hull);
+          if (!a || !b)
+            return {
+              whole: true,
+              size: [V.width, V.height],
+              at: [
+                [0, 0],
+                [0, 0]
+              ]
+            };
+          let h = Math.min(V.height, Math.max(a[3], b[3], 40) + 56),
+            w = Math.min(V.width, Math.max(a[2], b[2], 150) + 72);
+          h = Math.min(V.height, Math.max(h, w / 4));
+          w = Math.min(V.width, Math.max(w, h * 0.9));
+          return {
+            whole: false,
+            size: [w, h],
+            at: [a, b].map(([x, y, bw, bh], side) => [
+              clamp(x + bw / 2 - w / 2, V.width - w),
+              clamp(y + Math.min(bh, V.height) / 2 - h / 2, all[side] - h)
+            ])
+          };
+        }
+        async function closeups(first, second, list, views) {
+          const mine = (closeups.turn = {}),
+            V = D.views[view];
+          for (const [n, near] of views.entries()) {
+            if (!near) continue;
+            const c = list[n],
+              [w, h] = near.size;
+            for (const [side, canvas] of [...$('chg').children[n].querySelectorAll('canvas')].entries()) {
+              const v = side ? second : first,
+                [x, y] = near.at[side],
+                wide = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio)) || 300,
+                k = wide / w,
+                off = new OffscreenCanvas(wide, Math.max(1, Math.round(h * k))),
+                pen = off.getContext('2d');
+              await paint(pen, shot(v), restOf(v), V, [x, y, w, h], wide);
+              if (closeups.turn !== mine || !canvas.isConnected) return;
+              if (!near.whole) {
+                pen.scale(k, k);
+                pen.translate(-x, -y);
+                pen.strokeStyle = getComputedStyle(canvas.closest('li')).getPropertyValue('--kind');
+                pen.lineWidth = (2 * wide) / canvas.clientWidth / k;
+                if (lacks(c, side)) pen.setLineDash([pen.lineWidth * 3, pen.lineWidth * 3]);
+                for (const [bx, by, bw, bh] of sides(c)[side].slice(0, 9)) {
+                  pen.beginPath();
+                  pen.roundRect(bx - 5, by - 5, bw + 10, bh + 10, 6);
+                  pen.stroke();
+                }
+              }
+              canvas.width = off.width;
+              canvas.height = off.height;
+              canvas.getContext('2d').drawImage(off, 0, 0);
+            }
+          }
+        }
+        /* The part of a page that is on screen, in points: how far down it begins and how high it is. */
+        const depth = side => {
+          const { sheet } = halves[side],
+            k = D.views[view].width / Math.max(1, sheet.clientWidth);
+          return [sheet.scrollTop * k, sheet.clientHeight * k, k];
+        };
+        /* Both pages go to the same thing, wherever it is on each of them. */
+        let lead = null;
+        function meet(places, smooth = true) {
+          lead = null;
+          for (const [side, boxes] of places.entries()) {
+            if (!boxes.length) continue;
+            const [, high, k] = depth(side);
+            halves[side].sheet.scrollTo({
+              top: Math.max(0, Math.min(...boxes.map(b => b[1])) - high * 0.28) / k,
+              behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant'
+            });
+          }
+        }
+        /* When somebody scrolls one page, the other one shows the same part, also where something was put in between.
+   What is on both pages tells how far they are apart. */
+        let steps = [[0, 0]];
+        async function align(i, j) {
+          steps = [[0, 0]];
+          const mine = (align.turn = {});
+          await known();
+          if (align.turn !== mine) return;
+          const on = (t, n) => t.seen.find(s => s[0] === n)?.[2],
+            all = things
+              .map(t => [on(t, i), on(t, j)])
+              .filter(([a, b]) => a !== undefined && b !== undefined)
+              .sort((a, b) => a[0] - b[0]);
+          for (const p of all) if (p[0] > steps.at(-1)[0] && p[1] > steps.at(-1)[1]) steps.push(p);
+        }
+        function across(y, from) {
+          const to = 1 - from,
+            n = steps.findLastIndex(s => s[from] <= y),
+            [a, b] = [steps[Math.max(0, n)], steps[n + 1]];
+          return b ? a[to] + ((y - a[from]) / Math.max(1, b[from] - a[from])) * (b[to] - a[to]) : a[to] + y - a[from];
+        }
+        for (const [side, { sheet }] of halves.entries()) {
+          for (const kind of ['pointerenter', 'pointerdown', 'wheel', 'touchstart', 'keydown'])
+            sheet.addEventListener(kind, () => (lead = side), { passive: true });
+          sheet.addEventListener(
+            'scroll',
+            () => {
+              if (lead !== side) return;
+              const [y, high] = depth(side),
+                [, , k] = depth(1 - side),
+                line = y + high * 0.3,
+                /* At the top both are at the top. */
+                far = Math.min(1, y / (high * 0.4));
+              halves[1 - side].sheet.scrollTop = (y + (across(line, side) - line) * far) / k;
+            },
+            { passive: true }
+          );
+        }
+        /* Somebody points at a change, or chooses it. */
+        function single(n, go) {
+          only = n;
+          repin();
+          clearTimeout(single.wait);
+          if (n === null) return;
+          const places = sides(shown.list[n]);
+          single.wait = setTimeout(
+            () => {
+              if (!shown || (only ?? held) !== n) return;
+              if (shown.over) aim(places[1]);
+              else meet(places);
+            },
+            go ? 0 : 260
+          );
+        }
+        function hold(n) {
+          held = held === n ? null : n;
+          for (const li of $('chg').children) li.setAttribute('aria-pressed', +li.dataset.i === held);
+          if (held === null) return repin();
+          single(held, true);
+        }
+
         /* Walks from one version to the next, from the start when it was at the end. */
         let walk = 0;
         function halt() {
@@ -1972,7 +2642,7 @@
           field: 'Field',
           heading: 'Title',
           link: 'Link',
-          picture: 'Picture',
+          picture: 'Image',
           text: 'Text',
           words: 'Words'
         };
@@ -2086,13 +2756,13 @@
             const box = places[i],
               say = (word, text = '', loud = false) => events.push({ i, word, text, loud, box: box ?? before });
             if (!all[i].looks[view]?.picture && !box) {
-              if (before && places[i - 1]) say('Gone', 'with the whole page', true);
+              if (before && places[i - 1]) say('Removed', 'with the page', true);
               if (box) before = box;
               continue;
             }
-            if (box && !before) say(i ? 'Appears' : 'Here from the start');
-            else if (box && !places[i - 1]) say('Comes back');
-            else if (!box && places[i - 1]) say('Gone', '', true);
+            if (box && !before) say(i ? 'Added' : 'In the first version');
+            else if (box && !places[i - 1]) say('Added again');
+            else if (!box && places[i - 1]) say('Removed', '', true);
             else if (box) {
               const v = D.views[view],
                 dx = box[0] + box[2] / 2 - before[0] - before[2] / 2,
@@ -2122,7 +2792,7 @@
             events,
             note:
               note ??
-              `In ${count} of ${all.length} versions. ${end === all.length - 1 ? 'Still here now.' : `Not seen since ${when(all[end + 1])}.`}`
+              `In ${count} of ${all.length} versions. ${end === all.length - 1 ? 'It’s in the latest version.' : `Removed on ${when(all[end + 1])}.`}`
           };
           drawn = '';
           film();
@@ -2244,7 +2914,7 @@
               area = answer(e, e.trace(first.at, Math.round(x * k), Math.round(y * k)));
             if (seek.turn !== mine) return;
             if (!area.length) {
-              return say('There is only background here. Point at something.');
+              return say('There’s nothing here except the background.');
             }
             const box = a => a.map(n => Math.round(n / k));
             places[start] = box(area);
@@ -2253,7 +2923,7 @@
                 part = area;
               for (let i = start + step, n = 1; i >= 0 && i < vs().length; i += step, n++) {
                 if (!lk(vs()[i])?.picture) continue;
-                say(`Looking for it in every version: ${places.filter(Boolean).length} found`);
+                say(`Searching all versions: ${places.filter(Boolean).length} found`);
                 const next = await hold(vs()[i]);
                 if (seek.turn !== mine) return;
                 const found = answer(e, e.seek(from.at, ...part, next.at));
@@ -2266,12 +2936,12 @@
               }
             }
             $('toast').hidden = true;
-            tell('What you pointed at', places);
+            tell('Selected area', places);
           } catch {
             say(
               location.protocol === 'file:'
-                ? 'Put this page on a website to follow drawings. Things with a name work here too.'
-                : 'This picture could not be searched.'
+                ? 'To follow images, this page has to be on a web server. Buttons and text also work here.'
+                : 'This screenshot couldn’t be searched.'
             );
           } finally {
             for (const p of held) e.close_picture(p);
@@ -2287,10 +2957,12 @@
           $('tip').textContent = on
             ? life.note
             : !cmp && D.ready && vs().length > 1
-              ? `Click on anything in the picture to see its whole life${D.edits && a === last() ? ', or to change it' : ''}.`
-              : '';
+              ? `Click an element to see its history${D.edits && a === last() ? ' or edit it' : ''}.`
+              : two && between?.length
+                ? 'Click a change to highlight it.'
+                : '';
           if (!on) return;
-          $('when').textContent = 'The life of';
+          $('when').textContent = 'History of';
           $('title').textContent = life.title;
           $('also').hidden = $('alone').hidden = true;
           $('unseen').textContent = '';
@@ -2364,7 +3036,7 @@
             return choose(D.views.findIndex(v => v.name === D.views[view].name && v.screen === b.dataset.screen));
           if (b.dataset.v) pick(b.dataset.v);
           else if (b.dataset.act === 'back') askBack();
-          else if (b.dataset.act === 'only') askOnly();
+          else if (b.dataset.act === 'only') askOnly(cmp ? couple()[1] : undefined);
           else if (b.dataset.act === 'wish')
             rooms.wish?.({
               v: at(sel) ?? last(),
@@ -2373,17 +3045,36 @@
               name: life?.at.slice(0, index() + 1).findLast(p => p?.name !== undefined)?.name ?? life?.name ?? ''
             });
           else if (b.dataset.act === 'undo') change({ undo: true, head: D.commits.at(-1) });
-          else if (b.dataset.act === 'cmp') {
+          else if (b.dataset.way) {
             life = null;
-            cmp = !cmp;
+            cmp = b.dataset.way !== 'one';
+            slide = b.dataset.way === 'slide';
             x = 50;
             only = null;
+            compare();
+          } else if (b.dataset.only) {
+            sel = b.dataset.only;
+            follow = false;
+            only = to = null;
+            compare();
+          } else if (b.dataset.act === 'step') {
+            sel = couple()[1].sha;
+            to = null;
+            compare();
+          } else if (b.dataset.act === 'today') {
+            const [first, second] = couple();
+            /* Of one step, what it made is the interesting part. */
+            sel = (to ? first : second).sha;
+            follow = false;
+            to = last().sha;
             compare();
           }
         });
         $('chg').addEventListener('mouseover', e => {
           const li = e.target.closest('[data-i]');
-          if (li && !cmp) {
+          if (li && shown) {
+            if (only !== +li.dataset.i) single(+li.dataset.i);
+          } else if (li && !cmp) {
             only = +li.dataset.i;
             const list = lk(at(sel) ?? last())?.changes ?? [];
             marks(list);
@@ -2395,6 +3086,7 @@
         });
         $('chg').addEventListener('click', async e => {
           const li = e.target.closest('[data-i]');
+          if (li && shown) return e.target.closest('button') ? undefined : hold(+li.dataset.i);
           if (!li || cmp || !D.ready) return;
           const [x, y, w, h] = lk(at(sel) ?? last()).changes[li.dataset.i].boxes[0],
             gone = lk(at(sel) ?? last()).changes[li.dataset.i].type === 'gone',
@@ -2407,13 +3099,14 @@
           else if (!gone) seek([x + w / 2, y + h / 2]);
         });
         $('chg').addEventListener('keydown', e => {
-          if (e.key === 'Enter' || e.key === ' ') {
+          if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) {
             e.preventDefault();
             e.target.closest('[data-i]')?.click();
           }
         });
         $('chg').addEventListener('mouseleave', () => {
-          if (!cmp && only !== null) {
+          if (shown) single(null);
+          else if (!cmp && only !== null) {
             only = null;
             marks(lk(at(sel) ?? last())?.changes ?? []);
           }
@@ -2437,8 +3130,11 @@
           if (e.target.id === 'show') look();
           if (e.target.id === 'pg')
             choose(D.views.findIndex(v => v.name === e.target.value && v.screen === D.views[view].screen));
-          if (e.target.id === 'to') {
-            to = e.target.value;
+          if (e.target.id === 'from' || e.target.id === 'till') {
+            const [first, second] = couple();
+            [to, sel] = e.target.id === 'from' ? [e.target.value, second.sha] : [first.sha, e.target.value];
+            follow = false;
+            only = null;
             compare();
           }
         });
@@ -2454,11 +3150,11 @@
             }, 9000);
         }
         async function askBack() {
-          const a = at(sel) ?? last(),
+          const a = cmp ? couple()[0] : (at(sel) ?? last()),
             head = D.commits.at(-1),
             plan = await fetch(`/api/plan?sha=${a.sha}&head=${head}`)
               .then(r => r.json())
-              .catch(() => ({ why: 'Lookback did not answer.' }));
+              .catch(() => ({ why: 'Lookback didn’t respond.' }));
           if (plan.why) return say(plan.why);
           $('askt').textContent = `Go back to ${when(a)}?`;
           $('askn').textContent =
@@ -2467,8 +3163,7 @@
           $('ask').returnValue = 'no';
           $('ask').showModal();
           $('ask').onclose = () => {
-            if ($('ask').returnValue === 'yes')
-              change({ sha: a.sha, head }, `Your app is back to ${when(a)}. Nothing was deleted.`);
+            if ($('ask').returnValue === 'yes') change({ sha: a.sha, head }, `Went back to ${when(a)}.`);
           };
         }
         /* Undoing one change: first a real picture of how the app would look, then the question. */
@@ -2479,13 +3174,13 @@
             body: JSON.stringify(what)
           })
             .then(r => r.json())
-            .catch(() => ({ why: 'Lookback did not answer. Look at the project on GitHub before trying again.' }));
+            .catch(() => ({ why: 'Lookback didn’t respond. Check the repo on GitHub before you try again.' }));
         }
         async function askOnly(a = at(sel) ?? last()) {
           if (busy) return;
           busy = true;
           look();
-          say('Preparing a picture of the app without this change…', false, true);
+          say('Creating a preview without this change…', false, true);
           const head = D.commits.at(-1),
             got = await post('/api/draft', { sha: a.sha, head });
           busy = false;
@@ -2496,8 +3191,8 @@
             title: `Undo “${a.title}”?`,
             yes: 'Undo this change',
             alt: 'The app without this change',
-            note: 'Everything that came later stays. ',
-            done: `“${a.title}” is undone. Everything after it is still there.`
+            note: 'Later changes are kept. ',
+            done: `Undid “${a.title}”.`
           });
         }
         /* Shows what a change would do, with a real picture, and does it only after a yes. `instead` is shown when it
@@ -2505,12 +3200,12 @@
         function offer(got, head, { view: on = view, title, yes, alt, note = '', done, instead = '' }) {
           if (on !== view) choose(on);
           const l = got.looks[view],
-            label = { gone: 'Gone', new: 'New', changed: 'Changed' },
+            label = { gone: 'Removed', new: 'Added', changed: 'Changed' },
             others = elsewhere(got.looks).map(n => [D.views[n], n]);
           $('suret').textContent = title;
           $('surey').textContent = yes;
           $('surem').textContent =
-            `${note}It is added as a new version on GitHub, and you can take it back. If the project publishes itself from GitHub, visitors will see it in a few minutes.`;
+            `${note}This adds a commit on GitHub that you can undo. If the repo deploys automatically, your live site will update in a few minutes.`;
           $('pair').hidden = !!instead;
           $('surei').innerHTML = instead;
           $('surel').hidden = !!instead && !l?.changes.length && !others.length;
@@ -2531,7 +3226,7 @@
               .map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`)
               .join('') +
               others.map(([w]) => `<li><b>Also</b><span>${esc(viewName(w))} changes too</span></li>`).join('') ||
-            '<li>Nothing you can see changes on this page.</li>';
+            '<li>No visible changes on this page.</li>';
           $('sured').hidden = !got.database;
           $('surew').hidden = !got.warnings?.length;
           $('surew').textContent = (got.warnings ?? []).map(w => (/[.!?]$/.test(w) ? w : `${w}.`)).join(' ');
@@ -2549,7 +3244,7 @@
             if ($('sure').returnValue === 'yes') change({ draft: got.sha, head }, done);
           };
         }
-        async function change(what, text = 'Undone. Your app is as it was before.') {
+        async function change(what, text = 'Undone.') {
           if (busy) return;
           busy = true;
           $('toast').hidden = true;
@@ -2577,7 +3272,7 @@
           const lost = list.flatMap(v => v.looks.flatMap(l => (l?.changes ?? []).filter(c => c.loud))),
             v = list.at(-1),
             text = lost.length
-              ? `${lost[0].text}${lost[0].type === 'gone' ? ' is gone' : ''} since “${v.title}”`
+              ? `${lost[0].text}${lost[0].type === 'gone' ? ' was removed' : ''} in “${v.title}”`
               : `New version: “${v.title}”`;
           say(text, false, lost.length > 0);
           if (document.hidden) {
@@ -2591,28 +3286,28 @@
         $('reel').addEventListener('click', async () => {
           if (busy) return;
           busy = true;
-          say('Filming… This takes about half a minute.', false, true);
+          say('Creating the GIF. This takes about 30 seconds.', false, true);
           const r = await fetch('/api/film', { headers: { 'x-lookback-key': D.key } }).catch(() => null);
           busy = false;
-          if (!r?.ok) return say((await r?.json().catch(() => null))?.why ?? 'The film could not be made.');
+          if (!r?.ok) return say((await r?.json().catch(() => null))?.why ?? 'The GIF couldn’t be created.');
           const a = document.createElement('a');
           a.href = URL.createObjectURL(await r.blob());
           a.download = D.repo.split('/')[1] + '.gif';
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-          say('The film is in your downloads.');
+          say('The GIF is in your downloads folder.');
         });
         $('frame').addEventListener('click', () => {
           $('wallw').hidden = false;
-          $('wallw').textContent = 'Drawing it…';
+          $('wallw').textContent = 'Creating the image…';
           $('walll').hidden = true;
           $('wallm').value = D.portrait;
           $('wallg').hidden = !D.restores;
           $('wallg').disabled = true;
           $('walln').textContent = D.restores
-            ? 'On GitHub it gets a branch of its own, called lookback, with nothing but this picture. Its address never changes, so the README shows the newest one. ' +
+            ? 'It’s stored on a separate branch called lookback. The address stays the same, so your README always shows the latest one. ' +
               D.warning
-            : `${D.home ? 'Changes are off. Allow them in the settings of this project' : 'Changes are off. Start Lookback with --restore'} to put it on GitHub from here.`;
+            : `${D.home ? 'Lookback is read-only. Allow changes in the project settings' : 'Lookback is read-only. Start it with --restore'} to save it to GitHub.`;
           $('walli').removeAttribute('src');
           $('walld').removeAttribute('href');
           $('wall').showModal();
@@ -2633,14 +3328,14 @@
                 $('wallg').disabled = false;
               },
               () => {
-                $('wallw').textContent = 'The picture could not be drawn.';
+                $('wallw').textContent = 'The image couldn’t be created.';
               }
             );
         });
         $('wallg').addEventListener('click', async () => {
           $('wallg').disabled = true;
           $('wallw').hidden = false;
-          $('wallw').textContent = 'Putting it on GitHub…';
+          $('wallw').textContent = 'Saving to GitHub…';
           const got = await post('/api/portrait', {});
           $('wallg').disabled = false;
           $('wallw').hidden = !got.why;
@@ -2649,7 +3344,7 @@
             return;
           }
           $('walln').innerHTML =
-            `${got.fresh ? 'It is there.' : 'It was there already, and it is still the same.'} To keep it up to date without you, let GitHub do it with every change: <a target="_blank" rel="noopener" href="https://github.com/meruw/lookback/blob/main/docs/automation.md#a-picture-for-your-readme">this is how</a>.`;
+            `${got.fresh ? 'Saved.' : 'It’s already up to date.'} To update it automatically, <a target="_blank" rel="noopener" href="https://github.com/meruw/lookback/blob/main/docs/automation.md#screenshot-for-your-readme">set up the GitHub Action</a>.`;
           $('walll').hidden = false;
           $('wallm').focus();
           $('wallm').select();
@@ -2667,7 +3362,7 @@
             $('eye').hidden = D.watching === undefined;
             $('eye').classList.toggle('off', !D.watching);
             $('eye').textContent = D.stopped ? 'Stopped' : 'Watching';
-            $('eye').title = D.stopped ?? 'New versions appear here by themselves.';
+            $('eye').title = D.stopped ?? 'New versions are added automatically.';
             $('repo').textContent = D.repo;
             if (!saved || saved.link) $('repo').href = `https://github.com/${D.repo}`;
             $('where').hidden = !!saved && !saved.link;
@@ -2675,7 +3370,7 @@
               $('mode').innerHTML =
                 'Made with <a href="https://github.com/meruw/lookback" target="_blank" rel="noopener">Lookback</a>';
             const some = vs().length > 0;
-            if (D.restores) $('mode').textContent = 'Going back is on. It adds a version on GitHub when you confirm.';
+            if (D.restores) $('mode').textContent = 'Changes are allowed. Lookback asks before it writes to GitHub.';
             for (const id of ['left', 'panel', 'film']) $(id).hidden = !some;
             $('tools').hidden = !some || !D.ready;
             if (D.saves && D.ready && !readStars.done) {
@@ -2686,24 +3381,26 @@
             $('lost').hidden = !some || !D.failed.length;
             if (!$('lost').open) {
               $('lost').firstElementChild.textContent =
-                `${count(D.failed.length, 'version', 'versions')} without a picture`;
+                `${count(D.failed.length, 'version', 'versions')} without a screenshot`;
               $('lost').lastElementChild.innerHTML = D.failed
                 .map(f => `<li>${esc(f.title)}<span>${esc(f.why)}</span></li>`)
                 .join('');
             }
             $('state').textContent = D.ready
-              ? `${count(D.count ?? D.commits.length, 'commit', 'commits')}, ${count(vs().length, 'version', 'versions')}${saved ? ' you can see' : ''}`
+              ? `${count(D.count ?? D.commits.length, 'commit', 'commits')}, ${count(vs().length, 'version', 'versions')}${saved ? ' with visible changes' : ''}`
               : D.total
-                ? `Taking pictures: ${D.done} of ${D.total}`
-                : 'Reading the history';
+                ? `Taking screenshots: ${D.done} of ${D.total}`
+                : 'Loading the history';
             if (some) {
               if (follow) sel = last().sha;
+              const asked = saved && arrive();
               if (!$('views').firstChild) views();
               film();
-              look();
+              if (asked) compare();
+              else look();
             } else if (D.ready) {
-              $('wait').firstElementChild.textContent = 'No pictures to show';
-              $('why').textContent = D.failed[0]?.why ?? D.hint?.text ?? 'This project has no web page to open.';
+              $('wait').firstElementChild.textContent = 'No screenshots';
+              $('why').textContent = D.failed[0]?.why ?? D.hint?.text ?? 'This project doesn’t have a web page.';
               if (D.hint?.option && !D.failed.length) {
                 const place = new URLSearchParams({
                   settings: D.repo,
@@ -2713,7 +3410,7 @@
                 $('why').insertAdjacentHTML(
                   'beforeend',
                   D.home
-                    ? `<br><a class="btn main" style="margin-top:14px" href="${esc(D.home)}#${esc(place)}">Follow that one</a>`
+                    ? `<br><a class="btn main" style="margin-top:14px" href="${esc(D.home)}#${esc(place)}">Use that one</a>`
                     : ` Start Lookback with <code>${esc(D.hint.option)}</code>`
                 );
               }

@@ -262,8 +262,8 @@
             ? top.type !== 'gone'
               ? top.text
               : top.who?.length > 1
-                ? `${top.who.length} things are gone`
-                : `${top.text} is gone`
+                ? `${top.who.length} elements removed`
+                : `${top.text} removed`
             : `${(f.n ?? 0) + 1} of ${vs.length}`;
           $('#what').className = top ? 'loud' : '';
           return f.ms;

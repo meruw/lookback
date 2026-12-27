@@ -206,8 +206,7 @@ export function find(path: string, text: string, wanted: string): Place[] {
   return all;
 }
 
-const UNSAFE =
-  'This text has signs that mean something else in the code there, such as { } < > \\ or a colon. Leave them out.';
+const UNSAFE = 'This text has characters that aren’t allowed here, such as { } < > \\ or a colon.';
 /** Curved quotes instead of straight ones, for those that the code would take for its own. */
 const curved = (s: string, only = /./) =>
   (
@@ -287,7 +286,7 @@ export function reword(text: string, place: Place, was: string, wanted: string):
     put = (from: number, to: number, what: string) => text.slice(0, from) + what + text.slice(to),
     as = (what: string, at: number) => write(what, path, text, at, words[0]![0]);
   if (!gone) {
-    if (!fresh.length) throw new Refusal('It says that already.');
+    if (!fresh.length) throw new Refusal('The text is already the same.');
     if (!a) return put(words[0]![0], words[0]![0], `${as(fresh.join(' '), words[0]![0])} `);
     // Where the space is, so that a new word next to something bold is not bold too.
     const last = words[a - 1]![1],
@@ -320,7 +319,7 @@ export function reword(text: string, place: Place, was: string, wanted: string):
   }
   if (/[<>]|\{/.test(text.slice(from, to).replace(/&#?\w+;/g, '')))
     throw new Refusal(
-      'A part of these words looks different from the rest, for example because it is bold. Change the words before it or after it one at a time.'
+      'Part of this text has its own style, such as bold. Edit the parts before and after it separately.'
     );
   if (fresh.length) return put(from, to, as(fresh.join(' '), from));
   if (a + gone < old.length) {
@@ -331,7 +330,7 @@ export function reword(text: string, place: Place, was: string, wanted: string):
     const last = words[a - 1]![1];
     return /^\s*$/.test(text.slice(last, from)) ? put(last, to, '') : put(from, to, '');
   }
-  throw new Refusal('Write something, or ask for it to be taken away.');
+  throw new Refusal('Please enter a text. To remove it, request a change.');
 }
 
 const decode = (s: string) =>
@@ -421,7 +420,7 @@ export class Editor {
     const last = this.#album.timeline.versions.at(-1),
       page = last && this.#album.page(last.sha, view),
       item = last && this.#album.itemAt(last.sha, view, box);
-    if (!page || !item) throw new Refusal('Lookback does not see that in your app of now. Click on it again.');
+    if (!page || !item) throw new Refusal('This element isn’t in the latest version.');
     return { item, page };
   }
 
@@ -472,7 +471,7 @@ export class Editor {
       [...(await this.#repo.files(sha)).keys()].some(p => /(^|\/)package\.json$/.test(p))
     )
       throw new Refusal(
-        `Your website in “${folder}” is made from other files of the project, and these words are there too. A change here would be lost with the next build. Ask for a change instead.`
+        `Your website in “${folder}” is generated from other files, so the edit would be lost in the next build. You can request the change instead.`
       );
     const best = Math.max(0, ...found.map(f => f.place.rank));
     // Where the words stand alone somewhere, a longer sentence that has them too is something else.
@@ -547,13 +546,10 @@ export class Editor {
       const { data, all } = await this.#picture(item),
         path = all[0]!,
         type = FORMS[extname(path).toLowerCase()];
-      if (!type) throw new Refusal('This is no kind of picture that Lookback can replace.');
+      if (!type) throw new Refusal('This type of image can’t be replaced.');
       return { kind: 'picture', path, type, ...size(data), places: all.length, sets: item.sets === true };
     }
-    if (!said(item))
-      throw new Refusal(
-        'There are no words to see here, only a description for people who listen to the page. Ask for a change instead.'
-      );
+    if (!said(item)) throw new Refusal('This only has a label for screen readers. You can request the change instead.');
     const { words, long } = this.#known(said(item)),
       { found } = await this.#seen(words),
       [first] = found;
@@ -574,15 +570,15 @@ export class Editor {
   async words(view: number, box: Box, wanted: string, all: boolean): Promise<Plan> {
     const { item, page } = this.#thing(view, box),
       now = split(wanted).join(' ');
-    if (!said(item)) throw new Refusal('There are no words to see here. Ask for a change instead.');
-    if (!now) throw new Refusal('Write something, or ask for it to be taken away.');
-    if (now.length > LONGEST) throw new Refusal('That is too long for one text.');
+    if (!said(item)) throw new Refusal('There’s no text here. You can request the change instead.');
+    if (!now) throw new Refusal('Please enter a text. To remove it, request a change.');
+    if (now.length > LONGEST) throw new Refusal('This text is too long.');
     const { words, long } = this.#known(said(item)),
       { found, decides } = await this.#seen(words);
     if (!found.length) return this.#piece(item, page, words, now);
     const was = spoken(found[0]!.text, found[0]!.place),
       right = this.#says(item, page, was, now, long, all);
-    if (now === was) throw new Refusal('It says that already.');
+    if (now === was) throw new Refusal('The text is already the same.');
     // Two of the same on a page are often written one after the other in the code as well.
     const turn = found.length > 1 ? page.items.filter(i => said(i) === said(item)).indexOf(item) : 0,
       order = turn > 0 && turn < found.length ? [found[turn]!, ...found.filter((_, i) => i !== turn)] : found;
@@ -596,7 +592,7 @@ export class Editor {
       }
       for (const [path, { before, after }] of files)
         if (!sound(path, before, after))
-          throw new Refusal('With these words, the code could no longer be read. Leave out quotes and other signs.');
+          throw new Refusal('This text would break the code. Try it without quotes or special characters.');
       return { files: [...files].map(([path, { after }]) => ({ path, data: Buffer.from(after) })), right };
     };
     const tries: Attempt[] = [];
@@ -614,10 +610,9 @@ export class Editor {
     return {
       tries,
       message: titled(was, now),
-      otherwise: `Lookback changed ${tries.length === 1 ? 'the place' : `each of the ${tries.length} places`} where these words are written, and none of them is the one people see here. They may come from somewhere else. Ask for a change instead.`,
+      otherwise: `This text is in ${tries.length === 1 ? 'one place' : `${tries.length} places`} in the code, but editing it doesn’t change the page. You can request the change instead.`,
       ...(decides && {
-        careful:
-          'The code also uses these words to decide something, such as which part of the page to show. Open the app and try it before you keep this.'
+        careful: 'The code also uses this text in its logic. Test the app before you save.'
       })
     };
   }
@@ -626,7 +621,7 @@ export class Editor {
     const old = split(words),
       fresh = split(now),
       [a, b] = differ(old, fresh);
-    if (a === old.length && a === fresh.length) throw new Refusal('It says that already.');
+    if (a === old.length && a === fresh.length) throw new Refusal('The text is already the same.');
     // New words between two others belong to the one before them or to the one after.
     const to = old.length - b,
       around =
@@ -701,7 +696,7 @@ export class Editor {
   ): Promise<Plan> {
     const card = this.#album.trail(view).findLast(s => !s.dark)?.page?.card,
       v = this.#album.timeline.views[view];
-    if (!card || !v) throw new Refusal('Lookback does not know how this page introduces itself.');
+    if (!card || !v) throw new Refusal('This page has no link preview data.');
     const sha = this.#head,
       now = typeof wanted === 'string' ? split(wanted).join(' ') : '',
       site = await this.#source.page(sha, v.page),
@@ -712,11 +707,11 @@ export class Editor {
     if (typeof wanted !== 'string') {
       if (!site)
         throw new Refusal(
-          'This app puts its pages together from code, so Lookback cannot add the picture by itself. Ask for a change instead.'
+          'This app generates its HTML, so the image can’t be added here. You can request the change instead.'
         );
       if (!address)
         throw new Refusal(
-          'Chats need the full address of the picture, and Lookback does not know where your app is. Write its address in the About box on GitHub, or in the room Online.'
+          'Preview images need a full URL. Add your app’s address under Live site or in the About box on GitHub.'
         );
       const files = await this.#repo.files(sha),
         ours = card.share.picture?.url.split(/[?#]/)[0]!.split('/').at(-1),
@@ -729,7 +724,7 @@ export class Editor {
         ].find(n => n === ours || !files.has(at(n)))!,
         url = new URL(name, address.replace(/\/?$/, '/')).href,
         text = await this.#text(sha, site.html);
-      if (text === null) throw new Refusal('Lookback cannot read the page.');
+      if (text === null) throw new Refusal('The page can’t be read.');
       const { width, height } = size(wanted);
       // Every new line goes to the top, so the most important one comes last.
       let html = drop(text, [
@@ -759,23 +754,23 @@ export class Editor {
             )
           }
         ],
-        message: 'Add a picture for link previews\n\nMade by hand with Lookback.',
-        otherwise: 'The picture did not arrive where chats look for it. Ask for a change instead.'
+        message: 'Add a preview image\n\nMade with Lookback.',
+        otherwise: 'The image couldn’t be added. You can request the change instead.'
       };
     }
-    if (!now) throw new Refusal('Write something first.');
+    if (!now) throw new Refusal('Please enter a text.');
     if (now.length > 300)
-      throw new Refusal('That is too long. Google shows about 60 letters of a name and 155 of a description.');
+      throw new Refusal('This is too long. Google shows about 60 characters of a title and 155 of a description.');
     const was = what === 'title' ? card.tab || card.title : card.about || card.share.about,
       fits = right(c =>
         what === 'title' ? even(c.tab) === even(now) : [c.about, c.share.about].some(a => even(a) === even(now))
       ),
-      message = `${what === 'title' ? `Call the page “${clip(quiet(now), 60)}”` : 'Say what the app is'}\n\nMade by hand with Lookback.`,
-      otherwise = 'Something in the app writes other words there. Ask for a change instead.';
-    if (now === was) throw new Refusal('It says that already.');
+      message = `${what === 'title' ? `Change the title to “${clip(quiet(now), 60)}”` : 'Change the description'}\n\nMade with Lookback.`,
+      otherwise = 'The app sets a different text there. You can request the change instead.';
+    if (now === was) throw new Refusal('The text is already the same.');
     if (site) {
       const text = await this.#text(sha, site.html);
-      if (text === null) throw new Refusal('Lookback cannot read the page.');
+      if (text === null) throw new Refusal('The page can’t be read.');
       let html: string;
       if (what === 'title') {
         const code = now.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
@@ -805,9 +800,7 @@ export class Editor {
       }
     if (!tries.length)
       throw new Refusal(
-        was
-          ? NOWHERE
-          : 'This app puts its pages together from code, so Lookback cannot add this by itself. Ask for a change instead.'
+        was ? NOWHERE : 'This app generates its HTML, so this can’t be added here. You can request the change instead.'
       );
     return { tries: tries.slice(0, 4), message, otherwise };
   }
@@ -815,10 +808,7 @@ export class Editor {
   /** The files a picture may come from, the likeliest first. A build gives it another name, but its content stays
    * the same. */
   async #picture(item: Item): Promise<{ data: Buffer; all: string[] }> {
-    if (!item.src)
-      throw new Refusal(
-        'This is drawn by the app itself or comes from another website, so there is no file to replace. Ask for a change instead.'
-      );
+    if (!item.src) throw new Refusal('This image isn’t a file in the repo. You can request the change instead.');
     const sha = this.#head,
       { folder, base } = this.#project,
       last = this.#album.timeline.versions.at(-1)!.sha,
@@ -846,9 +836,7 @@ export class Editor {
         .sort((a, b) => sure(b) - sure(a));
       if (all.length) return { data: served.body, all };
     }
-    throw new Refusal(
-      'This picture is made from another one while the app is built, so there is no file to replace. Ask for a change instead.'
-    );
+    throw new Refusal('This image is generated during the build. You can request the change instead.');
   }
 
   /** Another picture in the place of this one. */
@@ -857,12 +845,9 @@ export class Editor {
       { all, data: old } = await this.#picture(item),
       type = FORMS[extname(all[0]!).toLowerCase()],
       is = form(data);
-    if (!is) throw new Refusal('That file is no picture.');
-    if (is !== type)
-      throw new Refusal(
-        `The old picture is a file of the kind ${extname(all[0]!)}, so the new one has to be the same.`
-      );
-    if (data.equals(old)) throw new Refusal('That is the same picture.');
+    if (!is) throw new Refusal('This file isn’t an image.');
+    if (is !== type) throw new Refusal(`Please choose a ${extname(all[0]!)} file.`);
+    if (data.equals(old)) throw new Refusal('This is the same image.');
     // What is sent at this place has to be the new one. A small picture may be put into the page itself.
     const right = async (v: number) => {
       const now = this.#after,
@@ -875,14 +860,14 @@ export class Editor {
     };
     return {
       tries: all.slice(0, 4).map(path => ({ files: [{ path, data }], right })),
-      message: `Replace the picture ${quiet(all[0]!.split('/').at(-1)!)}\n\nMade by hand with Lookback.`,
-      otherwise: 'With the new picture, the app does not show it at this place. Ask for a change instead.'
+      message: `Replace the image ${quiet(all[0]!.split('/').at(-1)!)}\n\nMade with Lookback.`,
+      otherwise: 'Replacing the file doesn’t change this image. You can request the change instead.'
     };
   }
 }
 
 const titled = (was: string, now: string) =>
-  `Change “${clip(quiet(was), 60)}” to “${clip(quiet(now), 60)}”\n\nMade by hand with Lookback.`;
+  `Change “${clip(quiet(was), 60)}” to “${clip(quiet(now), 60)}”\n\nMade with Lookback.`;
 /** The head of a page and the rest of it. A drawing in the page may have a title of its own. */
 function heads(html: string): [head: string, rest: string] {
   const end = html.search(/<\/head\s*>|<body[\s>]/i);
@@ -907,7 +892,7 @@ const drop = (html: string, names: string[]) => {
 function head(html: string, line: string): string {
   const [top, rest] = heads(html),
     after = [/<\/title\s*>/i, /<meta\s+charset[^>]*>/i, /<head[^>]*>/i].map(r => r.exec(top)).find(m => m !== null);
-  if (!after) throw new Refusal('This page has no head to write that in. Ask for a change instead.');
+  if (!after) throw new Refusal('This page has no <head>. You can request the change instead.');
   const at = after.index + after[0].length,
     space = /(\r?\n[ \t]*)[^\n]*$/.exec(top.slice(0, after.index + 1))?.[1] ?? '\n';
   return top.slice(0, at) + space + line + top.slice(at) + rest;
@@ -930,7 +915,7 @@ function meta(html: string, name: string, value: string, by: 'name' | 'property'
 }
 
 const NOWHERE =
-  'These words are not written in the code as you see them here. The app may put them together from parts, or get them from somewhere else. Ask for a change instead.';
+  'This text isn’t in the code. It may be put together from parts or come from a server. You can request the change instead.';
 
 /** How large a picture is, in its own points. Nothing for those that have no size. */
 export function size(data: Buffer): { width: number; height: number } {

@@ -146,7 +146,7 @@ export class Lookout {
           await this.#look(see);
           this.problem = null;
         } catch {
-          this.problem = 'GitHub did not answer. Check your connection, and look again.';
+          this.problem = 'GitHub didn’t respond. Check your connection and try again.';
         }
         this.read = true;
         if (!this.#more || this.#stopped) return;
@@ -302,7 +302,7 @@ export class Lookout {
       text &&
       (!url || !/^https?:$/.test(url.protocol) || !/[.:]|^localhost$/.test(url.host) || url.username || url.password)
     )
-      throw new Refusal('That is no address of a website. It looks like this: https://example.com');
+      throw new Refusal('Enter a URL, such as https://example.com.');
     if (this.#file) await writeFile(this.#file, url ? url.href : '');
     this.now = { ...this.now, url: url?.href ?? null, seen: [] };
   }
@@ -310,7 +310,7 @@ export class Lookout {
   /** Lets the same run try once more. */
   async again(run: number): Promise<void> {
     if (this.now.last?.run !== run || this.now.last.state !== 'failed')
-      throw new Refusal('That is no longer the last try. Look again first.');
+      throw new Refusal('There’s a newer deployment. Refresh first.');
     await this.#desk.again(run);
     this.now.last = { ...this.now.last, state: 'running', step: null, why: null };
   }

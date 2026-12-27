@@ -117,8 +117,8 @@ test('what was lost is written down once, and nobody is called by accident', asy
   assert.deepEqual(await raise(project, album, desk, state, at), { opened: [1], closed: [] });
   assert.deepEqual(await raise(project, album, desk, state, at), { opened: [], closed: [] });
   const [{ title, body }] = written as [{ title: string; body: string }];
-  assert.equal(title, 'Button “Book” is gone');
-  assert.match(body, /- \*\*Home:\*\* Button “Book” is gone\n- \*\*Home on a phone:\*\* Button “Book” is gone/);
+  assert.equal(title, 'Button “Book” was removed');
+  assert.match(body, /- \*\*Home:\*\* Button “Book” was removed\n- \*\*Home on a phone:\*\* Button “Book” was removed/);
   assert.match(body, /!\[Before\]\(https:\/\/example\.com\/pictures\/\w{4}-1\.webp\)/);
   assert.ok(!/@dana/.test(body) && !/\[now\]\(http/.test(body), body);
 });
@@ -126,7 +126,7 @@ test('when it is back, the issue is closed', async () => {
   commit('Bring it back', { 'index.html': page('<p>From $18</p><button>Book</button>') });
   await watcher.look();
   assert.deepEqual(await raise(project, album, desk, state), { opened: [], closed: [1] });
-  assert.match(closed[0]![1], /^Everything is back since “Bring it back”/);
+  assert.match(closed[0]![1], /^Restored in “Bring it back”/);
 });
 test('nobody goes back over a version they have not seen', async () => {
   const hub = { head: async () => git('rev-parse', 'main') } as unknown as Hub,
@@ -140,8 +140,8 @@ test('nobody goes back over a version they have not seen', async () => {
     (await looking).map(v => v.title),
     ['Someone is faster']
   );
-  await assert.rejects(restorer.goBack(first, known, known), /changed on GitHub/);
-  await turn.take('changing the project', async () => {
+  await assert.rejects(restorer.goBack(first, known, known), /pushed to the repo/);
+  await turn.take('saving a change', async () => {
     commit('Later', { 'index.html': page('<p>From $25</p><button>Book</button>') });
     assert.deepEqual(await watcher.look(), []);
   });
@@ -174,7 +174,7 @@ test('a preview and a view that failed do not get in the way', async () => {
   assert.equal(album.timeline.versions.at(-2)!.looks[1], null);
   assert.ok(
     last.looks[1]!.changes.some(c => c.text === 'Title “Two”') &&
-      !last.looks[1]!.changes.some(c => c.text === 'This whole page'),
+      !last.looks[1]!.changes.some(c => c.text === 'Entire page'),
     JSON.stringify(last.looks[1]!.changes)
   );
   await album.sketch(three, camera, place);
@@ -237,7 +237,7 @@ test('issues are closed when everything is back, and only then', async () => {
   });
   await watcher.look();
   assert.deepEqual(await raise(project, album, other, file), { opened: [2], closed: [] });
-  assert.ok(!all[1]!.includes('closes this issue by itself'));
+  assert.ok(!all[1]!.includes('closed automatically'));
 });
 test('people see new versions arrive', async () => {
   const browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
@@ -255,10 +255,10 @@ test('people see new versions arrive', async () => {
       told.push(...versions.map(v => v.title));
     });
     commit('Hide it again', { 'index.html': page('<p>From $18</p>') });
-    await at.locator('#toast').getByText('Button “Book” is gone since “Hide it again”').waitFor({ timeout: 20_000 });
+    await at.locator('#toast').getByText('Button “Book” was removed in “Hide it again”').waitFor({ timeout: 20_000 });
     assert.equal(await at.locator('#film button').count(), before + 1);
     assert.equal(await at.locator('#title').innerText(), 'Hide it again');
-    // The page hears of it first. The terminal does when the browser that took the picture is closed, which takes a
+    // The page hears of it first. The terminal does when the browser that took screenshot is closed, which takes a
     // while on a slow computer.
     for (let turn = 0; !told.length && turn < 300; turn++) await new Promise(done => setTimeout(done, 100));
     assert.deepEqual(told, ['Hide it again']);

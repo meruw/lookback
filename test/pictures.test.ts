@@ -102,7 +102,7 @@ test('words that explain a change are enough', () => {
   assert.deepEqual(said('drawn', 'more'), ['new: Title “Your next game”']);
 });
 test('a whole new look is said once', () => {
-  assert.deepEqual(said('plain', 'dark'), ['changed: New background']);
+  assert.deepEqual(said('plain', 'dark'), ['changed: New background color']);
 });
 test('the clock of a page stands still from its first moment', () => {
   assert.equal(shots.watch.page.items[0]?.name, '0 ms after Sun Nov 01 2026 12:00:00');
@@ -128,7 +128,7 @@ test('an app that speaks several languages is asked for one', async () => {
 });
 test('damaged pictures are refused and do no harm', () => {
   const { png } = shots.plain;
-  assert.throws(() => comparePictures(png, Buffer.from('nothing')), /not a picture/);
+  assert.throws(() => comparePictures(png, Buffer.from('nothing')), /isn’t a screenshot/);
   assert.throws(() => comparePictures(png, Buffer.concat([png.subarray(0, 19), Buffer.from([1]), png.subarray(20)])));
   assert.equal(comparePictures(png, shots.drawn.png).regions.length, 1);
 });

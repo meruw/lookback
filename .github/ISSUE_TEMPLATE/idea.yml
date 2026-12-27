@@ -1,11 +1,11 @@
-name: An idea
-description: Something that Lookback should show, say or do.
+name: Feature request
+description: Suggest something for Lookback.
 labels: [enhancement]
 body:
   - type: textarea
     id: need
     attributes:
-      label: What do you want to know or do, and why?
+      label: What would you like to do, and why?
       placeholder: I want to see which version my client saw last Tuesday.
     validations:
       required: true

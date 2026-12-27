@@ -84,8 +84,8 @@ test('pictures without a name are told apart by their file', () => {
 test('a picture that does not arrive any more did not get smaller', () => {
   const photo = (more: Partial<Item>) => item('picture', 'Me', { src: '/me.jpg', file: '/me.jpg', ...more });
   const [there, gone] = [photo({ box: [0, 0, 300, 300] }), photo({ box: [0, 0, 30, 30], lacks: true })];
-  assert.deepEqual(say(page([there]), page([gone])), ['changed: Picture “Me” does not load any more']);
-  assert.deepEqual(say(page([gone]), page([there])), ['changed: Picture “Me” loads again']);
+  assert.deepEqual(say(page([there]), page([gone])), ['changed: Image “Me” doesn’t load anymore']);
+  assert.deepEqual(say(page([gone]), page([there])), ['changed: Image “Me” loads again']);
   // Somebody else’s film may come late. The project has nothing to do with it.
   const film = (more: Partial<Item>) => item('picture', '', { file: 'https://films.example/a.mp4', ...more });
   assert.deepEqual(say(page([film({})]), page([film({ box: [0, 0, 300, 150], lacks: true })])), []);
@@ -107,7 +107,7 @@ test('a title that got a longer name is the same title', () => {
 
 test('without its data nobody knows whether a page was fine before', () => {
   assert.deepEqual(say(page([], { missing: 2 }), page([], { errors: 1 })), []);
-  assert.deepEqual(say(page([]), page([], { errors: 1 })), ['changed: The page reports an error']);
+  assert.deepEqual(say(page([]), page([], { errors: 1 })), ['changed: New JavaScript error']);
 });
 
 const html = (body: string, head = '') =>
@@ -153,10 +153,10 @@ test('a page that asks for a name gets one, and opens', () => {
 });
 
 test('a photo that is lost is told as that', () => {
-  assert.deepEqual(site.said(1), ['changed: Picture at the top left does not load any more']);
+  assert.deepEqual(site.said(1), ['changed: Image at the top left doesn’t load anymore']);
 });
 
-test('a commit that leaves alone what the page is made of changed nothing, whatever the picture says', () => {
+test('a commit that leaves alone what the page is made of changed nothing, whatever screenshot says', () => {
   const last = site.album.timeline.versions.at(-1)!;
   assert.equal(last.title, 'Show a film');
   assert.deepEqual(last.unseen, ['Fix a typo in the readme']);
@@ -169,7 +169,7 @@ test('a way that nobody can go is told', () => {
   assert.equal(site.album.timeline.views[2]!.lost, 'Secret word');
   assert.ok(!JSON.stringify(site.album.timeline.versions).includes('swordfish'));
   const lines = sum({ project: site.project, album: site.album, answers: null } as never, 1);
-  assert.match(lines.join('\n'), /5 commits became 3 versions[^]*“Musical chaos” was in no version/);
+  assert.match(lines.join('\n'), /5 commits became 3 versions[^]*“Musical chaos” wasn’t found in any version/);
   assert.match(
     history(site.album.timeline).join('\n'),
     /Lose the photo\n Home, computer; Home > Musical chaos, computer; /
@@ -193,7 +193,7 @@ test('a project with nothing to show says why, and what would help', async () =>
       } as never
     );
   assert.deepEqual(await of({ 'startup.html': '<h1>x</h1>', 'old/deep/page.html': '' }), {
-    text: 'There is no index.html at the top of this project, but there is startup.html.',
+    text: 'There’s no index.html in the root folder, but there’s startup.html.',
     option: '--page startup.html',
     page: 'startup.html'
   });

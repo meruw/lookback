@@ -81,7 +81,7 @@ test('a form is filled in as it is written, and what comes after it is followed'
   assert.deepEqual(club.said(1), ['new: Button “Invite a friend”']);
 });
 test('a form that is gone is told by the first field that is missing', () => {
-  assert.deepEqual(club.said(2), ['changed: The way to this screen is blocked: “Your name” is not there']);
+  assert.deepEqual(club.said(2), ['changed: This screen can’t be reached: “Your name” is missing']);
 });
 test('Enter sends what was written', () => {
   assert.deepEqual(
@@ -109,7 +109,7 @@ test('an app with a side bar is followed down to the end of its box', async () =
       [1, 2, 3, 4, 5, 6].map(n => `Order ${n}`)
     );
     for (const name of ['Help', 'New order']) assert.equal(page.items.filter(i => i.name === name).length, 1, name);
-    // Everything is where the picture shows it: the last order begins this far from the end.
+    // Everything is where screenshot shows it: the last order begins this far from the end.
     const last = page.items.find(i => i.name === 'Order 6')!,
       first = page.items.find(i => i.name === 'Order 1')!;
     assert.equal(last.box[1] - first.box[1], 5 * 341 + 70);

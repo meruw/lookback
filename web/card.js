@@ -22,7 +22,7 @@
   async function load() {
     const got = await fetch('/api/cards')
       .then(r => r.json())
-      .catch(() => ({ why: 'Lookback did not answer.' }));
+      .catch(() => ({ why: 'Lookback didn’t respond.' }));
     C = got.cards ?? C ?? [];
     address = got.address ?? null;
     problem = got.why ?? null;
@@ -31,7 +31,7 @@
   }
   document.body.insertAdjacentHTML(
     'beforeend',
-    `<dialog id="call" aria-labelledby="callt"><h2 id="callt"></h2><form method="dialog" style="display:block;margin:0"><label for="calli" class="mute" id="calll"></label><textarea id="calli" maxlength="300" rows="2"></textarea><img id="callp" alt="The picture that chats would show" hidden><p class="mute" id="calln" role="status"></p><div class="ends2"><button value="no" formnovalidate>Cancel</button><button type="button" class="main" id="cally">Show me</button></div></form></dialog>`
+    `<dialog id="call" aria-labelledby="callt"><h2 id="callt"></h2><form method="dialog" style="display:block;margin:0"><label for="calli" class="mute" id="calll"></label><textarea id="calli" maxlength="300" rows="2"></textarea><img id="callp" alt="Preview image" hidden><p class="mute" id="calln" role="status"></p><div class="ends2"><button value="no" formnovalidate>Cancel</button><button type="button" class="main" id="cally">Preview</button></div></form></dialog>`
   );
   let what = 'title';
   async function open(next) {
@@ -39,14 +39,14 @@
     const { card, view } = C[which],
       input = what !== 'picture';
     $('callt').textContent = {
-      title: 'What is it called?',
-      about: 'What is it, in a sentence or two?',
-      picture: 'A picture for chats'
+      title: 'Title',
+      about: 'Description',
+      picture: 'Preview image'
     }[what];
     $('calll').textContent = {
-      title: 'This is what people see in the tab, on Google and in chats',
-      about: 'This is what Google and chats show below the name',
-      picture: 'This is what a link to your app would show'
+      title: 'Shown in the browser tab, on Google and in chats',
+      about: 'Shown on Google and in chats',
+      picture: 'Shown when someone shares a link'
     }[what];
     $('calli').hidden = !input;
     $('callp').hidden = input;
@@ -62,12 +62,12 @@
       $('calli').select();
       return;
     }
-    $('calln').textContent = 'Drawing it…';
+    $('calln').textContent = 'Creating the image…';
     const r = await fetch(`/api/banner.jpg?view=${view}`, { headers: { 'x-lookback-key': L.data.key } }).catch(
       () => null
     );
     if (!r?.ok) {
-      $('calln').textContent = 'The picture could not be drawn.';
+      $('calln').textContent = 'The image couldn’t be created.';
       return;
     }
     const file = new FileReader();
@@ -75,7 +75,7 @@
       made = file.result;
       $('callp').src = made;
       $('cally').disabled = false;
-      $('calln').textContent = 'It is added to your app as share.jpg, and the page tells chats where it is.';
+      $('calln').textContent = 'It’s saved as share.jpg and added to the page.';
     };
     file.readAsDataURL(await r.blob());
   }
@@ -85,9 +85,7 @@
     const n = $('calli').value.trim().length,
       most = what === 'title' ? 60 : 155;
     $('calln').textContent =
-      n > most
-        ? `${n} letters. Google shows about ${most} and cuts off the rest.`
-        : `${count(n, 'letter', 'letters')} of about ${most} that Google shows.`;
+      n > most ? `${n} characters. Google shows about ${most}.` : `${n} of about ${most} characters.`;
   }
   $('calli').addEventListener('input', hint);
   $('cally').addEventListener('click', async () => {
@@ -97,7 +95,7 @@
     if (busy || (what !== 'picture' && !text)) return;
     busy = true;
     $('cally').disabled = true;
-    $('calln').textContent = 'Changing it on a copy, and looking at the result…';
+    $('calln').textContent = 'Creating a preview…';
     const got = await L.post('/api/edit', {
       what,
       view: c.view,
@@ -126,27 +124,27 @@
     L.offer(got, at, {
       view: c.view,
       title: `${got.title}?`,
-      yes: 'Keep it',
+      yes: 'Save',
       alt: '',
-      done: 'People see it as soon as your app is published. Chats may remember the old one for some days.',
+      done: 'Saved. Chat apps may show the old version for a few days.',
       instead: `<div class="meets small">${tab(now, images)}${chat(now, images)}</div>`
     });
   });
   const icon = (images, card) => (images.icon && card.icon ? `<img src="${esc(images.icon)}" alt="">` : GLOBE);
   const tab = (card, images) =>
-    `<figure><div class="browser"><span class="t">${icon(images, card)}<b>${esc(short(card.tab || card.title || host(address) || 'index.html', 30))}</b><i>×</i></span><span class="t off"></span></div><figcaption>In a tab</figcaption></figure>`;
+    `<figure><div class="browser"><span class="t">${icon(images, card)}<b>${esc(short(card.tab || card.title || host(address) || 'index.html', 30))}</b><i>×</i></span><span class="t off"></span></div><figcaption>Browser tab</figcaption></figure>`;
   const google = (card, images) =>
-    `<figure><div class="google">${card.hidden ? '<p class="mute">Google is asked to leave this page out.</p>' : `<span class="who">${icon(images, card)}<span>${esc(host(address) ?? 'your-app.com')}</span></span><b>${esc(short(card.title || card.tab || host(address) || 'Untitled', 60))}</b><p>${card.about ? esc(short(card.about, 155)) : '<em>Google picks some words of the page.</em>'}</p>`}</div><figcaption>On Google</figcaption></figure>`;
+    `<figure><div class="google">${card.hidden ? '<p class="mute">This page is hidden from Google.</p>' : `<span class="who">${icon(images, card)}<span>${esc(host(address) ?? 'your-app.com')}</span></span><b>${esc(short(card.title || card.tab || host(address) || 'Untitled', 60))}</b><p>${card.about ? esc(short(card.about, 155)) : '<em>No description. Google picks one.</em>'}</p>`}</div><figcaption>Google</figcaption></figure>`;
   function chat(card, images) {
     const p = card.share.picture,
       name = card.share.title || card.title,
       about = card.share.about || card.about;
-    return `<figure><div class="chat"><div class="bubble">${p ? (images.picture ? `<img src="${esc(images.picture)}" alt="The picture of the link">` : `<div class="no">${p.here === null && host(p.url) && host(p.url) !== host(address) && !/^(localhost|127\.)/.test(host(p.url)) ? `A picture from ${esc(host(p.url))}` : 'No picture arrives'}</div>`) : ''}<div class="about"><b>${esc(short(name || host(address) || 'your-app.com', 65))}</b>${about ? `<p>${esc(short(about, 110))}</p>` : ''}<span>${esc(host(address) ?? 'your-app.com')}</span></div><a>${esc(address ?? 'https://your-app.com')}</a></div></div><figcaption>In a chat</figcaption></figure>`;
+    return `<figure><div class="chat"><div class="bubble">${p ? (images.picture ? `<img src="${esc(images.picture)}" alt="Preview image">` : `<div class="no">${p.here === null && host(p.url) && host(p.url) !== host(address) && !/^(localhost|127\.)/.test(host(p.url)) ? `Image from ${esc(host(p.url))}` : 'Image doesn’t load'}</div>`) : ''}<div class="about"><b>${esc(short(name || host(address) || 'your-app.com', 65))}</b>${about ? `<p>${esc(short(about, 110))}</p>` : ''}<span>${esc(host(address) ?? 'your-app.com')}</span></div><a>${esc(address ?? 'https://your-app.com')}</a></div></div><figcaption>In a chat</figcaption></figure>`;
   }
   const phone = (card, images) => {
     const name = card.name || card.tab || card.title || 'App',
       at = images.touch ?? images.icon;
-    return `<figure><div class="home"><span class="app">${at ? `<img src="${esc(at)}" alt="">` : `<i>${esc(name.slice(0, 1).toUpperCase())}</i>`}<b>${esc(short(name, 12))}</b></span><span class="app ghost"></span><span class="app ghost"></span><span class="app ghost"></span></div><figcaption>On the screen of a phone</figcaption></figure>`;
+    return `<figure><div class="home"><span class="app">${at ? `<img src="${esc(at)}" alt="">` : `<i>${esc(name.slice(0, 1).toUpperCase())}</i>`}<b>${esc(short(name, 12))}</b></span><span class="app ghost"></span><span class="app ghost"></span><span class="app ghost"></span></div><figcaption>Home screen</figcaption></figure>`;
   };
   const HAND = {
     title: 'title',
@@ -161,17 +159,17 @@
     heavy: 'picture'
   };
   function draw() {
-    if (!C) return L.put('<h1>When shared</h1><p class="lead">Looking at how your app introduces itself…</p>');
+    if (!C) return L.put('<h1>Link previews</h1><p class="lead">Loading…</p>');
     if (!C.length)
-      return L.put(`<h1>When shared</h1><p class="lead">${esc(problem ?? 'There is no page to look at.')}</p>`);
+      return L.put(`<h1>Link previews</h1><p class="lead">${esc(problem ?? 'There’s no page to check.')}</p>`);
     const c = C[which],
       { card, images, remarks } = c,
       n = remarks.length,
       D = L.data,
-      since = r => (r.always ? 'From the start.' : `Since ${day(r.since)}, with “${r.since.title}”.`);
+      since = r => (r.always ? 'Since the first version.' : `Since ${day(r.since)}, in “${r.since.title}”.`);
     const row = (r, i) => {
       const hand = r.kind === 'tool' && /icon/.test(r.text) ? null : HAND[r.kind];
-      return `<li class="${r.loud ? 'loud' : ''}"><div><b>${esc(r.text)}</b><p>${esc(r.why)}</p><p>${esc(since(r))}</p></div><div class="do">${D.edits && hand ? `<button class="main" data-card="hand ${hand}">${hand === 'picture' ? 'Make a picture' : 'Write it here'}</button>` : ''}${D.wishes ? `<button data-card="fix ${i}">Ask for a fix</button>` : ''}</div></li>`;
+      return `<li class="${r.loud ? 'loud' : ''}"><div><b>${esc(r.text)}</b><p>${esc(r.why)}</p><p>${esc(since(r))}</p></div><div class="do">${D.edits && hand ? `<button class="main" data-card="hand ${hand}">${hand === 'picture' ? 'Create image' : 'Edit'}</button>` : ''}${D.wishes ? `<button data-card="fix ${i}">Request a fix</button>` : ''}</div></li>`;
     };
     const past = (title, all, say) =>
       all.length > 1
@@ -182,12 +180,12 @@
             )
             .join('')}</ul></div>`
         : '';
-    L.put(`<h1>${n ? `${count(n, 'thing people see', 'things people see')} before they open it ${n === 1 ? 'is' : 'are'} not right` : 'It introduces itself well'}</h1><p class="lead">This is how people meet your app: when somebody sends a link to it, finds it, or keeps it open.${address ? '' : ' Lookback does not know where your app is. Write its address in the room Online, or in the About box on GitHub.'}</p>
+    L.put(`<h1>${n ? count(n, 'problem', 'problems') : 'No problems found'}</h1><p class="lead">How your app looks in a tab, on Google and in chats.${address ? '' : ' Add your app’s address under Live site or in the About box on GitHub.'}</p>
     ${C.length > 1 ? `<p class="when"><label for="cpage" class="mute">Page</label><select id="cpage">${C.map((o, i) => `<option value="${i}"${i === which ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></p>` : ''}
     <div class="meets">${tab(card, images)}${google(card, images)}${chat(card, images)}${phone(card, images)}</div>
     ${n ? `<ul class="rows plain">${remarks.map(row).join('')}</ul>` : ''}
-    <p class="hand2">${D.edits ? '<button data-card="hand title">Change the name</button> <button data-card="hand about">Change what it says</button> <button data-card="hand picture">Make a picture</button>' : esc(L.off())}</p>
-    <div class="lists">${past('What it was called', c.titles, v => (v ? esc(v) : '<em>nothing</em>'))}${past('Its pictures for chats', c.pictures, v => (v ? esc(short(v, 80)) : '<em>none</em>'))}</div>`);
+    <p class="hand2">${D.edits ? '<button data-card="hand title">Edit title</button> <button data-card="hand about">Edit description</button> <button data-card="hand picture">Create image</button>' : esc(L.off())}</p>
+    <div class="lists">${past('Previous titles', c.titles, v => (v ? esc(v) : '<em>nothing</em>'))}${past('Previous images', c.pictures, v => (v ? esc(short(v, 80)) : '<em>none</em>'))}</div>`);
   }
   document.addEventListener('change', e => {
     if (e.target.id === 'cpage') {
@@ -213,13 +211,13 @@
       kind: null,
       name: '',
       text: L.quiet(
-        `${r.wish}${r.always ? '' : `\nIt is like this since ${day(r.since)}, with “${r.since.title.slice(0, 200)}” (${r.since.sha.slice(0, 7)}).`}`
+        `${r.wish}${r.always ? '' : `\nSince ${day(r.since)}, in “${r.since.title.slice(0, 200)}” (${r.since.sha.slice(0, 7)}).`}`
       )
     });
   });
   L.room({
     name: 'card',
-    title: 'When shared',
+    title: 'Link previews',
     after: 'checkup',
     plain: true,
     has: D => D.cards,

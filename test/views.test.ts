@@ -111,7 +111,7 @@ test('what breaks only on a phone is noticed, and so are pages that come and go'
   assert.deepEqual(said(timeline), [
     ['Start', [[], [], null, null]],
     ['Tidy the styles', [[], ['gone: Button “Book”'], null, null]],
-    ['Say who we are', [[], [], ['new: This whole page'], ['new: This whole page']]],
+    ['Say who we are', [[], [], ['new: Entire page'], ['new: Entire page']]],
     [
       'Reword the page',
       [
@@ -121,7 +121,7 @@ test('what breaks only on a phone is noticed, and so are pages that come and go'
         ['changed: Text now reads “A family and five courts.”']
       ]
     ],
-    ['Clean up', [[], [], ['gone: This whole page'], ['gone: This whole page']]]
+    ['Clean up', [[], [], ['gone: Entire page'], ['gone: Entire page']]]
   ]);
 });
 test('circles on a phone are where the thing was', () => {
@@ -183,24 +183,27 @@ async function visit(address: string) {
     await at.goto(address);
     await at.locator('#film button').nth(4).waitFor();
     await at.locator('#film button').nth(1).click();
-    assert.match(await at.locator('#unseen').innerText(), /Nothing changed here/);
+    assert.match(await at.locator('#unseen').innerText(), /No visible changes/);
     assert.equal(await at.locator('#also').innerText(), 'Also changed: Home on a phone');
     await at.locator('#also button').click();
     assert.equal(await at.locator('[data-screen=phone]').getAttribute('aria-pressed'), 'true');
-    assert.match(await at.locator('#chg').innerText(), /Gone\s+Button “Book”/);
+    assert.match(await at.locator('#chg').innerText(), /Removed\s+Button “Book”/);
     const stage = (await at.locator('#stage').boundingBox())!;
     assert.ok(stage.height > stage.width * 2, JSON.stringify(stage));
     await at.locator('#pg').selectOption('/about.html');
-    assert.match(await at.locator('#none').innerText(), /no picture of this page/);
+    assert.match(await at.locator('#none').innerText(), /no screenshot of this page/);
     await at.locator('#film button').nth(3).click();
     assert.equal(await at.locator('#none').isVisible(), false);
     assert.match(await at.locator('#chg').innerText(), /A family and five courts/);
-    await at.locator('[data-act=cmp]').click();
-    await at.locator('#to').selectOption({ index: 2 });
+    await at.locator('[data-way=both]').click();
     await at.locator('#chg li').first().waitFor();
     assert.match(await at.locator('#chg').innerText(), /Text now reads/);
+    // A page that is gone is missing next to the one that was there.
     await at.locator('#film button').nth(4).click();
-    assert.match(await at.locator('#none').innerText(), /gone in this version/);
+    await at.locator('.half:last-child .none').waitFor();
+    assert.match(await at.locator('#chg').innerText(), /Entire page/);
+    await at.locator('[data-way=one]').click();
+    assert.match(await at.locator('#none').innerText(), /exist in this version/);
     assert.deepEqual(wrong, []);
   } finally {
     await browser.close();

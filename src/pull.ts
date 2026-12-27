@@ -25,7 +25,7 @@ export const MARK = '<!-- lookback:pull -->';
 const VIEWS = 4,
   LINES = 12,
   RINGS = 8;
-const LABEL = { gone: 'Gone', new: 'New', changed: 'Changed' };
+const LABEL = { gone: 'Removed', new: 'Added', changed: 'Changed' };
 const place = (v: View) => `${v.name}${v.screen === 'phone' ? ', on a phone' : ''}`;
 
 type Side = { view: number; which: 'before' | 'after'; sha: string; rings: Box[]; aim: Box | null };
@@ -49,20 +49,20 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
     pictures: Side[] = [],
     after = idea.tip.slice(0, 7);
   const end = (body: string[]) =>
-    `${body.join('\n\n')}\n\n<sub>Pictures by [Lookback](https://github.com/meruw/lookback) of ${after}${idea.made ? `, together with the newest version of ${plain(project.branch)}` : ''}. \`npx github:meruw/lookback ${project.repo}\` opens both on your computer.</sub>\n${MARK}`;
+    `${body.join('\n\n')}\n\n<sub>Screenshots by [Lookback](https://github.com/meruw/lookback) of ${after}${idea.made ? ` merged into ${plain(project.branch)}` : ''}. Run \`npx github:meruw/lookback ${project.repo}\` to open both.</sub>\n${MARK}`;
   const clash =
     idea.state === 'clash'
       ? [
-          `> [!NOTE]\n> ${plain(idea.why ?? 'The app changed in the same places since then.')} So this is about the branch by itself, without the newest changes.`
+          `> [!NOTE]\n> ${plain(idea.why ?? 'This branch has conflicts.')} The screenshots show the branch without the latest changes.`
         ]
       : [];
   if (idea.state === 'failed' || idea.broken !== null)
     return {
       pictures,
       text: end([
-        `### With this pull request, the app cannot be shown`,
+        `### This pull request breaks the app`,
         ...clash,
-        plain(tidy(idea.broken ?? idea.why ?? 'It did not open.'))
+        plain(tidy(idea.broken ?? idea.why ?? 'It couldn’t be opened.'))
       ])
     };
   const torn = idea.vows.filter(v => v.does === 'breaks'),
@@ -90,10 +90,10 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
   const vows = [
     ...(torn.length
       ? [
-          `> [!CAUTION]\n> **${torn.length === 1 ? 'Something that must stay would be lost' : `${torn.length} things that must stay would be lost`}**\n${torn.map(v => `> - ${plain(v.text)}: ${plain(v.why ?? '')}`).join('\n')}`
+          `> [!CAUTION]\n> **${torn.length === 1 ? 'A required element is missing' : `${torn.length} required elements are missing`}**\n${torn.map(v => `> - ${plain(v.text)}: ${plain(v.why ?? '')}`).join('\n')}`
         ]
       : []),
-    ...(mended.length ? [mended.map(v => `- Back again, as promised: ${plain(v.text)}`).join('\n')] : [])
+    ...(mended.length ? [mended.map(v => `- Restores a required element: ${plain(v.text)}`).join('\n')] : [])
   ];
   for (const [n, { v, view, look, verdict, lost: dark }] of moved.entries()) {
     const changes = look?.changes ?? [],
@@ -112,10 +112,7 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
       ),
       wrong = verdict.filter(o => !o.fixed);
     const part = [`#### ${plain(place(v))}`];
-    if (dark)
-      part.push(
-        `> [!WARNING]\n> This page can be seen today, but not with this pull request. ${plain(tidy(dark.why))}`
-      );
+    if (dark) part.push(`> [!WARNING]\n> This page can’t be opened with this pull request. ${plain(tidy(dark.why))}`);
     if (n < VIEWS) {
       const was = now?.looks[view]?.picture ? now.sha : null,
         is = look?.picture ? idea.shown : null,
@@ -133,11 +130,9 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
         )[0] ??
         null;
       const left =
-          was && one({ which: 'before', sha: was, rings: lost.slice(0, RINGS), aim: lost[0] ?? top }, 'The app today'),
-        right =
-          is &&
-          one({ which: 'after', sha: is, rings: fresh.slice(0, RINGS), aim: top }, 'The app with this pull request');
-      if (left && right) part.push(`| Today | With this pull request |\n| --- | --- |\n| ${left} | ${right} |`);
+          was && one({ which: 'before', sha: was, rings: lost.slice(0, RINGS), aim: lost[0] ?? top }, 'Before'),
+        right = is && one({ which: 'after', sha: is, rings: fresh.slice(0, RINGS), aim: top }, 'After');
+      if (left && right) part.push(`| Before | After |\n| --- | --- |\n| ${left} | ${right} |`);
       else if (left ?? right) part.push(`${left ?? right}`);
     }
     const loud = (c: { loud: boolean }) => (c.loud ? '**' : '');
@@ -149,14 +144,12 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
         ].join('\n')
       );
     else if (look && look.differs >= NOTICEABLE)
-      part.push(
-        `The same content, but ${Math.max(1, Math.round(look.differs * 100))}% of the picture looks different.`
-      );
+      part.push(`Same content, but ${Math.max(1, Math.round(look.differs * 100))}% of the screenshot is different.`);
     if (wrong.length)
       part.push(
         `> [!WARNING]\n${wrong
           .slice(0, LINES)
-          .map(o => `> Not right with it: ${plain(o.text)}`)
+          .map(o => `> New problem: ${plain(o.text)}`)
           .join('\n>\n')}`
       );
     const right = verdict.filter(o => o.fixed);
@@ -164,7 +157,7 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
       part.push(
         right
           .slice(0, LINES)
-          .map(o => `- Solved: ${plain(o.text)}`)
+          .map(o => `- Fixes: ${plain(o.text)}`)
           .join('\n')
       );
     lines.push(part.join('\n\n'));
@@ -175,12 +168,12 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
   return {
     pictures,
     text: end([
-      '### How your app looks with this pull request',
+      '### Visual changes',
       ...clash,
       ...vows,
       ...lines,
       ...(!torn.length && calm.length
-        ? [`What must stay is still there: ${calm.length === 1 ? plain(calm[0]!.text) : `${calm.length} things`}.`]
+        ? [`Required elements: ${calm.length === 1 ? plain(calm[0]!.text) : `all ${calm.length}`} OK.`]
         : []),
       ...(renamed.length || blind.length
         ? [
@@ -188,7 +181,7 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
               ...renamed.map(v => `- ${plain(v.text)}: it says “${plain(v.says!)}” now`),
               ...blind.map(
                 v =>
-                  `- ${v.does === 'still' ? 'Not right before either' : 'Could not be checked'}: ${plain(v.text)}: ${plain(v.why ?? '')}`
+                  `- ${v.does === 'still' ? 'Already missing' : 'Couldn’t be checked'}: ${plain(v.text)}: ${plain(v.why ?? '')}`
               )
             ].join('\n')
           ]
@@ -230,8 +223,7 @@ export async function report(parts: {
   desk: Desk;
   pull: number;
 }): Promise<string | null> {
-  if (unbuilt(parts.idea))
-    throw new Refusal('This app has to be built first, and building is off. So there are no pictures to put there.');
+  if (unbuilt(parts.idea)) throw new Refusal('This app needs a build, and builds are off.');
   const { project, album, idea, studio, desk, pull } = parts,
     said = letter(project, album, idea),
     before = await desk.said(pull);
@@ -240,7 +232,7 @@ export async function report(parts: {
       ? null
       : desk.say(
           pull,
-          `### Nothing you can see changes with this pull request\n\n<sub>Checked by [Lookback](https://github.com/meruw/lookback) at ${idea.tip.slice(0, 7)}.</sub>\n${MARK}`,
+          `### No visible changes\n\n<sub>Checked by [Lookback](https://github.com/meruw/lookback) at ${idea.tip.slice(0, 7)}.</sub>\n${MARK}`,
           before
         );
   let urls: string[] = [];
@@ -263,5 +255,5 @@ export async function report(parts: {
 export const words = (text: string) =>
   text
     .replace(/\n\n<sub>[^]*$/, '')
-    .replace(/\| Today \| With this pull request \|\n\| --- \| --- \|\n.*\n\n?/g, '')
+    .replace(/\| Before \| After \|\n\| --- \| --- \|\n.*\n\n?/g, '')
     .replace(/<img [^>]*>\n\n?/g, '');

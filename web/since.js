@@ -3,7 +3,7 @@
 {
   const L = window.lookback,
     { $, esc, count, day } = L,
-    LABEL = { gone: 'Gone', new: 'New', changed: 'Changed' };
+    LABEL = { gone: 'Removed', new: 'Added', changed: 'Changed' };
   let D = null,
     from = 'visit',
     fresh = 0,
@@ -25,7 +25,7 @@
     busy = true;
     const got = await fetch(`/api/since?from=${what}${document.hidden ? '' : '&here'}`)
       .then(r => r.json())
-      .catch(() => ({ why: 'Lookback did not answer.' }));
+      .catch(() => ({ why: 'Lookback didn’t respond.' }));
     busy = false;
     if (got.why) {
       D ??= { problem: got.why };
@@ -53,13 +53,13 @@
             { src: L.shot(then, view), rest: L.rest(then, view), tall: L.tall(then, view) },
             { src: L.shot(now, view), rest: L.rest(now, view), tall: L.tall(now, view), alt: 'The app now' },
             V,
-            'Slide to see the app of then',
+            'Slide to see the earlier version',
             changes
               .filter(c => c.type !== 'gone')
               .flatMap(c => L.spots(c, 1e6))
               .slice(0, 12)
           )
-        : `<div class="paper" style="--p:${V.width / L.tall(one, view)};--f:${(V.height / L.tall(one, view)) * 100}%"><img src="${L.shot(one, view)}" alt="${then ? 'The page that is gone' : 'The new page'}">${L.rest(one, view) ? `<img class="rest" loading="lazy" src="${L.rest(one, view)}" alt="">` : ''}</div>`
+        : `<div class="paper" style="--p:${V.width / L.tall(one, view)};--f:${(V.height / L.tall(one, view)) * 100}%"><img src="${L.shot(one, view)}" alt="${then ? 'The removed page' : 'The new page'}">${L.rest(one, view) ? `<img class="rest" loading="lazy" src="${L.rest(one, view)}" alt="">` : ''}</div>`
     }</div>
     ${where ? `<h3>${esc(where)}</h3>` : ''}${
       changes.length
@@ -67,13 +67,13 @@
             .slice(0, 9)
             .map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${LABEL[c.type]}</b><span>${esc(c.text)}</span></li>`)
             .join('')}${changes.length > 9 ? `<li><b></b><span>And ${changes.length - 9} more</span></li>` : ''}</ul>`
-        : `<p>The same content, but ${Math.max(1, Math.round(differs * 100))}% of the picture looks different.</p>`
+        : `<p>Same content, but ${Math.max(1, Math.round(differs * 100))}% of the screenshot is different.</p>`
     }</article>`;
   }
   function draw() {
     if (!D || D.problem)
       return L.put(
-        `<h1>Catch up</h1><p class="lead">${D?.problem ? esc(D.problem) : 'Comparing your app with the one you knew…'}</p>`
+        `<h1>Since last visit</h1><p class="lead">${D?.problem ? esc(D.problem) : 'Comparing versions…'}</p>`
       );
     const n = D.versions.length,
       then = from === 'start' && !D.cut ? 'the first version' : day(D),
@@ -82,42 +82,40 @@
         `<li><button data-since="${t.view} ${t.since}"><span>${day(t.began)}</span>${esc(t.text)}</button></li>`;
     const once = all => [...new Map(all.map(t => [t.text, t])).values()],
       options = [
-        ...(D.visit ? [['visit', `Since you were here, ${day({ date: D.visit })}`]] : []),
-        ['week', 'The last 7 days'],
-        ['month', 'The last 30 days'],
-        ['start', 'Since the first version']
+        ...(D.visit ? [['visit', `Your last visit, ${day({ date: D.visit })}`]] : []),
+        ['week', '7 days ago'],
+        ['month', '30 days ago'],
+        ['start', 'First version']
       ];
     const unknown = D.failed.length + D.blind.length,
       lead =
-        (D.cut
-          ? 'There are older commits that Lookback did not read, so this begins with the oldest version it knows. '
-          : '') +
+        (D.cut ? 'Older commits aren’t loaded, so this starts with the oldest loaded version. ' : '') +
         (D.closed
-          ? `Since ${day(D.closed)}, with “${D.closed.title}”, your app cannot be shown: ${D.closed.why}`
+          ? `Your app can’t be opened since ${day(D.closed)}, in “${D.closed.title}”: ${D.closed.why}`
           : D.from === null
-            ? 'There was no app to see before that, so all of it is new.'
+            ? 'There was no app before that.'
             : !n
               ? D.commits > 0
-                ? `${count(D.commits, 'commit', 'commits')} came in, and ${unknown ? 'nothing you could see changed, as far as they could be shown' : 'none of them changed anything you can see'}.`
-                : 'No commits came in.'
+                ? `${count(D.commits, 'commit', 'commits')} ${unknown ? 'without visible changes, but some couldn’t be opened' : 'without visible changes'}.`
+                : 'No new commits.'
               : !D.views.length
                 ? D.blind.length
-                  ? 'Some of it did not open, so nobody knows whether it is different.'
-                  : 'In the end, your app looks as it did before.'
-                : 'This is what is different in the end. Drag over a picture to see the app of then.');
+                  ? 'Some versions couldn’t be opened.'
+                  : 'Your app looks the same as before.'
+                : 'Drag over a screenshot to see the earlier version.');
     L.put(
       `<h1>${n ? `${count(n, 'new version', 'new versions')} since ${then}` : `Nothing new since ${then}`}</h1><p class="lead">${esc(lead)}</p>
-    <p class="when"><label for="sfrom" class="mute">What to compare with</label><select id="sfrom">${options.map(([id, text]) => `<option value="${id}"${id === from ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select></p>
+    <p class="when"><label for="sfrom" class="mute">Compare with</label><select id="sfrom">${options.map(([id, text]) => `<option value="${id}"${id === from ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select></p>
     ${D.views.length ? `<div class="cards">${D.views.map(card).join('')}</div>` : ''}
     <div class="lists">${list(
-      'What must stay and does not',
+      'Missing required elements',
       D.torn.map(p => `<li><p class="bad">${esc(`${p.text}: ${p.why}`)}</p></li>`)
     )}${list(
-      'Must stay, and is not right for longer',
+      'Required elements missing for longer',
       D.open.map(p => `<li><p>${esc(`${p.text}: ${p.why}`)}</p></li>`)
-    )}${list('Did not open in the end', D.closed ? [] : D.blind.map(i => `<li><p>${esc(name(i) || 'The page')}</p></li>`))}${list('Could not be shown', D.closed ? [] : D.failed.slice(0, 12).map(f => `<li><p>${esc(`${f.title}: ${f.why}`)}</p></li>`))}${list('Not right since then', once(D.broke).map(trouble))}${list('Put right', once(D.mended).map(trouble))}${D.weight ? list(D.weight.is > D.weight.was ? 'Heavier' : 'Lighter', [`<li><p>People download ${size(D.weight.is)} before they see the first screen. It was ${size(D.weight.was)}.</p></li>`]) : ''}
+    )}${list('Couldn’t be opened', D.closed ? [] : D.blind.map(i => `<li><p>${esc(name(i) || 'The page')}</p></li>`))}${list('Versions that couldn’t be opened', D.closed ? [] : D.failed.slice(0, 12).map(f => `<li><p>${esc(`${f.title}: ${f.why}`)}</p></li>`))}${list('New problems', once(D.broke).map(trouble))}${list('Fixed', once(D.mended).map(trouble))}${D.weight ? list(D.weight.is > D.weight.was ? 'Heavier' : 'Lighter', [`<li><p>The first page is ${size(D.weight.is)}. It was ${size(D.weight.was)}.</p></li>`]) : ''}
     ${list(
-      'How it got there',
+      'Versions',
       D.versions
         .toReversed()
         .slice(0, 30)
@@ -126,7 +124,7 @@
         )
     )}
     ${list(
-      'Waiting for you',
+      'Open pull requests',
       D.waiting.map(
         p =>
           `<li>${L.data.tryouts ? `<button data-room="tryouts"><span>#${p.number}</span>${esc(p.title)}</button>` : `<p>#${p.number} ${esc(p.title)}</p>`}</li>`
@@ -159,7 +157,7 @@
   });
   L.room({
     name: 'since',
-    title: 'Catch up',
+    title: 'Since last visit',
     after: 'history',
     plain: true,
     has: D => D.ledger,

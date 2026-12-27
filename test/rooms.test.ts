@@ -189,7 +189,7 @@ test('every branch is shown as the app would look with it', async () => {
   const green = tryouts.ideas.find(i => i.branch === 'green')!;
   // It started before the title was reworded, and still shows the title of today.
   assert.deepEqual(text(green.looks[0]), ['changed: Button “Book” is bigger']);
-  assert.match(tryouts.ideas.find(i => i.branch === 'title')!.why!, /same places since then: index\.html/);
+  assert.match(tryouts.ideas.find(i => i.branch === 'title')!.why!, /Conflicts in index\.html/);
   assert.ok(
     (await album.picture(tryouts.ideas.at(-1)!.shown)).length > 1000,
     'a branch that clashes is shown as it is'
@@ -216,7 +216,7 @@ test('what was shown is what is kept, and it can be taken back', async () => {
   assert.equal(git(origin, 'rev-parse', 'main^{tree}'), git(repo.dir, 'rev-parse', `${green.made}^{tree}`));
   assert.equal(git(origin, 'rev-parse', 'main^1'), now);
   assert.equal(git(origin, 'rev-parse', 'main^2'), git(origin, 'rev-parse', 'green'));
-  assert.equal(git(origin, 'log', '-1', '--format=%an %s', 'main'), 'Dana Keep "A green button"');
+  assert.equal(git(origin, 'log', '-1', '--format=%an %s', 'main'), 'Dana Merge "A green button"');
   assert.deepEqual(text(album.timeline.versions.at(-1)!.looks[0]), ['changed: Button “Book” is bigger']);
   assert.ok((await album.picture(draft.commit.sha)).length > 1000);
   await assert.rejects(
@@ -274,7 +274,7 @@ test('two branches with the same work are two ideas', async () => {
     ['words', 'same']
   ]);
 });
-test('what could not be shown is not offered, and is tried again when asked', async () => {
+test('what couldn’t be opened is not offered, and is tried again when asked', async () => {
   let broken = true;
   const real = studio;
   studio = async () => {
@@ -284,8 +284,8 @@ test('what could not be shown is not offered, and is tried again when asked', as
   };
   await tryouts.look();
   const green = tryouts.ideas.find(i => i.branch === 'green')!;
-  assert.deepEqual([green.state, green.why], ['failed', 'It cannot be shown. It took too long.']);
-  await assert.rejects(tryouts.real(green.made!, head(), restorer), /better left alone/);
+  assert.deepEqual([green.state, green.why], ['failed', 'It couldn’t be opened. It took too long.']);
+  await assert.rejects(tryouts.real(green.made!, head(), restorer), /can’t be opened with this branch/);
   broken = false;
   await tryouts.look();
   assert.equal(tryouts.ideas.find(i => i.branch === 'green')!.state, 'failed');
@@ -314,7 +314,7 @@ test('without a connection it says so once, instead of trying for ever', async (
     }
     return got;
   };
-  assert.match((await settle()).problem!, /could not be read/);
+  assert.match((await settle()).problem!, /couldn’t be loaded/);
   await settle();
   await settle();
   assert.equal(asked, 1);
@@ -327,14 +327,14 @@ test('what a person does goes first, and a picture in the making is no obstacle'
   const held = new Promise<void>(done => {
       go = done;
     }),
-    looking = turn.take('taking the picture of a try-out', () => held, true),
+    looking = turn.take('taking screenshot of a try-out', () => held, true),
     newest = head();
   assert.equal((await restorer.plan(project.commits[0]!.sha, newest)).files, 1);
   const draft = restorer.draft(newest, newest);
   setTimeout(go, 100);
   assert.equal((await draft).files, 1);
   await looking;
-  await turn.take('changing the project', () => assert.rejects(restorer.draft(newest, newest), /changing the project/));
+  await turn.take('saving a change', () => assert.rejects(restorer.draft(newest, newest), /saving a change/));
 });
 test('a page with the date of today is not a change', async () => {
   // The page says which day it is, and the branch is older than the version it is compared with.
@@ -364,7 +364,7 @@ test('a wish becomes an issue that says everything', async () => {
     body,
     /^Make it bigger\nI cannot find it\.\n\n\*\*Where:\*\* Home\n\*\*What:\*\* Button “Book”, at the top left\n/
   );
-  assert.match(body, /!\[The app, with a red ring[^\]]*\]\(https:\/\/example\.com\/\w+\.webp\)/);
+  assert.match(body, /!\[Screenshot with the element circled[^\]]*\]\(https:\/\/example\.com\/\w+\.webp\)/);
   assert.deepEqual(
     (await wishes.list()).map(w => [w.text, w.state, w.what, w.where, w.view, w.box, w.seen]),
     [['Make it bigger\nI cannot find it.', 'open', 'Button “Book”', 'Home', 0, box, 1]]
@@ -384,9 +384,9 @@ test('a wish becomes an issue that says everything', async () => {
   assert.match(said[0]!, /^Bigger still\n/);
   await assert.rejects(wishes.again(1, ''), /still open/);
   for (const [wrong, why] of [
-    [{ sha: 'f'.repeat(40) }, /does not know/],
-    [{ view: 4 }, /does not know/],
-    [{ text: '  ' }, /should be different/]
+    [{ sha: 'f'.repeat(40) }, /doesn’t exist/],
+    [{ view: 4 }, /doesn’t exist/],
+    [{ text: '  ' }, /describe the change/]
   ] as const)
     await assert.rejects(wishes.make({ ...ask, ...wrong }), why);
 });
@@ -432,7 +432,7 @@ test('an agent on this computer gets words and a picture', async () => {
     said,
     /^Make it blue\n\nWhere: Home \(page \/, 1280 by 800\)\nSeen in: test\/courts, version “Reword the title”/
   );
-  assert.ok(existsSync(/Picture: (.*)$/m.exec(said)![1]!));
+  assert.ok(existsSync(/Screenshot: (.*)$/m.exec(said)![1]!));
   assert.equal(issues.length, 0);
 });
 
@@ -460,18 +460,18 @@ test('people choose a try-out by looking at it', () =>
     await at.locator('[data-room=tryouts]').click();
     await at.locator('.card [data-keep]').first().waitFor();
     await at.locator('.card.busy').first().waitFor({ state: 'detached' });
-    assert.match(await at.locator('#room h1').innerText(), /^3 try-outs/);
+    assert.match(await at.locator('#room h1').innerText(), /^3 open branches/);
     const card = at.locator('.card', { hasText: 'A green button' });
     assert.match(await card.innerText(), /Pull request #5, 1 commit.*\n[\s\S]*Changed\s+Button “Book” is bigger/);
-    assert.match(await at.locator('#room').innerText(), /1 pull request comes from other people/);
+    assert.match(await at.locator('#room').innerText(), /1 pull request comes from a fork/);
     await card.locator('[data-keep]').click();
-    assert.equal(await at.locator('#keept').innerText(), 'Keep “A green button”?');
+    assert.equal(await at.locator('#keept').innerText(), 'Merge “A green button”?');
     await at.locator('#keep button[value=yes]').click();
-    await at.locator('#toast').getByText('is part of your app now').waitFor();
+    await at.locator('#toast').getByText('Merged “').waitFor();
     assert.match(file('style.css'), /#2f7d5b/);
-    assert.match(await at.locator('#title').innerText(), /Keep "A green button"/);
+    assert.match(await at.locator('#title').innerText(), /Merge "A green button"/);
     await at.locator('[data-act=undo]').click();
-    await at.locator('#toast').getByText('as it was before').waitFor();
+    await at.locator('#toast').getByText('Undone.').waitFor();
     assert.ok(!/#2f7d5b/.test(file('style.css')));
   }));
 test('people point at something and wish', () =>
@@ -486,12 +486,12 @@ test('people point at something and wish', () =>
         .slice(1, 5) as [number, number, number, number],
       k = pic.width / 1280;
     await at.mouse.click(pic.x + (x + w / 2) * k, pic.y + (y + h / 2) * k);
-    assert.match(await at.locator('#wwhat').innerText(), /^About: Button “Book”/);
+    assert.match(await at.locator('#wwhat').innerText(), /^Selected: Button “Book”/);
     await at.locator('#wtext').fill('Make it bigger');
     await at.locator('[data-wish=github]').click();
-    await at.locator('#room h1').getByText('1 wish open').waitFor();
+    await at.locator('#room h1').getByText('1 open request').waitFor();
     assert.equal(issues[0]!.title, 'Make it bigger');
-    assert.match(await at.locator('.rows li').innerText(), /Make it bigger\s+Button “Book”, Home, Nov 2\s+Waiting/);
+    assert.match(await at.locator('.rows li').innerText(), /Make it bigger\s+Button “Book”, Home, Nov 2\s+Open/);
   }));
 test('from the start page, an app that has to be built is one click away', async () => {
   const app = join(dir, 'app'),
@@ -562,7 +562,7 @@ test('without permission nothing is written', async () => {
         }).then(async r => [r.status, (await r.text()).slice(0, 60)]);
     assert.deepEqual(await ask('/api/wish', { how: 'github', text: 'Hi', sha: project.commits[1]!.sha, view: 0 }), [
       409,
-      '{"why":"Changes are off, so nothing is written on GitHub. Copy the wish for your agent instead'.slice(0, 60)
+      '{"why":"Lookback is read-only. Copy the prompt instead."}'.slice(0, 60)
     ]);
     assert.equal((await ask('/api/restore', { keep: 'x', head: head() }))[0], 405);
     assert.equal((await fetch(`${at}/api/tryouts`)).status, 409);

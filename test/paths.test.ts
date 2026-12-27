@@ -123,8 +123,8 @@ test('the screen behind the clicks is followed, and a broken way is loud', () =>
     [
       ['Start', []],
       ['Add a setting', ['Button “Dark mode”']],
-      ['Tidy the home page', ['LOUD The way to this screen is blocked: “Start the demo” is not there']],
-      ['Bring it back', ['The way to this screen is open: “Start the demo” is there']]
+      ['Tidy the home page', ['LOUD This screen can’t be reached: “Start the demo” is missing']],
+      ['Bring it back', ['This screen can be reached again: “Start the demo” is back']]
     ]
   );
   assert.deepEqual(timeline.versions[0]!.unseen, ['Rename the button']);
@@ -158,7 +158,7 @@ test('clicking never changes anything, and never takes one button for another', 
       ['Projects']
     );
     assert.deepEqual(sent, []);
-    // After a click further down, the picture still starts at the top, where the boxes are counted from.
+    // After a click further down, screenshot still starts at the top, where the boxes are counted from.
     const { page, png } = await go('Far below'),
       title = page.items.find(i => i.name === 'Clicked')!,
       plain = await go();

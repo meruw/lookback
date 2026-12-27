@@ -219,7 +219,7 @@ const MOST = 4,
   many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`,
   size = (n: number) => (n >= 999_500 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
 const where = (v: View) => `${v.name}${v.screen === 'phone' ? ', on a phone' : ''}`,
-  LABEL = { gone: 'Gone', new: 'New', changed: 'Changed' };
+  LABEL = { gone: 'Removed', new: 'Added', changed: 'Changed' };
 type Side = { view: number; sha: string; rings: Box[]; aim: Box | null };
 
 /** The letter, or nothing when there is nothing to tell. `picture:0` stands where the address of a picture
@@ -243,11 +243,11 @@ export function letter(
     };
   if (d.closed)
     parts.push(
-      `> [!CAUTION]\n> **Since ${long(d.closed.date)} your app cannot be shown**\n> ${plain(d.closed.title)}: ${plain(tidy(d.closed.why))}`
+      `> [!CAUTION]\n> **Since ${long(d.closed.date)} your app can’t be opened**\n> ${plain(d.closed.title)}: ${plain(tidy(d.closed.why))}`
     );
   if (d.torn.length)
     parts.push(
-      `> [!CAUTION]\n> **What must stay and does not**\n${d.torn.map(p => `> - ${plain(p.text)}: ${plain(p.why ?? '')}`).join('\n')}`
+      `> [!CAUTION]\n> **Missing required elements**\n${d.torn.map(p => `> - ${plain(p.text)}: ${plain(p.why ?? '')}`).join('\n')}`
     );
   for (const [n, { view, changes, differs, was, is }] of d.views.entries()) {
     const v = views[view]!,
@@ -265,20 +265,20 @@ export function letter(
       after = is === null ? null : versions[is]!;
     if (n < MOST && !(before && after) && (before ?? after))
       part.push(
-        `<img src="picture:${pictures.push({ view, sha: (before ?? after)!.sha, rings: [], aim: null }) - 1}" alt="${before ? 'The app then' : 'The app now'}"${v.screen === 'phone' ? ' width="280"' : ''}>`
+        `<img src="picture:${pictures.push({ view, sha: (before ?? after)!.sha, rings: [], aim: null }) - 1}" alt="${before ? 'Before' : 'Now'}"${v.screen === 'phone' ? ' width="280"' : ''}>`
       );
     if (n < MOST && before && after) {
       const top = fresh[0] ?? changes.find(c => c.type === 'gone')?.now?.[0] ?? null,
         one = (side: Side, text: string) =>
           `<img src="picture:${pictures.push(side) - 1}" alt="${text}"${v.screen === 'phone' ? ' width="280"' : ''}>`;
       part.push(
-        `| ${long(d.date)} | Now |\n| --- | --- |\n| ${one({ view, sha: before.sha, rings: lost.slice(0, 8), aim: lost[0] ?? top }, 'The app then')} | ${one({ view, sha: after.sha, rings: fresh.slice(0, 8), aim: top }, 'The app now')} |`
+        `| ${long(d.date)} | Now |\n| --- | --- |\n| ${one({ view, sha: before.sha, rings: lost.slice(0, 8), aim: lost[0] ?? top }, 'Before')} | ${one({ view, sha: after.sha, rings: fresh.slice(0, 8), aim: top }, 'Now')} |`
       );
     }
     part.push(
       changes.length
         ? some(changes.map(c => `- ${LABEL[c.type]}: ${c.loud ? '**' : ''}${plain(c.text)}${c.loud ? '**' : ''}`))
-        : `The same content, but ${Math.max(1, Math.round(differs * 100))}% of the picture looks different.`
+        : `Same content, but ${Math.max(1, Math.round(differs * 100))}% of the screenshot is different.`
     );
     parts.push(part.join('\n\n'));
   }
@@ -287,49 +287,50 @@ export function letter(
     for (const [view, v] of views.entries())
       if (v.of === undefined && last.looks[view]?.picture && pictures.length < 2)
         parts.push(
-          `#### ${plain(where(v))}\n\n<img src="picture:${pictures.push({ view, sha: last.sha, rings: [], aim: null }) - 1}" alt="The app now"${v.screen === 'phone' ? ' width="280"' : ''}>`
+          `#### ${plain(where(v))}\n\n<img src="picture:${pictures.push({ view, sha: last.sha, rings: [], aim: null }) - 1}" alt="Now"${v.screen === 'phone' ? ' width="280"' : ''}>`
         );
   if (d.versions.length && !d.views.length && !d.blind.length && !d.closed && d.from !== null)
-    parts.push('In the end, your app looks as it did before.');
+    parts.push('Your app looks the same as before.');
   if (d.blind.length && !d.closed)
-    parts.push(
-      `**Did not open in the end, so nobody knows:** ${d.blind.map(view => plain(where(views[view]!))).join('; ')}.`
-    );
+    parts.push(`**Couldn’t be opened:** ${d.blind.map(view => plain(where(views[view]!))).join('; ')}.`);
   const problems = (all: Digest['broke']) =>
     [...Map.groupBy(all, t => t.text)].map(
       ([text, some]) =>
         `- ${plain(text)}${views.length > 1 ? ` (${plain([...new Set(some.map(t => where(views[t.view]!)))].join('; '))})` : ''}`
     );
-  list('Not right since then', problems(d.broke));
-  list('Put right', problems(d.mended));
+  list('New problems', problems(d.broke));
+  list('Fixed', problems(d.mended));
   if (d.weight)
     parts.push(
-      `**${d.weight.is > d.weight.was ? 'Heavier' : 'Lighter'}:** people download ${size(d.weight.is)} before they see the first screen. It was ${size(d.weight.was)}.`
+      `**${d.weight.is > d.weight.was ? 'Heavier' : 'Lighter'}:** the first page is ${size(d.weight.is)}. It was ${size(d.weight.was)}.`
     );
   list(
-    'Must stay, and is not right for longer',
+    'Required elements missing for longer',
     d.open.map(p => `- ${plain(p.text)}: ${plain(p.why ?? '')}`)
   );
   if (d.kept)
     parts.push(
-      `**${d.torn.length || d.open.length ? 'What must stay and is there' : 'What must stay is still there'}:** ${many(d.kept, 'thing')}.`
+      `**${d.torn.length || d.open.length ? 'Other required elements' : 'Required elements'}:** ${d.kept} OK.`
     );
-  list('Could not be shown', d.closed ? [] : d.failed.map(f => `- ${plain(f.title)}: ${plain(tidy(f.why))}`));
-  list('How it got there', d.versions.map(i => `- ${long(versions[i]!.date)}: ${plain(versions[i]!.title)}`).reverse());
   list(
-    'Waiting for you',
+    'Versions that couldn’t be opened',
+    d.closed ? [] : d.failed.map(f => `- ${plain(f.title)}: ${plain(tidy(f.why))}`)
+  );
+  list('Versions', d.versions.map(i => `- ${long(versions[i]!.date)}: ${plain(versions[i]!.title)}`).reverse());
+  list(
+    'Open pull requests',
     d.waiting.map(p => `- #${p.number} ${plain(p.title)}`)
   );
   return {
     pictures,
-    text: `### ${long(d.date)} to ${long(now.toISOString())}\n\n${many(d.versions.length, 'new version')} from ${many(d.commits, 'commit')}.${d.cut ? ' There are older commits that Lookback did not read, so this begins with the oldest one it knows.' : ''}\n\n${parts.join('\n\n')}\n\n<sub>Written by [Lookback](https://github.com/meruw/lookback). \`npx github:meruw/lookback ${project.repo}\` shows all of it on your computer.</sub>`
+    text: `### ${long(d.date)} to ${long(now.toISOString())}\n\n${many(d.versions.length, 'new version')} from ${many(d.commits, 'commit')}.${d.cut ? ' Older commits aren’t loaded.' : ''}\n\n${parts.join('\n\n')}\n\n<sub>Written by [Lookback](https://github.com/meruw/lookback). \`npx github:meruw/lookback ${project.repo}\` opens the full history.</sub>`
   };
 }
 
-const TITLE = 'What happens in your app',
+const TITLE = 'Weekly summary',
   memory = (sha: string, date: string) => `<!-- ${MARK} ${sha} ${date} -->`,
   about =
-    'Once a week, [Lookback](https://github.com/meruw/lookback) writes here what changed in the app, with pictures. GitHub sends it by mail to everybody who watches this project. **Close this issue** when you no longer want it.';
+    '[Lookback](https://github.com/meruw/lookback) posts the visible changes of the app here once a week. Close this issue to stop it.';
 /** Writes the letter of this week. After less than `least` days, it is too early for another one. */
 export async function week(parts: {
   project: Project;
@@ -346,15 +347,15 @@ export async function week(parts: {
   if (there && !there.open)
     return {
       url: there.url,
-      text: 'The issue with the letters was closed, so nobody wants them. Open it again to get them.'
+      text: 'The weekly summary is off because its issue is closed. Reopen the issue to turn it on.'
     };
   const last = sha && !Number.isNaN(Date.parse(date)) ? { sha, date } : null;
   if (last && now.getTime() - Date.parse(last.date) < least * DAY)
-    return { url: there!.url, text: `The last letter is from ${long(last.date)}, so it is too early for another one.` };
+    return { url: there!.url, text: `The last summary is from ${long(last.date)}. It’s too early for a new one.` };
   const digest = await ledger.week(last, now),
     said = letter(project, album, digest, now),
     mark = memory(project.commits.at(-1)!.sha, now.toISOString());
-  if (!said) return { url: there?.url ?? null, text: 'Nothing that people could see happened, so there is no letter.' };
+  if (!said) return { url: there?.url ?? null, text: 'There were no visible changes, so nothing was posted.' };
   let urls: string[] = [];
   if (said.pictures.length) {
     const camera = await studio(),

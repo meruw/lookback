@@ -426,7 +426,7 @@ export async function record(
   } finally {
     await browser.close().catch(() => {});
   }
-  if (!kept.date) throw new Error('The window was closed before the app appeared.');
+  if (!kept.date) throw new Error('The window was closed before the app loaded.');
   // Nothing is written before all of it was looked at.
   await writeFile(file, JSON.stringify(tidy({ ...kept, hosts: [...hosts], answers: [...answers.values()] }, secrets)), {
     mode: 0o600

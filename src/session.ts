@@ -61,9 +61,7 @@ export const CACHE = process.env.LOOKBACK_CACHE || join(ownFolder(), 'lookback')
 export async function ownCache(): Promise<string> {
   await mkdir(CACHE, { recursive: true, mode: 0o700 });
   if (process.getuid && (await stat(CACHE)).uid !== process.getuid())
-    throw new Refusal(
-      `The folder ${CACHE} belongs to somebody else, so Lookback does not use it. Set LOOKBACK_CACHE to another one.`
-    );
+    throw new Refusal(`The folder ${CACHE} belongs to another user. Set LOOKBACK_CACHE to a different one.`);
   return CACHE;
 }
 export const cacheOf = (name: string) => join(CACHE, name.replace('/', '__').toLowerCase());
@@ -114,7 +112,7 @@ export class Session {
       Camera.open(settings.language)
     ]);
     camera.answers = answers;
-    if (settings.restore && !project.writable) say('You cannot add to this repository, so changing it is off.');
+    if (settings.restore && !project.writable) say('You don’t have write access to this repo, so it’s read-only.');
     try {
       const session = new Session(name, settings, say, { project, repo, camera, answers });
       await session.#listen(settings.port ?? (home === null ? FIRST : home.port + 1), door, home);
@@ -282,7 +280,7 @@ export class Session {
     return isMine(this.project);
   }
   #allowed(): void {
-    if (!this.mine) throw new Refusal(`You cannot add to ${this.name}, so Lookback writes nothing there.`);
+    if (!this.mine) throw new Refusal(`You don’t have write access to ${this.name}.`);
   }
 
   /** Says on GitHub what was lost since the last time. */
@@ -296,9 +294,8 @@ export class Session {
       picture,
       await this.promises.list().catch(() => [])
     );
-    for (const issue of opened) this.#say(`Something was lost: https://github.com/${this.name}/issues/${issue}`);
-    for (const issue of closed)
-      this.#say(`It is back, so this was closed: https://github.com/${this.name}/issues/${issue}`);
+    for (const issue of opened) this.#say(`Opened an alert: https://github.com/${this.name}/issues/${issue}`);
+    for (const issue of closed) this.#say(`Closed the alert: https://github.com/${this.name}/issues/${issue}`);
   }
 
   /** Says on a pull request how the app would look with it. Answers with the address of the comment, or
@@ -309,22 +306,22 @@ export class Session {
     /** Whether something that must stay would be lost, and GitHub does not show it. */ torn?: boolean;
   }> {
     const pull = await readPull(this.name, number),
-      nothing = 'Nothing you can see changes with this pull request.';
-    if (!pull.open) return { url: null, text: 'This pull request is closed, so there is nothing to show.' };
+      nothing = 'This pull request has no visible changes.';
+    if (!pull.open) return { url: null, text: 'This pull request is closed.' };
     if (pull.into !== this.project.branch)
       return {
         url: null,
-        text: `This pull request goes into ${pull.into}. Lookback follows ${this.project.branch}, so it has nothing to compare it with.`
+        text: `This pull request targets ${pull.into}, but Lookback follows ${this.project.branch}.`
       };
     // On GitHub, the code of a stranger runs on a machine of its own, without any rights. Here it would not.
     // The kinds of runs that have rights are not for that either.
     if (!pull.own && process.env.GITHUB_EVENT_NAME !== 'pull_request')
       return {
         url: null,
-        text: "This pull request comes from somebody else's copy of the project. Lookback does not run their code on your computer."
+        text: 'This pull request comes from a fork. Its code isn’t run on your computer.'
       };
     // Where the sign is a rule, a pull request without one could never be merged. So there is one in any case,
-    // also when nobody said yet what must stay, or when they took it back.
+    // also when nothing is required yet, or nothing any more.
     const desk = this.#desk,
       sign = (state: 'success' | 'failure', text: string, url: string | null = null) =>
         this.mine
@@ -335,27 +332,27 @@ export class Session {
           : Promise.resolve(false);
     // Nobody can blame this pull request for that, and it may be the one that puts it right.
     if (!this.album.timeline.versions.length) {
-      await sign('success', 'The app cannot be shown today, so there is nothing to compare');
+      await sign('success', 'Can’t check: the current app doesn’t open');
       return {
         url: null,
-        text: `The app cannot be shown today, so there is nothing to compare with. ${this.album.timeline.failed[0]?.why ?? ''}`.trim()
+        text: `The current app can’t be opened. ${this.album.timeline.failed[0]?.why ?? ''}`.trim()
       };
     }
     const idea = await this.#tryouts.one(pull),
       text = letter(this.project, this.album, idea)?.text;
     if (unbuilt(idea)) {
-      await sign('failure', 'With this, the app has to be built first, and building is off');
+      await sign('failure', 'Can’t check: the app needs a build');
       return {
         url: null,
-        text: 'This app has to be built first. With --build Lookback does that. It runs the code of the project, so use it only if you trust it.'
+        text: 'This app needs a build. Add --build if you trust the project’s code.'
       };
     }
     const said = text ? words(text) : nothing;
     if (!this.mine)
-      return { url: null, text: `${said}\n\nYou cannot add to ${this.name}, so nothing was written on GitHub.` };
+      return { url: null, text: `${said}\n\nYou don’t have write access to ${this.name}, so nothing was posted.` };
     // Green would say that everything is fine, and nobody knows that.
     const kept = this.promises.missed
-      ? { state: 'failure' as const, text: 'What must stay could not be read from GitHub. Run this again' }
+      ? { state: 'failure' as const, text: 'The required elements couldn’t be loaded. Run this again' }
       : sentence(idea);
     let url: string | null = null,
       note = '',
@@ -363,7 +360,7 @@ export class Session {
     try {
       url = await report({ project: this.project, album: this.album, idea, studio: this.#studio, desk, pull: number });
     } catch (e) {
-      if (e instanceof Refusal) note = '\n\nGitHub did not let Lookback write this on the pull request.';
+      if (e instanceof Refusal) note = '\n\nGitHub didn’t allow posting on the pull request.';
       else failed = { e };
     }
     // A sign next to the pull request, which can also keep it from being merged.
@@ -371,8 +368,7 @@ export class Session {
       promised = !shown && (await this.promises.count().catch(() => 0)) > 0;
     if (failed) throw failed.e;
     if (promised)
-      note +=
-        '\n\nGitHub did not let Lookback put a sign on the pull request. A workflow needs the permission "statuses: write" for that.';
+      note += '\n\nThe status check couldn’t be added. The workflow needs the permission "statuses: write".';
     return { url, text: `${said}${note}`, torn: promised && kept.state === 'failure' };
   }
 
@@ -404,7 +400,7 @@ export class Session {
           `New: ${v.title}${v.looks
             .flatMap((l, i) => (repeats(this.album.timeline.views, v.looks, i) ? [] : (l?.changes ?? [])))
             .filter(c => c.loud)
-            .map(c => `\n  ${c.type === 'gone' ? 'Gone: ' : ''}${c.text}`)
+            .map(c => `\n  ${c.type === 'gone' ? 'Removed: ' : ''}${c.text}`)
             .join('')}`
         );
       if (this.settings.alert)

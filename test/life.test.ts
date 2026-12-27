@@ -126,8 +126,8 @@ async function visit(address: string) {
 
     await click(0, 80, 130);
     await at.waitForFunction(() => document.querySelector('#title')?.textContent === 'Button “Wake up”');
-    assert.deepEqual(await story(), ['Nov 1 Here from the start', 'Nov 3 Now says “Get up now”', 'Nov 4 Gone']);
-    assert.match(await at.locator('#tip').innerText(), /^In 3 of 4 versions\. Not seen since Nov 4\.$/);
+    assert.deepEqual(await story(), ['Nov 1 In the first version', 'Nov 3 Now says “Get up now”', 'Nov 4 Removed']);
+    assert.match(await at.locator('#tip').innerText(), /^In 3 of 4 versions\. Removed on Nov 4\.$/);
     await at.locator('#events button').nth(1).click();
     assert.equal(
       await at.locator('#film [aria-current=true]').getAttribute('data-v'),
@@ -135,13 +135,13 @@ async function visit(address: string) {
     );
 
     await click(1, 730, 240);
-    await at.waitForFunction(() => document.querySelector('#title')?.textContent === 'What you pointed at');
-    assert.deepEqual(await story(), ['Nov 2 Appears', 'Nov 3 Moves down', 'Nov 4 Gone']);
+    await at.waitForFunction(() => document.querySelector('#title')?.textContent === 'Selected area');
+    assert.deepEqual(await story(), ['Nov 2 Added', 'Nov 3 Moves down', 'Nov 4 Removed']);
     await at.locator('[data-act=life]').click();
     assert.equal(await at.locator('#title').innerText(), 'Draw the sun');
 
     await click(1, 1100, 700);
-    await at.waitForFunction(() => /only background/.test(document.querySelector('#toast')?.textContent ?? ''));
+    await at.waitForFunction(() => /except the background/.test(document.querySelector('#toast')?.textContent ?? ''));
     assert.deepEqual(wrong, []);
   } finally {
     await browser.close();

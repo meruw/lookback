@@ -24,11 +24,11 @@ test('people paste addresses of all kinds', () => {
   ])
     assert.equal(options([address]).name, 'you/app', address);
   assert.equal(options([]).name, null);
-  assert.match(wrong('app')!, /^"app" is not the name of a repository/);
+  assert.match(wrong('app')!, /^"app" isn’t a repo name/);
 });
 
 test('a second name is not left out without a word', () => {
-  assert.match(wrong('you/app', 'you/shop')!, /one project at a time.*you\/shop/);
+  assert.match(wrong('you/app', 'you/shop')!, /one repo at a time.*you\/shop/);
 });
 
 test('help is help, however it is written', () => {
@@ -42,10 +42,10 @@ test('numbers, languages, files and addresses have to make sense', () => {
   assert.equal(wrong('you/app', '--jobs', 'many'), '--jobs must be a number from 1 to 16.');
   assert.equal(wrong('you/app', '--pull', '0'), '--pull must be the number of a pull request, such as 12.');
   assert.equal(wrong('you/app', '--also', 'spanish please'), '--also must be a language, such as en-US.');
-  assert.equal(wrong('you/app', '--film', 'x.mp4'), '--film must be a file that ends in .gif.');
-  assert.equal(wrong('you/app', '--picture', 'x.jpg'), '--picture must be a file that ends in .webp or .png.');
-  assert.match(wrong('you/app', '--record', 'example.com')!, /^--record must be the web address/);
-  assert.match(wrong('--once')!, /^Say which project/);
+  assert.equal(wrong('you/app', '--film', 'x.mp4'), '--film must end in .gif.');
+  assert.equal(wrong('you/app', '--picture', 'x.jpg'), '--picture must end in .webp or .png.');
+  assert.match(wrong('you/app', '--record', 'example.com')!, /^--record must be the URL/);
+  assert.match(wrong('--once')!, /^Add a repo/);
   assert.equal(options(['you/app', '--max', '20', '--port', '0']).settings.max, 20);
 });
 

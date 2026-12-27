@@ -6,7 +6,7 @@
     asking = false;
   document.body.insertAdjacentHTML(
     'beforeend',
-    `<dialog id="spot" aria-labelledby="spott"><form method="dialog"><div class="in"><div id="spic" tabindex="0" role="region" aria-label="The whole page. Scroll to see more of it."></div><div><h2 id="spott"></h2><p class="mute" id="spath"></p><div id="sinfo"></div><div class="do" id="sdo"></div></div></div><div class="end"><button value="no">Close</button></div></form></dialog>`
+    `<dialog id="spot" aria-labelledby="spott"><form method="dialog"><div class="in"><div id="spic" tabindex="0" role="region" aria-label="Full page. Scroll to see the rest."></div><div><h2 id="spott"></h2><p class="mute" id="spath"></p><div id="sinfo"></div><div class="do" id="sdo"></div></div></div><div class="end"><button value="no">Close</button></div></form></dialog>`
   );
 
   async function ask(again) {
@@ -30,7 +30,7 @@
         v => !v.steps.length && `/${v.page.replace(/^\/|\/$/g, '')}` === s.path.replace(/(.)\/$/, '$1')
       );
   const card = (s, n) =>
-    `<button class="spot ${s.state}${n === 0 ? ' home' : ''}" data-spot="${n}"><span class="shot">${s.picture ? `<img loading="lazy" src="/map/${s.picture}.png" alt="">` : `<span>${s.state === 'waiting' ? 'Taking its picture' : s.state === 'missing' ? 'This page does not exist' : 'No picture'}</span>`}${wrong(s) ? `<em>${count(wrong(s), 'problem', 'problems')}</em>` : ''}</span><b>${esc(s.name || s.path)}</b><span class="mute">${esc(s.path)}</span>${s.more ? `<span class="mute">and ${s.more} more like it</span>` : ''}</button>`;
+    `<button class="spot ${s.state}${n === 0 ? ' home' : ''}" data-spot="${n}"><span class="shot">${s.picture ? `<img loading="lazy" src="/map/${s.picture}.png" alt="">` : `<span>${s.state === 'waiting' ? 'Taking a screenshot' : s.state === 'missing' ? 'Doesn’t exist' : 'No screenshot'}</span>`}${wrong(s) ? `<em>${count(wrong(s), 'problem', 'problems')}</em>` : ''}</span><b>${esc(s.name || s.path)}</b><span class="mute">${esc(s.path)}</span>${s.more ? `<span class="mute">+${s.more} similar</span>` : ''}</button>`;
 
   /* A screen, and to its right everything that is first reached from there. Screens that lead nowhere new
    stand together in a box. */
@@ -82,14 +82,14 @@
   function draw() {
     if (!M?.spots.length)
       return L.put(
-        `<h1>Map</h1><p class="lead">${M?.problem ? esc(M.problem) : 'Opening your app…'}</p>${M?.problem ? '<p><button data-walk>Try again</button></p>' : ''}`
+        `<h1>Site map</h1><p class="lead">${M?.problem ? esc(M.problem) : 'Opening your app…'}</p>${M?.problem ? '<p><button data-walk>Try again</button></p>' : ''}`
       );
     const S = M.spots,
       seen = S.filter(s => s.state === 'ready').length,
       lost = S.map((s, n) => [s, n]).filter(([s, n]) => s.from === null && n > 0),
       holes = new Set(S.filter(s => s.state === 'missing').map(s => s.path.replace(/^\/+|\/+$|\.html?$/g, ''))),
       list = gather().filter(p => {
-        const to = /leads to a page that does not exist: (.*)$/.exec(p.text)?.[1];
+        const to = /goes to a page that doesn’t exist: (.*)$/.exec(p.text)?.[1];
         return to === undefined || ![...holes].some(h => to.replace(/\/+$|\.html?$/g, '').endsWith(`/${h}`));
       }),
       shut = S.map((s, n) => [s, n]).filter(([s]) => s.state === 'failed' && !s.leads),
@@ -100,20 +100,20 @@
         at.length === 1
           ? `On “${esc(name(at[0]))}”`
           : at.length === seen
-            ? `On all ${seen} screens`
+            ? `On all ${seen} pages`
             : `On ${at.length} screens: ${at
                 .slice(0, 4)
                 .map(i => `“${esc(name(i))}”`)
                 .join(', ')}${at.length > 4 ? ` and ${at.length - 4} more` : ''}`;
     L.put(
-      `<h1>${M.busy ? `${count(seen, 'screen', 'screens')} so far` : `Your app has ${count(seen, 'screen', 'screens')}${M.left ? ' and more' : ''}`}</h1>
-    <p class="lead">This is your app today. Lookback started at the home page and followed every link. ${M.busy ? 'It is still walking.' : 'Click on a screen to see all of it.'}</p>
+      `<h1>${M.busy ? `${count(seen, 'page', 'pages')} so far` : `${count(seen, 'page', 'pages')}${M.left ? ' and more' : ''}`}</h1>
+    <p class="lead">Every page linked from your home page. ${M.busy ? 'Still loading…' : 'Click one to see it in full.'}</p>
     <div class="map"><svg class="lines" aria-hidden="true"></svg>${branch(0)}</div>
-    ${lost.length ? `<h2>Lookback found no link to these</h2><p class="mute">They are among the files of your app. Unless a button leads there, people only get to them when they know the address.</p><div class="map"><div class="box wide">${lost.map(([s, n]) => card(s, n)).join('')}</div></div>` : ''}
-    ${!M.busy ? (n ? `<h2>${count(n, 'thing is', 'things are')} not right in the whole app</h2><ul class="wrongs">${dead.map(([s, i]) => `<li class="loud"><b>${esc(`${s.by ? `“${s.by}”` : 'A link'} leads to a page that does not exist: ${s.path}`)}</b><p>${where([s.from ?? i])}</p></li>`).join('')}${shut.map(([s, i]) => `<li><b>${esc(`“${name(i)}” could not be shown`)}</b><p>${esc(s.why ?? '')}</p></li>`).join('')}${list.map(p => `<li class="${p.loud ? 'loud' : ''}"><b>${esc(p.text)}</b><p>${where(p.at)}${p.phone ? ', on a phone' : ''}</p></li>`).join('')}</ul>` : `<h2>Everything Lookback can check is fine${seen > 1 ? ' on all of them' : ''}</h2>`) : ''}
-    ${!M.busy && S.length === 1 ? `<p class="mute" style="margin-top:14px">It follows links, not buttons. To see the history of a screen behind a button, write down the way there${L.data.home ? ' in the settings of this project' : ', such as <code>--page "/ > Start"</code>'}.</p>` : ''}
-    ${M.left ? `<p class="mute">${count(M.left, 'more page was', 'more pages were')} found and not opened.</p>` : ''}
-    <p style="margin-top:22px"><button data-walk${M.busy ? ' disabled' : ''}>Walk through it again</button></p>`,
+    ${lost.length ? `<h2>Pages without a link</h2><p class="mute">These are in your repo, but no page links to them.</p><div class="map"><div class="box wide">${lost.map(([s, n]) => card(s, n)).join('')}</div></div>` : ''}
+    ${!M.busy ? (n ? `<h2>${count(n, 'problem', 'problems')}</h2><ul class="wrongs">${dead.map(([s, i]) => `<li class="loud"><b>${esc(`${s.by ? `“${s.by}”` : 'A link'} goes to a page that doesn’t exist: ${s.path}`)}</b><p>${where([s.from ?? i])}</p></li>`).join('')}${shut.map(([s, i]) => `<li><b>${esc(`“${name(i)}” couldn’t be opened`)}</b><p>${esc(s.why ?? '')}</p></li>`).join('')}${list.map(p => `<li class="${p.loud ? 'loud' : ''}"><b>${esc(p.text)}</b><p>${where(p.at)}${p.phone ? ', on a phone' : ''}</p></li>`).join('')}</ul>` : `<h2>Everything Lookback can check is fine${seen > 1 ? ' on all of them' : ''}</h2>`) : ''}
+    ${!M.busy && S.length === 1 ? `<p class="mute" style="margin-top:14px">Only links are followed, not buttons. To add a screen behind a button, add its path${L.data.home ? ' in the project settings' : ' with <code>--page "/ > Start"</code>'}.</p>` : ''}
+    ${M.left ? `<p class="mute">${count(M.left, 'more page', 'more pages')} not opened.</p>` : ''}
+    <p style="margin-top:22px"><button data-walk${M.busy ? ' disabled' : ''}>Scan again</button></p>`,
       lines
     );
   }
@@ -133,19 +133,19 @@
     $('spic').scrollTop = 0;
     $('spic').innerHTML = s.picture
       ? `<div class="paper" style="--p:${V.width / high};--f:${(V.height / high) * 100}%"><img src="/map/${s.picture}.png" alt="${esc(s.name)}">${s.tall ? `<img class="rest" src="/map/${s.picture}.rest.png" alt="">` : ''}</div>`
-      : `<p class="none">${esc(s.state === 'missing' ? 'This page does not exist.' : (s.why ?? 'No picture yet.'))}</p>`;
+      : `<p class="none">${esc(s.state === 'missing' ? 'This page doesn’t exist.' : (s.why ?? 'No screenshot yet.'))}</p>`;
     const few = (list, word) =>
       list.length
         ? `<p>${word} ${list.slice(0, 8).map(link).join(', ')}${list.length > 8 ? ` and ${list.length - 8} more` : ''}.</p>`
         : '';
     $('sinfo').innerHTML =
-      `${n && s.from !== null ? few(from, 'People get here from') : n ? '<p>Lookback found no link that leads here.</p>' : ''}${few(s.to, 'From here they can go to')}${s.alone ? '<p class="mute">It asked for data from a server that is not running here, so it may look emptier than it is.</p>' : ''}${s.problems.length ? `<ul class="wrongs">${s.problems.map(p => `<li class="${p.loud ? 'loud' : ''}"><b>${esc(p.text)}</b>${p.phone ? '<p>On a phone</p>' : ''}</li>`).join('')}</ul>` : ''}`;
+      `${n && s.from !== null ? few(from, 'Linked from') : n ? '<p>No page links here.</p>' : ''}${few(s.to, 'Links to')}${s.alone ? '<p class="mute">Some data is missing because the server isn’t running here.</p>' : ''}${s.problems.length ? `<ul class="wrongs">${s.problems.map(p => `<li class="${p.loud ? 'loud' : ''}"><b>${esc(p.text)}</b>${p.phone ? '<p>On a phone</p>' : ''}</li>`).join('')}</ul>` : ''}`;
     const home = L.data.home,
       page = s.page.replace(/^\//, '') || '/';
     $('sdo').innerHTML =
       s.state !== 'ready'
         ? ''
-        : `${M.open ? `<a class="btn" target="_blank" rel="noopener" href="${esc(M.open.replace(/\/?$/, '/') + (page === '/' ? '' : page))}">Open it</a>` : ''}${followed(s) ? '<p class="mute">Its history is already followed.</p>' : home ? `<a class="btn main" href="http://localhost:${home}/#settings=${encodeURIComponent(L.data.repo)}&page=${encodeURIComponent(page)}">See its history</a>` : `<p class="mute">To see its history, start Lookback with <code>--page "${esc(page)}"</code>.</p>`}`;
+        : `${M.open ? `<a class="btn" target="_blank" rel="noopener" href="${esc(M.open.replace(/\/?$/, '/') + (page === '/' ? '' : page))}">Open</a>` : ''}${followed(s) ? '<p class="mute">Already on your timeline.</p>' : home ? `<a class="btn main" href="http://localhost:${home}/#settings=${encodeURIComponent(L.data.repo)}&page=${encodeURIComponent(page)}">Add to timeline</a>` : `<p class="mute">To add it to the timeline, start Lookback with <code>--page "${esc(page)}"</code>.</p>`}`;
     if (!$('spot').open) $('spot').showModal();
   }
   document.addEventListener('click', e => {
@@ -162,7 +162,7 @@
   });
   L.room({
     name: 'map',
-    title: 'Map',
+    title: 'Site map',
     after: 'history',
     plain: true,
     has: D => D.map,

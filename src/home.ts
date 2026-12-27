@@ -147,7 +147,7 @@ export async function home(usual: Settings, parts: Parts): Promise<Host> {
       url = new URL(request.url ?? '/', 'http://localhost'),
       port = request.socket.localPort!;
     if (host !== 'localhost' && host !== '127.0.0.1') return send(403, 'text/plain', 'Unknown address.');
-    if (stranger(request)) return reply(403, { why: 'Only Lookback itself can ask for this.' });
+    if (stranger(request)) return reply(403, { why: 'This request didn’t come from Lookback.' });
     if (request.method === 'GET') {
       if (url.pathname === '/')
         return send(200, 'text/html; charset=utf-8', await readFile(new URL('../web/home.html', import.meta.url)), {
@@ -158,7 +158,7 @@ export async function home(usual: Settings, parts: Parts): Promise<Host> {
         const last = await recent(),
           mine = await parts
             .mine()
-            .catch((e: unknown) => ({ login: null, repos: [], problem: explain(e, 'your projects').split('\n')[0] }));
+            .catch((e: unknown) => ({ login: null, repos: [], problem: explain(e, 'your repos').split('\n')[0] }));
         return reply(200, {
           key,
           usual: tidy(usual),
@@ -176,8 +176,7 @@ export async function home(usual: Settings, parts: Parts): Promise<Host> {
       }
       if (url.pathname === '/api/peek') {
         const name = nameOf(url.searchParams.get('name') ?? '');
-        if (!isRepo(name))
-          return reply(400, { why: 'That is not the name of a project. It looks like this: owner/project' });
+        if (!isRepo(name)) return reply(400, { why: 'Enter a repo as owner/name.' });
         try {
           return reply(200, await parts.peek(name));
         } catch (e) {
@@ -193,11 +192,11 @@ export async function home(usual: Settings, parts: Parts): Promise<Host> {
       request.headers['x-lookback-key'] !== key ||
       request.headers['content-type'] !== 'application/json'
     )
-      return reply(403, { why: 'Only Lookback itself can ask for this.' });
+      return reply(403, { why: 'This request didn’t come from Lookback.' });
     let text = '';
     for await (const part of request) {
       text += String(part);
-      if (text.length > 8000) return reply(413, { why: 'That is too long.' });
+      if (text.length > 8000) return reply(413, { why: 'This is too long.' });
     }
     const said = (() => {
       try {
@@ -217,15 +216,14 @@ export async function home(usual: Settings, parts: Parts): Promise<Host> {
     const name = nameOf(String(said.name ?? '')),
       id = name.toLowerCase(),
       settings = tidy(said.settings);
-    if (!isRepo(name))
-      return reply(400, { why: 'That is not the name of a project. It looks like this: owner/project' });
-    if (busy.has(id)) return reply(409, { why: `${name} is just being opened.` });
+    if (!isRepo(name)) return reply(400, { why: 'Enter a repo as owner/name.' });
+    if (busy.has(id)) return reply(409, { why: `${name} is already opening.` });
     busy.add(id);
     try {
       if (url.pathname === '/api/record') {
         const address = String(said.address ?? '').trim();
         if (!/^https?:\/\/[^\s"<>]+$/.test(address))
-          return reply(400, { why: 'Write the web address of your app, such as https://example.com.' });
+          return reply(400, { why: 'Enter the URL of your app, such as https://example.com.' });
         const got = await parts.record(name, address, settings.language);
         // What is open now does not know the new data.
         await end(id);

@@ -71,9 +71,9 @@ test('what is almost the same is told, with the commit it came with', () => {
   assert.deepEqual(
     odd.map(o => o.text),
     [
-      '#d42a14 and #d02c17 look almost the same',
-      'Letters of 15 px next to letters of 16 px',
-      'Two buttons that are almost the same: “Buy” has corners of 6 px, “Ask” has corners of 9 px'
+      '#d42a14 and #d02c17 are almost the same',
+      '15px and 16px text',
+      'Two similar buttons: “Buy” has 6px corners, “Ask” has 9px corners'
     ]
   );
   assert.deepEqual(
@@ -83,12 +83,12 @@ test('what is almost the same is told, with the commit it came with', () => {
       ['Add a question', false]
     ]
   );
-  assert.match(odd[0]!.wish, /#d42a14 everywhere, also where it is #d02c17 now, as in “Lend”/);
+  assert.match(odd[0]!.wish, /#d02c17 with #d42a14, which is almost the same. Example: “Lend”/);
 });
 test('people see them, and can ask for one', async () => {
   await site.visit(async at => {
     await at.click('[data-room=style]');
-    assert.equal(await at.textContent('#room h1'), '3 pairs are almost the same');
+    assert.equal(await at.textContent('#room h1'), '3 near-duplicates');
     assert.equal(await at.locator('.twins i').count(), 2);
     await at.waitForFunction(() =>
       [...document.querySelectorAll<HTMLCanvasElement>('#room .cuts canvas')].every(c => c.width > 40 && c.height > 20)

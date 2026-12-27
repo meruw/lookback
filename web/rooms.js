@@ -1,17 +1,17 @@
 /* The rooms next to the history, only in the local app: Check-up says what is wrong and since when,
-   Try-outs shows the app as it would look with each branch, and Wishes turns "make this bigger" into
+   Branches shows the app as it would look with each branch, and Requests turns "make this bigger" into
    an issue. The history lends its tools through window.lookback. */
 {
   const L = window.lookback,
     { $, esc, count, day } = L,
-    LABEL = { gone: 'Gone', new: 'New', changed: 'Changed' };
+    LABEL = { gone: 'Removed', new: 'Added', changed: 'Changed' };
   document.querySelector('main').insertAdjacentHTML('afterend', '<section id="room" hidden></section>');
   $('also').insertAdjacentHTML('beforebegin', '<ul id="chk" hidden></ul>');
   document.body.insertAdjacentHTML(
     'beforeend',
-    `<dialog id="keep" aria-labelledby="keept"><h2 id="keept"></h2><p id="keepn"></p><p class="warn" id="keepv" hidden></p><p class="warn" id="keepd">This also changes the database setup. Files change, saved data does not, so check with whoever takes care of the data first.</p><p>Your app of now and this change are put together. It becomes a new version on GitHub, and you can take it back.</p><p class="mute">If the project publishes itself from GitHub, visitors will see it in a few minutes.</p><form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Keep it</button></form></dialog>
-<dialog id="wish" aria-labelledby="wisht"><h2 id="wisht">Ask for a change</h2><form method="dialog"><div class="in"><div><div id="wpic"><div class="paper"><img id="wimg" alt=""><img id="wrest" class="rest" alt=""><svg id="wsvg" aria-hidden="true"></svg></div></div><p class="mute" id="wwhat" role="status"></p></div><div><label for="wtext">What should be different?</label><textarea id="wtext" maxlength="2000" placeholder="Make this button bigger, so that people see it first."></textarea><p class="mute" id="wnote"></p></div></div><div class="end"><button value="no" formnovalidate>Cancel</button><button type="button" data-wish="copy">Copy for my agent</button><button type="button" class="main" data-wish="github">Save on GitHub</button></div></form></dialog>
-<dialog id="again" aria-labelledby="againt"><h2 id="againt">What is still not right?</h2><form method="dialog" style="display:block;margin:0"><textarea id="atext" aria-labelledby="againt" maxlength="2000" style="display:block;width:100%;min-height:110px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit"></textarea><p class="mute" style="margin:8px 0 0">The issue opens again on GitHub, with this as a comment.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button value="no">Cancel</button><button value="yes" class="main">Open it again</button></div></form></dialog>`
+    `<dialog id="keep" aria-labelledby="keept"><h2 id="keept"></h2><p id="keepn"></p><p class="warn" id="keepv" hidden></p><p class="warn" id="keepd">This also changes the database schema. Only files are changed, not data.</p><p>This adds a merge commit to your default branch. You can undo it.</p><p class="mute">If the repo deploys automatically, your live site will update.</p><form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Merge</button></form></dialog>
+<dialog id="wish" aria-labelledby="wisht"><h2 id="wisht">Request a change</h2><form method="dialog"><div class="in"><div><div id="wpic"><div class="paper"><img id="wimg" alt=""><img id="wrest" class="rest" alt=""><svg id="wsvg" aria-hidden="true"></svg></div></div><p class="mute" id="wwhat" role="status"></p></div><div><label for="wtext">What should change?</label><textarea id="wtext" maxlength="2000" placeholder="Make this button bigger"></textarea><p class="mute" id="wnote"></p></div></div><div class="end"><button value="no" formnovalidate>Cancel</button><button type="button" data-wish="copy">Copy prompt</button><button type="button" class="main" data-wish="github">Save on GitHub</button></div></form></dialog>
+<dialog id="again" aria-labelledby="againt"><h2 id="againt">What’s still wrong?</h2><form method="dialog" style="display:block;margin:0"><textarea id="atext" aria-labelledby="againt" maxlength="2000" style="display:block;width:100%;min-height:110px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit"></textarea><p class="mute" style="margin:8px 0 0">This reopens the issue with your text as a comment.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button value="no">Cancel</button><button value="yes" class="main">Reopen</button></div></form></dialog>`
   );
 
   let room = 'history',
@@ -24,13 +24,13 @@
   const get = url =>
     fetch(url, { headers: { 'x-lookback-key': L.data.key } })
       .then(r => r.json())
-      .catch(() => ({ why: 'Lookback did not answer.' }));
+      .catch(() => ({ why: 'Lookback didn’t respond.' }));
   const off = () =>
     L.data.yours === false
-      ? 'This is not your project, so you can only look.'
+      ? 'You don’t have write access to this repo.'
       : L.data.home
-        ? 'Changes are off. Allow them in the settings of this project.'
-        : 'Changes are off. Start Lookback with --restore to allow them.';
+        ? 'Lookback is read-only. You can allow changes in the project settings.'
+        : 'Lookback is read-only. Start it with --restore to allow changes.';
 
   /* ---- Moving between rooms ---- */
   /* Rooms that live in files of their own: name, title, whether this project has it, a number to show,
@@ -44,8 +44,8 @@
         ...own('history'),
         ['checkup', 'Check-up'],
         ...own('checkup'),
-        ...(D.tryouts ? [['tryouts', 'Try-outs']] : []),
-        ...(D.wishes ? [['wishes', 'Wishes']] : []),
+        ...(D.tryouts ? [['tryouts', 'Branches']] : []),
+        ...(D.wishes ? [['wishes', 'Requests']] : []),
         ...own('wishes'),
         ...own('news')
       ];
@@ -70,17 +70,17 @@
     }
     if (D.home && !$('brand').firstElementChild) {
       const at = D.home;
-      $('brand').innerHTML = `<a href="${at}" title="All your projects">Lookback</a>`;
+      $('brand').innerHTML = `<a href="${at}" title="All projects">Lookback</a>`;
       $('reel').insertAdjacentHTML(
         'beforebegin',
-        `<a href="${at}#settings=${encodeURIComponent(D.repo)}">Settings of this project</a>`
+        `<a href="${at}#settings=${encodeURIComponent(D.repo)}">Project settings</a>`
       );
     }
     // Without a start page, the way to build is an option of the command, and that is what it says.
     if (D.home && D.ready && !vs().length && /--build/.test(D.failed[0]?.why ?? '')) {
-      $('wait').firstElementChild.textContent = 'This app has to be built first';
+      $('wait').firstElementChild.textContent = 'This app needs a build';
       $('why').innerHTML =
-        `That runs its code on this computer, so do it only if you trust the project.</p><p><a class="btn main" href="${D.home}#settings=${encodeURIComponent(D.repo)}&build">Build it here</a>`;
+        `This runs the project’s code on your computer. Only do it if you trust it.</p><p><a class="btn main" href="${D.home}#settings=${encodeURIComponent(D.repo)}&build">Build it</a>`;
     }
   }
   function enter(name) {
@@ -215,19 +215,19 @@
       groups.set(k, [...(groups.get(k) ?? []), t]);
     }
     const MANY = {
-      hard: 'texts are hard to read',
-      link: 'links lead to pages that do not exist',
-      anchor: 'links lead to parts of the page that do not exist',
-      picture: 'pictures do not load',
-      cut: 'things are cut off at the edge of the screen',
-      tiny: 'buttons are too small for a finger',
-      mute: 'buttons have no name, so people who listen to the page cannot know what they do',
-      file: 'files of the app are missing',
-      heavy: 'pictures are so heavy that they take long on a phone',
-      error: 'errors are reported by the page',
-      same: 'texts are not translated',
-      dead: 'buttons do nothing when people press them',
-      nowhere: 'links lead nowhere'
+      hard: 'texts have too little contrast',
+      link: 'links go to pages that don’t exist',
+      anchor: 'links go to sections that don’t exist',
+      picture: 'images don’t load',
+      cut: 'elements are cut off',
+      tiny: 'buttons are too small to tap',
+      mute: 'buttons have no label for screen readers',
+      file: 'files are missing',
+      heavy: 'images are too large for phones',
+      error: 'JavaScript errors',
+      same: 'texts aren’t translated',
+      dead: 'buttons do nothing',
+      nowhere: 'links do nothing'
     };
     return [...groups.values()]
       .flatMap(g =>
@@ -266,9 +266,9 @@
       text = [
         at,
         from
-          ? 'like this from the start'
-          : `since ${day(t.began)}, with “${t.began.title}”${t.began.sha === v.sha ? '' : ', a commit too small to be a version of its own'}`,
-        t.ended && `right again since ${day(t.ended)}, with “${t.ended.title}”`
+          ? 'since the first version'
+          : `since ${day(t.began)}, in “${t.began.title}”${t.began.sha === v.sha ? '' : ', a commit without visible changes'}`,
+        t.ended && `fixed on ${day(t.ended)} in “${t.ended.title}”`
       ]
         .filter(Boolean)
         .join('. ')
@@ -276,18 +276,18 @@
     return `${text}.`;
   }
   function checkup() {
-    if (!troubles) return put('<h1>Check-up</h1><p class="lead">Looking at every version…</p>');
+    if (!troubles) return put('<h1>Check-up</h1><p class="lead">Checking every version…</p>');
     const now = gather(wrong()),
       sum = now.reduce((n, t) => n + t.parts.length, 0),
       old = gather(troubles.filter(t => t.until !== null)),
       row = (t, n, list) =>
-        `<li class="${t.loud ? 'loud' : ''}"><div class="see">${t.parts.flatMap(p => p.boxes.slice(-1)).some(([v, b]) => seen(b, t.view, v)) ? `<canvas data-of="${list} ${n}"></canvas>` : t.parts.some(p => p.boxes.at(-1)[1]) ? 'Further down the page' : 'The whole page'}</div><div><b>${esc(t.text)}</b><p>${esc(since(t))}</p>${t.parts.length > 1 ? `<details><summary class="mute">Which ones</summary><p>${t.parts.map(p => esc(p.text)).join('<br>')}</p></details>` : ''}</div><div class="do"><button data-began="${list} ${n}">See where it began</button>${list === 'now' && L.data.wishes ? `<button data-fix="${n}">Ask for a fix</button>` : ''}</div></li>`;
+        `<li class="${t.loud ? 'loud' : ''}"><div class="see">${t.parts.flatMap(p => p.boxes.slice(-1)).some(([v, b]) => seen(b, t.view, v)) ? `<canvas data-of="${list} ${n}"></canvas>` : t.parts.some(p => p.boxes.at(-1)[1]) ? 'Further down' : 'Whole page'}</div><div><b>${esc(t.text)}</b><p>${esc(since(t))}</p>${t.parts.length > 1 ? `<details><summary class="mute">Show all</summary><p>${t.parts.map(p => esc(p.text)).join('<br>')}</p></details>` : ''}</div><div class="do"><button data-began="${list} ${n}">View commit</button>${list === 'now' && L.data.wishes ? `<button data-fix="${n}">Request a fix</button>` : ''}</div></li>`;
     const lists = (checkup.lists = { now, old });
     const torn = L.promises?.broken() ?? 0;
     put(
-      `<h1>${now.length || torn ? `${count(sum + torn, 'thing is', 'things are')} not right today` : 'Everything Lookback can check is fine'}</h1><p class="lead">${now.length ? 'The app opens, but people will run into this. Lookback found when each one began.' : torn ? 'Something that you wanted to stay is not there. Everything else that Lookback can check is fine.' : 'Pictures load, links lead somewhere, and words can be read.'} It checks ${L.data.views.length > 1 ? 'the pages it follows' : 'the page it follows'}, not the whole app.</p>${L.promises?.html() ?? ''}${L.promises && now.length ? '<h2>What people run into</h2>' : ''}
+      `<h1>${now.length || torn ? `${count(sum + torn, 'problem', 'problems')}` : 'No problems found'}</h1><p class="lead">${now.length ? 'Each one shows the commit that caused it.' : torn ? 'A required element is missing.' : 'Images load, links work and text is readable.'} Only ${L.data.views.length > 1 ? 'the pages on your timeline are' : 'the page on your timeline is'} checked.</p>${L.promises?.html() ?? ''}${L.promises && now.length ? '<h2>Problems</h2>' : ''}
     ${now.length ? `<ul class="rows">${now.map((t, n) => row(t, n, 'now')).join('')}</ul>` : ''}
-    ${old.length ? `<details><summary>${count(old.length, 'problem that is', 'problems that are')} solved</summary><ul class="rows">${old.map((t, n) => row(t, n, 'old')).join('')}</ul></details>` : ''}${L.broke?.html() ?? ''}${L.heavy?.html() ?? ''}`,
+    ${old.length ? `<details><summary>${count(old.length, 'fixed problem', 'fixed problems')}</summary><ul class="rows">${old.map((t, n) => row(t, n, 'old')).join('')}</ul></details>` : ''}${L.broke?.html() ?? ''}${L.heavy?.html() ?? ''}`,
       () => {
         L.heavy?.ready();
         L.promises?.ready();
@@ -316,7 +316,7 @@
           ? here
               .map(
                 t =>
-                  `<li class="${t.until === i ? '' : t.loud ? 'loud' : ''}"><b>${t.until === i ? 'Right' : 'Wrong'}</b><span>${esc(t.until === i ? `No longer: ${t.text}` : t.text)}</span></li>`
+                  `<li class="${t.until === i ? '' : t.loud ? 'loud' : ''}"><b>${t.until === i ? 'Fixed' : 'Problem'}</b><span>${esc(t.until === i ? `${t.text}` : t.text)}</span></li>`
               )
               .join('')
           : '';
@@ -345,18 +345,14 @@
     if (posting) return;
     posting = true;
     show();
-    L.say('Putting the pictures on the pull request…', false, true);
+    L.say('Posting the screenshots…', false, true);
     const got = await L.post('/api/restore', { post: t.shown, head: tries.head });
     posting = false;
     show();
     if (got.why) return L.say(got.why);
     posted.set(t.shown, got.url ?? null);
     show();
-    L.say(
-      got.url
-        ? 'Everybody who opens the pull request sees the pictures now.'
-        : 'Nothing you can see changes, so nothing was written.'
-    );
+    L.say(got.url ? 'Posted on the pull request.' : 'No visible changes, so nothing was posted.');
   }
   async function ask(again) {
     if (asking) return;
@@ -384,11 +380,10 @@
     const D = L.data,
       V = D.views[L.view],
       tall = V.screen === 'phone',
-      lead =
-        'Work that is not in your app yet. Each picture shows your app of today with that change in it. Drag over a picture to compare.';
+      lead = 'Your current app with each branch merged in. Drag over a screenshot to compare.';
     if (!tries?.read)
       return put(
-        `<h1>Try-outs</h1><p class="lead">${tries?.problem ? esc(tries.problem) : 'Looking for branches and pull requests…'}</p>`
+        `<h1>Branches</h1><p class="lead">${tries?.problem ? esc(tries.problem) : 'Looking for branches and pull requests…'}</p>`
       );
     const card = (t, n) => {
       const l = t.looks[L.view],
@@ -402,8 +397,8 @@
           day(t),
           t.author
         ].join(', ');
-      return `<article class="card${t.state === 'waiting' ? ' busy' : ''}" data-n="${n}"><div class="pic">${shown ? pair({ src: L.shot(L.last), rest: L.rest(L.last), tall: L.tall(L.last) }, { src: `/shots/${L.view}/${t.shown}.png`, rest: l.tall ? `/shots/${L.view}/${t.shown}.rest.png` : null, tall: l.tall, alt: `The app with “${t.title}”` }, V, 'Slide to see the app of now') : `<p class="none">${t.state === 'waiting' ? 'Taking its picture' : t.state === 'ready' ? 'It does not have this page.' : t.state === 'clash' ? 'It cannot be shown.' : esc(t.why ?? '')}</p>`}</div>
-      <h3>${esc(t.title)}</h3><p class="mute">${esc(from)}</p>${t.state === 'clash' ? `<p>${shown ? 'This is how it looks without your newest changes. ' : ''}${esc(t.why)} Ask whoever made it to bring it up to date.</p>` : ''}
+      return `<article class="card${t.state === 'waiting' ? ' busy' : ''}" data-n="${n}"><div class="pic">${shown ? pair({ src: L.shot(L.last), rest: L.rest(L.last), tall: L.tall(L.last) }, { src: `/shots/${L.view}/${t.shown}.png`, rest: l.tall ? `/shots/${L.view}/${t.shown}.rest.png` : null, tall: l.tall, alt: `The app with “${t.title}”` }, V, 'Slide to compare with the current app') : `<p class="none">${t.state === 'waiting' ? 'Taking a screenshot' : t.state === 'ready' ? 'This page doesn’t exist in it.' : t.state === 'clash' ? 'It couldn’t be opened.' : esc(t.why ?? '')}</p>`}</div>
+      <h3>${esc(t.title)}</h3><p class="mute">${esc(from)}</p>${t.state === 'clash' ? `<p>${shown ? 'Shown without your latest changes. ' : ''}${esc(t.why)} It has to be updated first.</p>` : ''}
       ${
         list.length
           ? `<ul>${list
@@ -412,35 +407,35 @@
               .join('')}${list.length > 5 ? `<li><b></b><span>And ${list.length - 5} more</span></li>` : ''}</ul>`
           : ''
       }
-      ${others.length ? `<p class="mute">Also different ${others.map(i => `<button class="link" data-view="${i}">${esc(places([i]))}</button>`).join(', ')}</p>` : ''}
-      ${(t.lost ?? []).map(o => `<p class="bad">${esc(places([o.view]) || 'This page')} could not be shown with it: ${esc(o.why)}</p>`).join('')}${(
+      ${others.length ? `<p class="mute">Also changes ${others.map(i => `<button class="link" data-view="${i}">${esc(places([i]))}</button>`).join(', ')}</p>` : ''}
+      ${(t.lost ?? []).map(o => `<p class="bad">${esc(places([o.view]) || 'This page')} couldn’t be opened: ${esc(o.why)}</p>`).join('')}${(
         t.vows ?? []
       )
         .filter(o => /breaks|repairs/.test(o.does))
         .map(o =>
           o.does === 'breaks'
-            ? `<p class="bad">This must stay: ${esc(o.text)}. With this, ${esc(o.why)}.</p>`
-            : `<p class="mute">Back again, as promised: ${esc(o.text)}</p>`
+            ? `<p class="bad">Removes a required element: ${esc(o.text)}. ${esc(o.why[0].toUpperCase() + o.why.slice(1))}.</p>`
+            : `<p class="mute">Restores a required element: ${esc(o.text)}</p>`
         )
         .join('')}${(t.verdict ?? [])
         .filter(o => o.view === L.view)
         .map(
           o =>
-            `<p class="${o.fixed ? 'mute' : o.loud ? 'bad' : ''}">${o.fixed ? 'Solved' : 'Not right with it'}: ${esc(o.text)}</p>`
+            `<p class="${o.fixed ? 'mute' : o.loud ? 'bad' : ''}">${o.fixed ? 'Fixes' : 'New problem'}: ${esc(o.text)}</p>`
         )
         .join('')}
-      ${/ready|same|clash/.test(t.state) && (t.made || l?.open) ? `<div class="do">${D.restores && t.made ? '<button class="main" data-keep>Keep this one</button>' : ''}${l?.open ? `<a class="btn" target="_blank" rel="noopener" href="${esc(l.open)}">Open it</a>` : ''}</div>` : ''}${D.restores && D.posts && t.pull && t.state !== 'waiting' ? (posted.has(t.shown) ? `<p class="mute">${posted.get(t.shown) ? `These pictures are <a target="_blank" rel="noopener" href="${esc(posted.get(t.shown))}">on the pull request</a>.` : 'Nothing you can see changes, so there was nothing to say there.'}</p>` : /--build\b/.test(t.broken ?? '') ? '' : `<button class="link" data-post${posting ? ' disabled' : ''}>${t.looks.length ? 'Put these pictures on the pull request' : 'Say this on the pull request'}</button>`) : ''}</article>`;
+      ${/ready|same|clash/.test(t.state) && (t.made || l?.open) ? `<div class="do">${D.restores && t.made ? '<button class="main" data-keep>Merge this branch</button>' : ''}${l?.open ? `<a class="btn" target="_blank" rel="noopener" href="${esc(l.open)}">Open</a>` : ''}</div>` : ''}${D.restores && D.posts && t.pull && t.state !== 'waiting' ? (posted.has(t.shown) ? `<p class="mute">${posted.get(t.shown) ? `Posted <a target="_blank" rel="noopener" href="${esc(posted.get(t.shown))}">on the pull request</a>.` : 'No visible changes, so nothing was posted.'}</p>` : /--build\b/.test(t.broken ?? '') ? '' : `<button class="link" data-post${posting ? ' disabled' : ''}>${t.looks.length ? 'Post screenshots on the pull request' : 'Post this on the pull request'}</button>`) : ''}</article>`;
     };
     const notes = [
       tries.strangers &&
-        `${count(tries.strangers, 'pull request comes', 'pull requests come')} from other people's copies of the project. Lookback does not run their code here, so look at them on GitHub.`,
+        `${count(tries.strangers, 'pull request comes', 'pull requests come')} from a fork and can’t be opened here, because that would run someone else’s code.`,
       tries.more && `${count(tries.more, 'older branch is', 'older branches are')} not shown.`,
       tries.ideas.length && !D.restores && off()
     ].filter(Boolean);
     put(
-      `<h1>${tries.ideas.length ? `${count(tries.ideas.length, 'try-out', 'try-outs')} to choose from` : 'No try-outs now'}</h1><p class="lead">${tries.problem ? esc(tries.problem) : tries.ideas.length ? lead : 'When you or an agent work on a branch, it shows up here with a picture of how your app would look. Ask your agent to try two or three ways, each on its own branch.'}</p>
+      `<h1>${tries.ideas.length ? count(tries.ideas.length, 'open branch', 'open branches') : 'No open branches'}</h1><p class="lead">${tries.problem ? esc(tries.problem) : tries.ideas.length ? lead : 'New branches and pull requests appear here, with a screenshot of your app with them merged in.'}</p>
     ${tries.ideas.length ? `<div class="cards${tall ? ' tall' : ''}" style="--r:${V.width / V.height}"><article class="card now"><div class="pic"><div class="paper" style="--p:${V.width / L.tall(L.last)};--f:${(V.height / L.tall(L.last)) * 100}%"><img src="${L.shot(L.last)}" alt="The app now">${L.rest(L.last) ? `<img class="rest" loading="lazy" src="${L.rest(L.last)}" alt="">` : ''}</div></div><h3>Now</h3><p class="mute">${esc(L.last.title)}, ${day(L.last)}</p></article>${tries.ideas.map(card).join('')}</div>` : ''}
-    ${notes.map(n => `<p class="mute" style="margin-top:22px">${esc(n)}</p>`).join('')}<p style="margin-top:22px"><button data-look${tries.busy ? ' disabled' : ''}>Look again</button></p>`,
+    ${notes.map(n => `<p class="mute" style="margin-top:22px">${esc(n)}</p>`).join('')}<p style="margin-top:22px"><button data-look${tries.busy ? ' disabled' : ''}>Refresh</button></p>`,
       () => {
         /* What changes further down is shown at once. */
         for (const el of document.querySelectorAll('.card[data-n] .pic')) {
@@ -455,21 +450,21 @@
   }
   function keep(t) {
     const head = tries.head;
-    $('keept').textContent = `Keep “${t.title}”?`;
+    $('keept').textContent = `Merge “${t.title}”?`;
     $('keepn').textContent = `${count(t.files, 'file changes', 'files change')} in ${L.data.repo}.`;
     $('keepd').hidden = !t.database;
     const torn = (t.vows ?? []).filter(o => o.does === 'breaks');
     $('keepv').hidden = !torn.length;
     $('keepv').textContent = torn.length
-      ? `You said that this must stay: ${torn.map(o => `${o.text}. With this, ${o.why}`).join('. ')}.`
+      ? `This removes a required element: ${torn.map(o => `${o.text}, ${o.why}`).join('. ')}.`
       : '';
     $('keep').returnValue = 'no';
     $('keep').showModal();
     $('keep').onclose = async () => {
       if ($('keep').returnValue !== 'yes') return;
       enter('history');
-      L.say('Adding it to your app…', false, true);
-      await L.change({ keep: t.made, head }, `“${t.title}” is part of your app now.`);
+      L.say('Merging…', false, true);
+      await L.change({ keep: t.made, head }, `Merged “${t.title}”.`);
       tries = null;
       nav();
     };
@@ -495,7 +490,7 @@
     show();
   }
   function wishlist() {
-    if (!wishes) return put('<h1>Wishes</h1><p class="lead">Reading the issues…</p>');
+    if (!wishes) return put('<h1>Requests</h1><p class="lead">Loading issues…</p>');
     const open = wishes.filter(w => w.state === 'open'),
       rest = wishes.filter(w => w.state !== 'open');
     const row = w => {
@@ -503,16 +498,16 @@
         two = can && w.state === 'done' && L.last.looks[w.view]?.picture,
         state =
           w.state === 'done'
-            ? `Done${w.done !== null ? ` with “${vs()[w.done].title}”` : ''}`
+            ? `Closed${w.done !== null ? ` by “${vs()[w.done].title}”` : ''}`
             : w.state === 'dropped'
-              ? 'Not planned'
+              ? 'Closed as not planned'
               : w.mentioned !== null
-                ? `Being worked on: “${vs()[w.mentioned].title}”`
-                : 'Waiting';
-      return `<li class="${two ? 'wide' : ''}"><div class="see${two ? ' two' : ''}">${two ? `<div><canvas data-w="${w.number}"></canvas><span>Then</span></div><div><canvas data-w="${w.number}" data-now></canvas><span>Now</span></div>` : can ? `<canvas data-w="${w.number}"></canvas>` : 'No picture'}</div><div><b>${esc(w.text.length > 220 ? w.text.slice(0, 219) + '…' : w.text)}</b><p>${esc([w.what, w.where, day(w)].filter(Boolean).join(', '))}</p><p>${esc(state)}</p></div><div class="do"><a class="btn" target="_blank" rel="noopener" href="${esc(w.url)}">Issue #${w.number}</a>${w.state === 'done' && L.data.restores ? `<button data-again="${w.number}">Not right yet</button>` : ''}</div></li>`;
+                ? `Mentioned in “${vs()[w.mentioned].title}”`
+                : 'Open';
+      return `<li class="${two ? 'wide' : ''}"><div class="see${two ? ' two' : ''}">${two ? `<div><canvas data-w="${w.number}"></canvas><span>Before</span></div><div><canvas data-w="${w.number}" data-now></canvas><span>Now</span></div>` : can ? `<canvas data-w="${w.number}"></canvas>` : 'No screenshot'}</div><div><b>${esc(w.text.length > 220 ? w.text.slice(0, 219) + '…' : w.text)}</b><p>${esc([w.what, w.where, day(w)].filter(Boolean).join(', '))}</p><p>${esc(state)}</p></div><div class="do"><a class="btn" target="_blank" rel="noopener" href="${esc(w.url)}">Issue #${w.number}</a>${w.state === 'done' && L.data.restores ? `<button data-again="${w.number}">Reopen</button>` : ''}</div></li>`;
     };
     put(
-      `<h1>${open.length ? `${count(open.length, 'wish', 'wishes')} open` : 'No open wishes'}</h1><p class="lead">${read.problem ? esc(read.problem) : `Point at something in your app and say what should be different. ${L.data.restores ? 'It becomes an issue on GitHub with a picture, ready for a person or an agent.' : 'Copy it for your agent, with a picture of what you mean.'} When it is done, you see it here, before and after.`}</p><p><button class="main" data-new>New wish</button></p>
+      `<h1>${open.length ? count(open.length, 'open request', 'open requests') : 'No open requests'}</h1><p class="lead">${read.problem ? esc(read.problem) : `Click an element and describe what should change. ${L.data.restores ? 'It’s saved as a GitHub issue with a screenshot.' : 'You can copy it as a prompt for your agent.'}`}</p><p><button class="main" data-new>New request</button></p>
     ${open.length ? `<h2>Open</h2><ul class="rows">${open.map(row).join('')}</ul>` : ''}${rest.length ? `<h2>Closed</h2><ul class="rows">${rest.map(row).join('')}</ul>` : ''}`,
       () => {
         for (const c of document.querySelectorAll('#room canvas[data-w]')) {
@@ -563,13 +558,13 @@
     if (high > V.height) $('wrest').src = `/shots/${view}/${shot ?? v.sha}.rest.png`;
     else $('wrest').removeAttribute('src');
     $('wimg').src = shot ? `/shots/${view}/${shot}.png` : L.shot(v, view);
-    $('wimg').alt = 'The app. Click on what you mean.';
+    $('wimg').alt = 'The app. Click an element to select it.';
     $('wtext').value = text;
     $('wnote').textContent = L.data.restores
       ? L.data.hidden
-        ? `Saved as an issue in ${L.data.repo}, with this picture. Only people who can open the project see it.`
-        : `Saved as an issue in ${L.data.repo}, with this picture. The project is public, so everybody can read it.`
-      : `${off()} You can still copy the wish.`;
+        ? `Creates an issue in ${L.data.repo} with this screenshot.`
+        : `Creates a public issue in ${L.data.repo} with this screenshot.`
+      : `${off()} You can still copy the prompt.`;
     document.querySelector('[data-wish=github]').hidden = !L.data.restores;
     point();
     $('wish').showModal();
@@ -579,13 +574,13 @@
   }
   function point() {
     const { box, over, kind, name } = mine,
-      W = { button: 'Button', field: 'Field', heading: 'Title', link: 'Link', picture: 'Picture', text: 'Text' };
+      W = { button: 'Button', field: 'Field', heading: 'Title', link: 'Link', picture: 'Image', text: 'Text' };
     $('wsvg').innerHTML =
       (over ? `<rect class="over" x="${over[0]}" y="${over[1]}" width="${over[2]}" height="${over[3]}" rx="4"/>` : '') +
       (box ? L.ring(box) : '');
     $('wwhat').textContent = box
-      ? `About: ${kind ? `${W[kind]}${name ? ` “${name.length > 70 ? name.slice(0, 69) + '…' : name}”` : ''}` : 'what is inside the ring'}. Click it again to mean the whole page.`
-      : 'About the whole page. Click on something in the picture to mean only that.';
+      ? `Selected: ${kind ? `${W[kind]}${name ? ` “${name.length > 70 ? name.slice(0, 69) + '…' : name}”` : ''}` : 'the circled area'}. Click it again to select the whole page.`
+      : 'About the whole page. Click an element to select it.';
   }
   function under(e) {
     const r = $('wpic').firstElementChild.getBoundingClientRect(),
@@ -648,7 +643,7 @@
     const text = $('wtext').value.trim();
     if (!text) {
       $('wtext').focus();
-      return L.say('Say what should be different.');
+      return L.say('Please describe the change.');
     }
     const buttons = document.querySelectorAll('[data-wish]');
     for (const b of buttons) b.disabled = true;
@@ -675,14 +670,14 @@
       if (!copied) {
         $('wtext').value = got.text;
         $('wtext').select();
-        $('wnote').textContent = 'Your browser did not let Lookback copy it. It is selected above: press Ctrl+C.';
+        $('wnote').textContent = 'Copying was blocked by the browser. The text is selected, press Ctrl+C.';
         return;
       }
       $('wish').close();
-      return L.say('Copied. Paste it into the chat with your agent.');
+      return L.say('Copied. Paste it into your agent’s chat.');
     }
     $('wish').close();
-    L.say(`It is issue #${got.number} now.`);
+    L.say(`Created issue #${got.number}.`);
     wishes = null;
     enter('wishes');
   }
@@ -721,7 +716,7 @@
             .map(p => p.text)
             .join(
               '. '
-            )}.\nIt began on ${day(t.began)} with “${t.began.title.slice(0, 200)}” (${t.began.sha.slice(0, 7)}).`
+            )}.\nIt started on ${day(t.began)} in “${t.began.title.slice(0, 200)}” (${t.began.sha.slice(0, 7)}).`
         )
       });
     }
@@ -737,7 +732,7 @@
       $('again').onclose = async () => {
         if ($('again').returnValue !== 'yes') return;
         const got = await L.post('/api/wish', { again: +d.again, text: $('atext').value });
-        L.say(got.why ?? `Issue #${d.again} is open again.`);
+        L.say(got.why ?? `Reopened issue #${d.again}.`);
         await read();
       };
     }

@@ -109,7 +109,7 @@ test('something that is only too far down today can still be lost', async () => 
   assert.deepEqual(await sign(promises), {
     does: ['breaks'],
     state: 'failure',
-    text: 'Button “Book” on Home, without scrolling: it would be gone'
+    text: 'Button “Book” on Home, visible without scrolling: it would be removed'
   });
   const same = place(
     { top: ['computer'] },
@@ -119,7 +119,7 @@ test('something that is only too far down today can still be lost', async () => 
   assert.deepEqual(await sign(same.promises), {
     does: ['still'],
     state: 'success',
-    text: 'One thing was not right before either'
+    text: '1 already missing'
   });
 });
 test('a page that does not open with it, or that nobody followed, is no good news', async () => {
@@ -127,13 +127,13 @@ test('a page that does not open with it, or that nobody followed, is no good new
   assert.deepEqual(await sign(dark.promises), {
     does: ['breaks'],
     state: 'failure',
-    text: 'Button “Book” on Home: its page cannot be shown'
+    text: 'Button “Book” on Home: its page can’t be opened'
   });
   const elsewhere = place({ page: '/about' }, { [HOME]: [page(['Book'])] }, { draft: { [HOME]: page() } });
   assert.deepEqual(await sign(elsewhere.promises), {
     does: ['unsure'],
     state: 'success',
-    text: 'One thing could not be checked here'
+    text: '1 couldn’t be checked'
   });
   const half = place(
     { screens: ['computer', 'phone'] },
@@ -146,7 +146,7 @@ test('a page that does not open with it, or that nobody followed, is no good new
 test('a thing like it is not it', async () => {
   const both = page(['Book court 1'], ['Book court 2']),
     { promises } = place({ name: 'Book court 1' }, { [HOME]: [both] }, { draft: { [HOME]: page(['Book court 2']) } });
-  assert.equal((await sign(promises)).text, 'Button “Book court 1” on Home: it would be gone');
+  assert.equal((await sign(promises)).text, 'Button “Book court 1” on Home: it would be removed');
   const later = place(
     { name: 'Book court 1' },
     { [HOME]: [both, page(['Book court 2']), page(['Book court 2'], ['Help'])] }
@@ -161,12 +161,12 @@ test('new words are told, and those that mean something else are not it', async 
   assert.deepEqual(await sign(words.promises), {
     does: ['keeps'],
     state: 'success',
-    text: 'What must stay is still there. One says “Sign out” now'
+    text: 'The required element is there. One now says “Sign out”'
   });
   const other = place({}, { [HOME]: [page(['Book']), page(['Delete all'])] });
   assert.deepEqual(
     (await other.promises.list()).map(p => [p.state, p.why]),
-    [['broken', '“Delete all” took its place']]
+    [['broken', 'it was replaced by “Delete all”']]
   );
 });
 test('the commit that did it is named, also when it made no version', async () => {
@@ -177,7 +177,7 @@ test('the commit that did it is named, also when it made no version', async () =
   );
   assert.deepEqual(
     (await promises.list()).map(p => [p.state, p.since!.title, p.version, p.why]),
-    [['broken', 'Commit 1', 0, 'people have to scroll down to it']]
+    [['broken', 'Commit 1', 0, 'it’s only visible after scrolling']]
   );
 });
 test('what was lost for a while was not always there', async () => {
@@ -226,7 +226,7 @@ test('nobody promises what is not so', async () => {
 });
 test('there is a sign for every pull request', () => {
   const plain = { state: 'ready', broken: null, vows: [] };
-  assert.deepEqual(sentence(plain), { state: 'success', text: 'Nobody said yet what must stay' });
+  assert.deepEqual(sentence(plain), { state: 'success', text: 'No required elements yet' });
   assert.deepEqual(
     sentence({
       ...plain,
@@ -237,6 +237,6 @@ test('there is a sign for every pull request', () => {
         { text: '', does: 'still', why: '' }
       ]
     }).text,
-    '2 things are still there. One thing was not right before either. One thing could not be checked here'
+    '2 OK. 1 already missing. 1 couldn’t be checked'
   );
 });

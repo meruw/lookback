@@ -197,8 +197,7 @@ export class Repo {
     ).then(
       r => ({ clean: true, out: r.stdout }),
       (e: { code?: number; stdout?: string; stderr?: string }) => {
-        if (e.code === 129 || /usage:/i.test(e.stderr ?? ''))
-          throw new Refusal('This needs Git 2.38 or newer. Nothing was changed.');
+        if (e.code === 129 || /usage:/i.test(e.stderr ?? '')) throw new Refusal('This needs Git 2.38 or newer.');
         if (e.code !== 1 || !e.stdout) throw e;
         return { clean: false, out: e.stdout };
       }
@@ -268,7 +267,7 @@ export class Repo {
 
   async bytes(sha: string, path: string): Promise<Buffer> {
     const id = (await this.files(sha)).get(path);
-    if (!id) throw new Error(`${path} is not in this version.`);
+    if (!id) throw new Error(`${path} doesn’t exist in this version.`);
     return this.#blob(id);
   }
   async text(sha: string, path: string): Promise<string> {
@@ -319,7 +318,7 @@ export class Repo {
         // Large files may live somewhere else, and only a note about them is in the project.
         if (/: filter: lfs$/m.test(await git(['check-attr', '--source', sha, 'filter', '--', path]).catch(() => '')))
           throw new Refusal(
-            'This project keeps its pictures outside of the code, with Git LFS. Lookback cannot put one there. Ask for a change instead.'
+            'This repo stores images with Git LFS, which isn’t supported. You can request the change instead.'
           );
         // A link to another file, or a project inside of the project, is not a file of its own.
         if (!mode.startsWith('100')) throw new Error(`${path} is no file.`);

@@ -39,7 +39,7 @@ export const keepOut =
     look(name, { ...options, all: true }, (error, all) => {
       if (error) return done(error, '', 4);
       if (!all.length || all.some(a => HOUSE.test(a.address)))
-        return done(Object.assign(new Error('This address leads into a home.'), { code: 'EHOME' }), '', 4);
+        return done(Object.assign(new Error('This address is on a private network.'), { code: 'EHOME' }), '', 4);
       // Some callers want every address, and others only one.
       if (options.all) (done as unknown as (e: null, all: { address: string; family: number }[]) => void)(null, all);
       else done(null, all[0]!.address, all[0]!.family);
@@ -78,10 +78,9 @@ export function get(address: string, wish: Wish = {}): Promise<Got> {
   return new Promise((done, fail) => {
     const url = new URL(address);
     let begun = false;
-    if (url.protocol !== 'http:' && url.protocol !== 'https:')
-      return fail(new Error('That is no address of a website.'));
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return fail(new Error('This isn’t a website address.'));
     if (far && !isOpen(url.hostname))
-      return fail(Object.assign(new Error('This address leads into a home.'), { code: 'EHOME' }));
+      return fail(Object.assign(new Error('This address is on a private network.'), { code: 'EHOME' }));
     const ask = (url.protocol === 'http:' ? plain : locked)(
       url,
       {
@@ -99,7 +98,7 @@ export function get(address: string, wish: Wish = {}): Promise<Got> {
           parts.push(part);
           length += part.length;
           if (length > most) {
-            ask.destroy(new Error('That is too large.'));
+            ask.destroy(new Error('The file is too large.'));
           }
         });
         answer.on('error', fail);
@@ -120,7 +119,7 @@ export function get(address: string, wish: Wish = {}): Promise<Got> {
       }
     );
     ask.setTimeout(patience, () => {
-      ask.destroy(new Error('It took too long to answer.'));
+      ask.destroy(new Error('The site took too long to respond.'));
     });
     ask.on('error', (e: NodeJS.ErrnoException) => {
       // A server may close a connection that waited, in the same moment that it is used again. That says nothing about
@@ -139,13 +138,13 @@ export const onward = ({ status, headers, url }: Got): string | null =>
 /** Reads an address and goes where it leads. `may` says for every step whether it may be taken. */
 export async function follow(address: string, wish: Wish = {}, may: (url: URL) => boolean = () => true): Promise<Got> {
   for (let at = address, hop = 0; hop < 8; hop++) {
-    if (!may(new URL(at))) throw new Error('This leads somewhere else.');
+    if (!may(new URL(at))) throw new Error('This redirects to another site.');
     const got = await get(at, wish),
       next = onward(got);
     if (!next) return got;
     at = next;
   }
-  throw new Error('This address leads in a circle.');
+  throw new Error('Too many redirects.');
 }
 
 /** Files of other websites, such as letters, libraries and pictures. Every version of an app asks for the same ones,

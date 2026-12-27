@@ -49,7 +49,7 @@ export async function banner(album: Album, camera: Camera, view = 0): Promise<Bu
   const { versions, views } = album.timeline,
     v = versions.findLast(v => v.looks[view]?.picture),
     { width = 1280, height = 800 } = views[view] ?? {};
-  if (!v) throw new Refusal('There is no picture of this page yet.');
+  if (!v) throw new Refusal('There’s no screenshot of this page yet.');
   const page = await camera.stage();
   try {
     await page.setViewportSize({ width: 1200, height: 630 });
@@ -84,7 +84,7 @@ export async function portrait(
   type: 'image/webp' | 'image/png' = 'image/webp'
 ): Promise<Buffer> {
   const now = newest(album);
-  if (!now) throw new Refusal('There is no picture of this app yet.');
+  if (!now) throw new Refusal('There’s no screenshot of this app yet.');
   const at = async (view: number) =>
       view < 0 ? null : `data:image/png;base64,${(await album.picture(now.sha, view)).toString('base64')}`,
     computer = await at(now.computer),
@@ -106,7 +106,7 @@ export async function portrait(
 
 /** Who will see it, and what of the person may be in it. */
 export const warning = (project: Project, recorded: boolean) =>
-  `${project.hidden ? 'Only people who can open the project see it.' : 'The project is public, so everybody can see it.'}${recorded ? ' It shows the data that you recorded.' : ''}`;
+  `${project.hidden ? 'Only people with access to the repo can see it.' : 'It will be public.'}${recorded ? ' Your recorded data is visible in it.' : ''}`;
 export const address = (repo: string) => `https://github.com/${repo}/blob/${BRANCH}/${FILE}?raw=true`;
 /** What to write in the README. With an address of the app, the picture leads there. */
 export function markdown(project: Project): string {
@@ -118,16 +118,14 @@ export function markdown(project: Project): string {
 export async function hang(album: Album, camera: Camera, desk: Desk): Promise<boolean> {
   const [now, there] = await Promise.all([print(album), desk.hung()]),
     seen = newest(album);
-  if (!now || !seen) throw new Refusal('There is no picture of this app yet.');
+  if (!now || !seen) throw new Refusal('There’s no screenshot of this app yet.');
   if (there && !there.ours)
-    throw new Refusal(
-      `The project has a branch called ${BRANCH} that Lookback did not make. It is left alone, so there is no place for the picture.`
-    );
+    throw new Refusal(`The repo already has a branch called ${BRANCH} that wasn’t created by Lookback.`);
   if (there?.print === now) return false;
   await desk.hang(
     await portrait(album, camera),
     now,
-    `Show how the app looks at ${seen.sha.slice(0, 7)} [skip ci]\n\nMade with Lookback.\nPicture: ${now}`
+    `Update screenshot to ${seen.sha.slice(0, 7)} [skip ci]\n\nMade with Lookback.\nPicture: ${now}`
   );
   return true;
 }

@@ -113,9 +113,7 @@ export class Tryouts {
     return (this.#job = this.#look(head)
       .catch((e: unknown) => {
         this.problem =
-          e instanceof Refusal
-            ? e.message
-            : 'The branches of this project could not be read. Check your connection, and look again.';
+          e instanceof Refusal ? e.message : 'The branches couldn’t be loaded. Check your connection and try again.';
         // Old ideas were put together with another version, so they are no ideas any more.
         if (this.#head !== head) {
           this.ideas = [];
@@ -194,7 +192,7 @@ export class Tryouts {
         known ??
         (await this.#join(head, alone).catch((e: unknown): Idea => {
           if (e instanceof Refusal) throw e;
-          return { ...alone, state: 'failed', why: 'It could not be put together with your app.' };
+          return { ...alone, state: 'failed', why: 'It couldn’t be merged with your app.' };
         }));
       if (!idea) continue;
       this.#known.set(key, idea);
@@ -253,7 +251,7 @@ export class Tryouts {
       broken: null
     };
     const idea = await this.#join(head, alone);
-    if (!idea) return { ...alone, state: 'same', why: 'The app already has everything of it.' };
+    if (!idea) return { ...alone, state: 'same', why: 'Already merged.' };
     this.#alone = idea;
     const camera = await this.#studio();
     try {
@@ -268,8 +266,7 @@ export class Tryouts {
   /** Puts the idea and the app of now together. Nothing when the app already has everything of it. */
   async #join(head: string, idea: Idea): Promise<Idea | null> {
     const merged = await this.#repo.merge(head, idea.tip);
-    if ('clash' in merged)
-      return { ...idea, why: `The app changed in the same places since then: ${some(merged.clash)}.` };
+    if ('clash' in merged) return { ...idea, why: `Conflicts in ${some(merged.clash)}.` };
     if (merged.tree === (await this.#repo.tree(head))) return null;
     const made = await this.#repo.commit(merged.tree, [head, idea.tip], message(idea), HERE, idea.date),
       files = await this.#repo.changed(head, made);
@@ -281,7 +278,7 @@ export class Tryouts {
       whole = idea.made !== null;
     if (whole && (await this.#source.print(shown)) === (await this.#source.print(head))) {
       idea.state = 'same';
-      idea.why = 'Nothing you can see changes.';
+      idea.why = 'No visible changes.';
       return;
     }
     try {
@@ -299,11 +296,11 @@ export class Tryouts {
       }
       const seen = idea.lost.length > 0 || idea.looks.some(l => l && (l.changes.length || l.differs >= NOTICEABLE));
       idea.state = seen ? 'ready' : 'same';
-      idea.why = seen ? null : 'Nothing you can see changes.';
+      idea.why = seen ? null : 'No visible changes.';
     } catch (e) {
       idea.state = whole ? 'failed' : 'clash';
-      idea.broken = e instanceof Error ? e.message.split('\n')[0]! : 'It did not open.';
-      if (whole) idea.why = `It cannot be shown. ${idea.broken}`;
+      idea.broken = e instanceof Error ? e.message.split('\n')[0]! : 'It couldn’t be opened.';
+      if (whole) idea.why = `It couldn’t be opened. ${idea.broken}`;
     }
   }
 
@@ -335,12 +332,10 @@ export class Tryouts {
       head !== idea.head ||
       (await this.#repo.git('rev-parse', '--verify', `${made}^1`)).stdout.trim() !== head
     )
-      throw new Refusal('That preview is out of date. Look at the try-outs again.');
+      throw new Refusal('This preview is out of date. Refresh the branches.');
     if (idea.state !== 'ready' && idea.state !== 'same')
       throw new Refusal(
-        idea.state === 'waiting'
-          ? 'Wait until you can see its picture.'
-          : 'With this change the app cannot be shown, so it is better left alone.'
+        idea.state === 'waiting' ? 'Please wait for the screenshot.' : 'The app can’t be opened with this branch.'
       );
     const draft = await restorer.join(await this.#repo.tree(made), idea.tip, head, message(idea));
     this.#album.rename(made, draft.commit);
@@ -349,4 +344,4 @@ export class Tryouts {
 }
 
 const message = (idea: Idea) =>
-  `Keep "${quiet(idea.title)}"\n\nBrings in the branch ${quiet(idea.branch)}${idea.pull ? `, pull request #${idea.pull}` : ''}.\n\nMade with Lookback.`;
+  `Merge "${quiet(idea.title)}"\n\nMerges the branch ${quiet(idea.branch)}${idea.pull ? `, pull request #${idea.pull}` : ''}.\n\nMade with Lookback.`;

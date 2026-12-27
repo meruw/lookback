@@ -93,13 +93,13 @@ test('a few answers lead to the commit that broke it, and it can be undone', asy
     assert.equal(tried, 3, 'seven commits take three questions at most');
     assert.match(
       await at.locator('#room').innerText(),
-      /It broke on Nov 4\s[\s\S]*“Booking counts backwards”\. It worked until “Say more”[\s\S]*Tidy up[\s\S]*Nothing that a picture shows changed with it/
+      /It broke on Nov 4\s[\s\S]*“Booking counts backwards”\. It still worked in “Say more”[\s\S]*Tidy up[\s\S]*No visible changes in this commit/
     );
     await at.locator('[data-broke^=revert]').click();
     await at.locator('#sure').waitFor();
     assert.equal(await at.locator('#suret').innerText(), 'Undo “Tidy up”?');
     await at.locator('#surey').click();
-    await at.locator('#toast').getByText('is undone').waitFor();
+    await at.locator('#toast').getByText('Undid “').waitFor();
   });
   assert.equal(site.git('-C', site.origin, 'show', 'main:app.js'), app('+= 1').trim());
   assert.match(site.git('-C', site.origin, 'show', 'main:index.html'), /rackets and balls/);
@@ -123,7 +123,7 @@ test('something that never worked is told as that, and an answer can be taken ba
       await at.locator(`[data-broke=${i ? 'skip' : 'broken'}]`).click();
     assert.match(
       await at.locator('#room').innerText(),
-      /^It was already broken on Nov 4\s[\s\S]*nobody knows whether it ever worked/,
+      /^It was already broken on Nov 4\s[\s\S]*Older versions couldn’t be tested/,
       'nobody ever said that it worked'
     );
     await at.locator('[data-broke=again]').click();

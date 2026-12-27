@@ -16,14 +16,14 @@ export async function hint({ commits, branch, published, folder }: Project, repo
   if (!last) return null;
   if (published && published !== branch)
     return {
-      text: `The website of this project comes from another branch, ${published}.`,
+      text: `This site is on another branch, ${published}.`,
       option: `--branch ${published}`,
       branch: published
     };
   const files = [...(await repo.files(last.sha)).keys()].filter(p => !/(^|\/)(node_modules|vendor|tests?)\//.test(p)),
     has = (pattern: RegExp) => files.some(p => pattern.test(p)),
     made = (by: string) => ({
-      text: `This website has to be made with ${by} first, and Lookback cannot do that yet.`,
+      text: `${by} sites aren’t supported yet.`,
       option: null
     });
   if (has(/^(docs\/)?_config\.ya?ml$/)) return made('Jekyll');
@@ -40,10 +40,10 @@ export async function hint({ commits, branch, published, folder }: Project, repo
     if (isTemplate(await repo.text(last.sha, p))) return made('Jekyll');
     const page = folder ? p.slice(folder.length + 1) : p;
     return {
-      text: `There is no index.html at the top of this project, but there is ${p}.`,
+      text: `There’s no index.html in the root folder, but there’s ${p}.`,
       option: `--page ${/\s/.test(page) ? `"${page}"` : page}`,
       page
     };
   }
-  return { text: 'This project has no web page. Lookback shows websites and web apps.', option: null };
+  return { text: 'This repo has no web page.', option: null };
 }

@@ -14,9 +14,9 @@ import type { Album, Version } from './timeline.ts';
 import type { Idea, Tryouts } from './tryouts.ts';
 import type { Asked, Wishes } from './wishes.ts';
 
-const LATER = 'It is done, but its picture could not be added. Start Lookback again to see it.';
-const OFF = 'Changes are off, so nothing is written on GitHub.';
-const WAIT = 'Wait until all pictures are taken.';
+const LATER = 'Done, but the timeline couldn’t be updated. Restart Lookback to see the new version.';
+const OFF = 'Lookback is read-only.';
+const WAIT = 'Please wait until all screenshots are ready.';
 
 /** What the page says. Nothing in it is certain, not even its kind. */
 export type Said = Readonly<Record<string, unknown>>;
@@ -64,22 +64,22 @@ export class Changes {
   constructor(parts: Parts) {
     this.#parts = parts;
     const { wishes, news, lookout, saved, promises, wall, restorer } = parts;
-    const look = (where: string) => `Something went wrong. Look at ${where} before trying again.`;
+    const look = (where: string) => `Something went wrong. Check ${where} before you try again.`;
     const job = (there: unknown, path: string, otherwise: string, run: Job['run'], most = 12_000) =>
       there ? [[path, { most, otherwise, run }] as const] : [];
     this.#jobs = new Map([
-      ...job(wishes, '/api/wish', look('the issues of the project on GitHub'), s => this.#wish(wishes!, s)),
-      ...job(news, '/api/news', look('the releases of the project on GitHub'), s => this.#announce(news!, s), 60_000),
-      ...job(lookout, '/api/online', look('the project on GitHub'), s => this.#online(lookout!, s)),
+      ...job(wishes, '/api/wish', look('the repo’s issues'), s => this.#wish(wishes!, s)),
+      ...job(news, '/api/news', look('the repo’s releases'), s => this.#announce(news!, s), 60_000),
+      ...job(lookout, '/api/online', look('the repo on GitHub'), s => this.#online(lookout!, s)),
       ...job(saved, '/api/saved', look('the saved versions'), s => this.#save(saved!, s)),
       ...job(promises, '/api/promises', look('the check-up'), s => this.#promise(promises!, s)),
-      ...job(wall, '/api/portrait', look('the branches of the project on GitHub'), async () => {
+      ...job(wall, '/api/portrait', look('the repo’s branches'), async () => {
         this.#allowed();
         return { fresh: await wall!.hang() };
       }),
       ...job(restorer, '/api/draft', 'Something went wrong. Nothing was changed.', s => this.#undoing(s)),
       ...job(restorer, '/api/edit', 'Something went wrong. Nothing was changed.', s => this.#edit(s), 16_000_000),
-      ...job(restorer, '/api/restore', look('the project on GitHub'), s => this.#restore(s))
+      ...job(restorer, '/api/restore', look('the repo on GitHub'), s => this.#restore(s))
     ]);
   }
 
@@ -106,7 +106,7 @@ export class Changes {
   async #camera(): Promise<Camera> {
     const { album, studio } = this.#parts;
     if (!album.timeline.ready || !album.timeline.versions.length) throw new Refusal(WAIT);
-    if (!studio) throw new Refusal('Lookback cannot take pictures now.');
+    if (!studio) throw new Refusal('Screenshots aren’t available right now.');
     return studio();
   }
 
@@ -160,7 +160,7 @@ export class Changes {
 
   async #wish(wishes: Wishes, said: Said): Promise<object> {
     // To copy it, nothing has to be written anywhere.
-    if (said.how !== 'copy') this.#allowed('Copy the wish for your agent instead.');
+    if (said.how !== 'copy') this.#allowed('Copy the prompt instead.');
     if (said.again !== undefined) {
       await wishes.again(Number(said.again), text(said.text));
       return { again: Number(said.again) };
@@ -200,7 +200,7 @@ export class Changes {
         try {
           looks = await album.sketch({ ...commit, date: album.day }, camera, source);
         } catch (e) {
-          throw new Refusal(`Without this change the app cannot be shown, so it is better left alone. ${reason(e)}`);
+          throw new Refusal(`The app can’t be opened without this change. ${reason(e)}`);
         }
       });
       this.#draft = made;
@@ -213,7 +213,7 @@ export class Changes {
   /** Changes something by hand, and shows how it would look. The first way that gives what was asked for wins. */
   async #edit(said: Said): Promise<object> {
     const { album, source, editor } = this.#parts;
-    if (!editor) throw new Refusal('Lookback cannot change this project by hand.');
+    if (!editor) throw new Refusal('This project can’t be edited here.');
     if (!album.timeline.ready) throw new Refusal(WAIT);
     if (said.ask === true) return editor.ask(Number(said.view), boxOf(said.box));
 
@@ -270,9 +270,9 @@ export class Changes {
   /** What people should know before they say yes. */
   #warnings(sha: string, plan: Plan): string[] {
     const { album } = this.#parts;
-    const lost = album.lost(sha).map(o => `${album.timeline.views[o.view]!.name} could not be shown with it: ${o.why}`);
+    const lost = album.lost(sha).map(o => `${album.timeline.views[o.view]!.name} couldn’t be opened: ${o.why}`);
     const wrong = album.verdict(sha).filter(o => !o.fixed && o.loud);
-    return [...(plan.careful ? [plan.careful] : []), ...lost, ...wrong.map(o => `Not right with it: ${o.text}`)];
+    return [...(plan.careful ? [plan.careful] : []), ...lost, ...wrong.map(o => `New problem: ${o.text}`)];
   }
 
   /** Makes something real: what was offered, a try-out, or a way back. */
@@ -287,8 +287,7 @@ export class Changes {
     if (said.keep !== undefined && tryouts) return this.#keepIdea(tryouts, text(said.keep), head, looked);
 
     const restorer = this.#allowed();
-    if (said.undo !== true && !versions.some(v => v.sha === said.sha))
-      throw new Refusal('Lookback does not know that version.');
+    if (said.undo !== true && !versions.some(v => v.sha === said.sha)) throw new Refusal('This version doesn’t exist.');
     let note: string | undefined;
     const picture = ({ commit, sameAs }: Done) =>
       album.add(commit, sameAs).catch(() => {
@@ -302,7 +301,7 @@ export class Changes {
   }
   async #keepDraft(sha: string, looked: string): Promise<object> {
     const draft = this.#draft;
-    if (!draft || draft.commit.sha !== sha) throw new Refusal('That preview is out of date. Ask for it again.');
+    if (!draft || draft.commit.sha !== sha) throw new Refusal('This preview is out of date. Please try again.');
     // The project has changed by then. Whatever happens to the picture is no failure of that.
     let note: string | undefined;
     const commit = await this.#allowed().keep(draft, looked, kept => {
@@ -335,9 +334,9 @@ export class Changes {
   async #post(tryouts: Tryouts, post: NonNullable<Parts['post']>, shown: string, head: string): Promise<object> {
     const idea = tryouts.ideas.find(i => i.shown === shown);
     if (!idea?.pull || tryouts.head !== head || idea.state === 'waiting')
-      throw new Refusal('That preview is out of date. Look at the try-outs again.');
+      throw new Refusal('This preview is out of date. Refresh the branches.');
     // Twice at the same time would be two comments.
-    if (this.#posting) throw new Refusal('Lookback is just putting pictures on a pull request. Wait a moment.');
+    if (this.#posting) throw new Refusal('Another pull request is being updated. Try again in a moment.');
     this.#posting = true;
     try {
       return { url: await post(idea) };
@@ -351,8 +350,8 @@ const reason = (e: unknown): string => (e instanceof Error ? e.message.split('\n
 /** Why no way of writing it was the right one. */
 function whyNot(broke: string | null, plan: Plan): string {
   if (/--build\b/.test(broke ?? ''))
-    return 'This app has to be built to see the result, and building is off. Allow it if you trust the project.';
+    return 'This app needs a build to preview the result. Turn on builds if you trust the project.';
   if (broke !== null && plan.tries.length === 1)
-    return `With this, the app can no longer be shown, so nothing was changed. ${broke}`;
+    return `The app can’t be opened with this change, so nothing was saved. ${broke}`;
   return plan.otherwise;
 }

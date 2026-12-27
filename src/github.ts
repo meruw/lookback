@@ -142,7 +142,7 @@ export const gh = {
         if (code === 0) done(stdout);
         else
           fail(
-            Object.assign(new Error(stderr.trim() || 'GitHub did not answer.'), {
+            Object.assign(new Error(stderr.trim() || 'GitHub didn’t respond.'), {
               code,
               stdout,
               stderr,
@@ -173,15 +173,13 @@ const readLog = (path: string) => gh.ask(['api', '--allow-escape-sequences', pat
 /** Answers of GitHub that a person can act on. */
 function refusal(why: string): Refusal | null {
   if (/protected branch|rule violations|required status/i.test(why))
-    return new Refusal('This branch is protected on GitHub, so Lookback cannot add to it. Nothing was changed.');
+    return new Refusal('This branch is protected. Nothing was changed.');
   if (/not a fast.?forward|non-fast-forward|fetch first|stale info/i.test(why))
-    return new Refusal('Someone else changed the project at the same moment. Nothing was changed.');
+    return new Refusal('Someone else pushed at the same time. Nothing was changed.');
   if (/HTTP 410|issues are disabled|issues has been disabled/i.test(why))
-    return new Refusal(
-      'Issues are turned off in this project on GitHub, so there is no place for a wish. Copy it for your agent instead.'
-    );
+    return new Refusal('Issues are turned off in this repo. Copy the prompt instead.');
   if (/HTTP 40[134]|permission denied|error: 40[13]/i.test(why))
-    return new Refusal('GitHub did not let you change this project. Nothing was changed.');
+    return new Refusal('You don’t have permission to do this. Nothing was changed.');
   return null;
 }
 
@@ -345,7 +343,7 @@ export async function readPull(
     base: { ref: string };
     head: { ref: string; sha: string; repo: { full_name: string } | null };
   }>(`repos/${repo}/pulls/${number}`);
-  if (!p) throw new Refusal(`There is no pull request ${number} in ${repo}, or GitHub does not show it to you.`);
+  if (!p) throw new Refusal(`Pull request ${number} wasn’t found in ${repo}.`);
   return {
     number: p.number,
     title: p.title,
@@ -472,7 +470,7 @@ export class GitHubDesk
   async judge(sha: string, state: 'success' | 'failure', text: string, url: string | null): Promise<void> {
     await send('POST', `repos/${this.#repo}/statuses/${sha}`, {
       state,
-      context: 'Lookback: what must stay',
+      context: 'Lookback: required elements',
       description: text,
       ...(url && { target_url: url })
     });
@@ -504,7 +502,7 @@ export class GitHubDesk
     const at = `repos/${this.#repo}/git`,
       there = await this.hung();
     if (there && !there.ours)
-      throw new Refusal(`The branch ${BRANCH} is no longer the one that Lookback made. It is left alone.`);
+      throw new Refusal(`The branch ${BRANCH} wasn’t created by Lookback, so it wasn’t changed.`);
     const blob = await send<{ sha: string }>('POST', `${at}/blobs`, {
       content: picture.toString('base64'),
       encoding: 'base64'
@@ -743,7 +741,7 @@ export class GitHubDesk
         tree: pictures.map((p, i) => ({ path: p.name, mode: '100644', type: 'blob', sha: blobs[i]!.sha }))
       });
       const commit = await send<{ sha: string }>('POST', `${at}/commits`, {
-        message: `Keep ${pictures.length === 1 ? `the picture ${pictures[0]!.name}` : `${pictures.length} pictures`}\n\nMade with Lookback.`,
+        message: `Add ${pictures.length === 1 ? `screenshot ${pictures[0]!.name}` : `${pictures.length} screenshots`}\n\nMade with Lookback.`,
         tree: tree.sha,
         parents: before ? [before] : []
       });
@@ -753,7 +751,7 @@ export class GitHubDesk
           : send('POST', `${at}/refs`, { ref: `refs/${ref}`, sha: commit.sha }));
       } catch (e) {
         // Something else kept a picture at the same moment. Without force nothing of it is lost.
-        if (turn === 4 || !/same moment|already exists|HTTP 422/i.test(String(e))) throw e;
+        if (turn === 4 || !/same time|already exists|HTTP 422/i.test(String(e))) throw e;
         await new Promise(done => setTimeout(done, 300 * (turn + 1)));
         continue;
       }
@@ -850,7 +848,7 @@ export async function readProject(repo: string, max: number, chosen?: string): P
     ),
     readLine(repo, branch, max).catch((e: unknown) => {
       if (chosen === undefined || !/HTTP 404/.test(`${(e as { stderr?: string }).stderr ?? ''} ${String(e)}`)) throw e;
-      throw new Refusal(`There is no branch ${chosen} in ${repo}.`);
+      throw new Refusal(`The branch ${chosen} doesn’t exist in ${repo}.`);
     })
   ]);
   // A website that a workflow publishes comes from no branch, whatever GitHub says about the time before.

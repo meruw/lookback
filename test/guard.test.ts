@@ -18,7 +18,7 @@ const base = `postgres${'://'}courts:${random(16)}@db.courts-app.net:5432/main`;
 test('it knows real keys from those that everybody may have, and from examples', () => {
   const found = (text: string) => keysIn(text).map(k => k.kind.what);
   assert.deepEqual(found(`const a = "${stripe}", b = '${openai}';`), ['OpenAI key', 'Stripe key']);
-  assert.deepEqual(found(`url=${base}`), ['Address of a database, with its password']);
+  assert.deepEqual(found(`url=${base}`), ['Database URL with password']);
   assert.deepEqual([found(jwt('service_role')), found(jwt('anon'))], [['Supabase service key'], []]);
   assert.deepEqual(
     found(`sk_${'live'}_xxxxxxxxxxxxxxxxxxxxxxxx sk_${'live'}_your_key_goes_here_please sk_test_${random(32)}`),
@@ -31,7 +31,7 @@ test('it knows real keys from those that everybody may have, and from examples',
   const google = `AIza${random(35)}`;
   assert.deepEqual(
     [found(`firebase.init({ apiKey: '${google}' })`), found(`new GoogleGenAI({ apiKey: '${google}' })`)],
-    [[], ['Google key for Gemini']]
+    [[], ['Gemini key']]
   );
   assert.deepEqual(found(`-----BEGIN ${'PRIVATE'} KEY-----\n${random(64)}\n${random(64)}\n`), ['Private key']);
 });
@@ -46,7 +46,7 @@ test('what looks like a key and opens nothing is left out', () => {
       found(`https://b.s3.amazonaws.com/a.png?X-Amz-Credential=${id}/20261201/eu/s3/aws4_request`),
       found(`AWS_ACCESS_KEY_ID=${id}\nAWS_SECRET_ACCESS_KEY=${random(40)}`)
     ],
-    [[], ['Amazon key']]
+    [[], ['AWS key']]
   );
   assert.deepEqual(
     [
@@ -67,7 +67,7 @@ test('what looks like a key and opens nothing is left out', () => {
       found(at('${PASS}', 'db.courts-app.net')),
       found(at('$ecret7River', 'db.courts-app.net'))
     ],
-    [[], [], ['Address of a database, with its password']]
+    [[], [], ['Database URL with password']]
   );
 });
 test('settings are judged by what they are, and not only by their name', () => {
@@ -218,7 +218,7 @@ test('it says who can read a key, since when, and whether it is only in the hist
   };
   assert.deepEqual(
     guard.now.leaks.map(l => l.what),
-    ['OpenAI key', 'Stripe key', 'Address of a database, with its password', 'GitHub key']
+    ['OpenAI key', 'Stripe key', 'Database URL with password', 'GitHub key']
   );
   assert.deepEqual(of('OpenAI key'), {
     what: 'OpenAI key',
@@ -254,8 +254,8 @@ test('it says who can read a key, since when, and whether it is only in the hist
     gone: 'Clean up',
     loud: false
   });
-  assert.deepEqual(of('Address of a database, with its password'), {
-    what: 'Address of a database, with its password',
+  assert.deepEqual(of('Database URL with password'), {
+    what: 'Database URL with password',
     reach: 'members',
     file: 'pay.sh',
     branch: 'pay',
@@ -296,7 +296,7 @@ test('a website that does not answer is told, and what else is known stays', asy
   await deaf.look();
   assert.deepEqual(
     [deaf.now.blind.sort(), deaf.now.online, deaf.problem, deaf.head],
-    [['the warnings of GitHub', 'your website'], null, null, site.project.commits.at(-1)!.sha]
+    [['Dependabot alerts', 'the live site'], null, null, site.project.commits.at(-1)!.sha]
   );
   assert.deepEqual(
     deaf.now.leaks.filter(l => l.reach === 'visitors').map(l => l.what),
@@ -322,7 +322,7 @@ test('parts with holes are told once, with the way to put them right', () => {
 test('no key ever leaves it, neither to the page nor to an agent', async () => {
   await site.visit(async at => {
     await at.locator('[data-room=guard]').click();
-    await at.getByText('Everybody can read 2 secrets').waitFor();
+    await at.getByText('2 exposed secrets').waitFor();
     const text = await at.locator('#room').innerHTML(),
       sent = await at.evaluate(() =>
         fetch('/api/guard', {
@@ -336,7 +336,7 @@ test('no key ever leaves it, neither to the page nor to an agent', async () => {
         for (let i = 0; i + 14 < key.length; i++)
           assert.ok(!where.includes(key.slice(i, i + 14)), 'a piece of a key was shown');
     assert.match(text, /sk-proj-…/);
-    assert.match(await at.locator('#room').innerText(), /See your app with the fix/);
+    assert.match(await at.locator('#room').innerText(), /Preview the fix/);
   });
   assert.equal(
     await fetch(`http://localhost:${site.host.port}/api/guard`).then(r => r.status),

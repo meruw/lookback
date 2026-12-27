@@ -175,10 +175,10 @@ test('people see what made it heavier, and go there', () =>
     assert.equal(await at.locator('.bars .red').count(), 1);
     assert.match(
       (await at.locator('.jumps').innerText()).replace(/\s+/g, ' '),
-      /Nov 5 7\d\d KB less, without so much of oven\.png Smaller oven Nov 3 30\d KB more, because of a larger app-Zz9Kq1Lm\.js Add a library Nov 2 75\d KB more, because of oven\.png Show the oven/
+      /Nov 5 7\d\d KB less, from a smaller oven\.png Smaller oven Nov 3 30\d KB more, from a larger app-Zz9Kq1Lm\.js Add a library Nov 2 75\d KB more, from oven\.png Show the oven/
     );
     await at.locator('.bars button').nth(1).focus();
-    assert.match(await at.locator('.plot .tip').innerText(), /1\.1\sMB\s+Nov 2: Show the oven\s+Most of it: oven\.png/);
+    assert.match(await at.locator('.plot .tip').innerText(), /1\.1\sMB\s+Nov 2: Show the oven\s+Largest: oven\.png/);
     await at.locator('.jumps button').last().click();
     assert.equal(await at.locator('#title').innerText(), 'Show the oven');
   }));

@@ -101,8 +101,8 @@ test('what must stay is followed from version to version, whatever it is called'
   assert.deepEqual(
     all.map(p => [p.text, p.state, p.why]),
     [
-      ['Button “Book a court” on Home, without scrolling', 'broken', 'it is gone on a phone'],
-      ['Title “Courts” on Home, with exactly these words', 'kept', null]
+      ['Button “Book a court” on Home, visible without scrolling', 'broken', 'it was removed on a phone'],
+      ['Title “Courts” on Home, exact text', 'kept', null]
     ]
   );
   assert.deepEqual(
@@ -113,9 +113,9 @@ test('what must stay is followed from version to version, whatever it is called'
 });
 test('nobody can promise the same twice, or something without a name', async () => {
   for (const [what, why] of [
-    [at(0, 'Book a court'), /promised already/],
-    [{ ...at(0, 'Courts'), box: [1, 2, 3, 4] }, /does not know that thing/],
-    [{ ...at(0, 'Courts'), sha: 'f'.repeat(40) }, /does not know that thing/]
+    [at(0, 'Book a court'), /already required/],
+    [{ ...at(0, 'Courts'), box: [1, 2, 3, 4] }, /wasn’t found/],
+    [{ ...at(0, 'Courts'), sha: 'f'.repeat(40) }, /wasn’t found/]
   ] as const)
     await assert.rejects(
       promises.make({ ...what, box: what.box as never, top: false, words: false }),
@@ -128,19 +128,19 @@ test('a branch that would lose it says so, and so does the sign on GitHub', asyn
     lose = idea('lose');
   assert.deepEqual(lose.vows, [
     {
-      text: 'Button “Book a court” on Home, without scrolling',
+      text: 'Button “Book a court” on Home, visible without scrolling',
       does: 'breaks',
-      why: '“Delete all” took its place on a computer'
+      why: 'it was replaced by “Delete all” on a computer'
     },
-    { text: 'Title “Courts” on Home, with exactly these words', does: 'keeps', why: null }
+    { text: 'Title “Courts” on Home, exact text', does: 'keeps', why: null }
   ]);
   assert.deepEqual(sentence(lose), {
     state: 'failure',
-    text: 'Button “Book a court” on Home, without scrolling: “Delete all” took its place on a computer'
+    text: 'Button “Book a court” on Home, visible without scrolling: it was replaced by “Delete all” on a computer'
   });
   assert.match(
     letter(site.project, site.album, lose)!.text,
-    /^### How your app looks with this pull request\n\n> \[!CAUTION\]\n> \*\*Something that must stay would be lost\*\*\n> - Button “Book a court” on Home, without scrolling: “Delete all” took its place on a computer/
+    /^### Visual changes\n\n> \[!CAUTION\]\n> \*\*A required element is missing\*\*\n> - Button “Book a court” on Home, visible without scrolling: it was replaced by “Delete all” on a computer/
   );
   assert.deepEqual(
     idea('mend').vows.map(v => v.does),
@@ -148,8 +148,12 @@ test('a branch that would lose it says so, and so does the sign on GitHub', asyn
   );
   assert.deepEqual(sentence(idea('mend')).state, 'success');
   assert.deepEqual(idea('title').vows, [
-    { text: 'Button “Book a court” on Home, without scrolling', does: 'still', why: 'it is gone on a phone' },
-    { text: 'Title “Courts” on Home, with exactly these words', does: 'breaks', why: 'it says “Our courts”' }
+    {
+      text: 'Button “Book a court” on Home, visible without scrolling',
+      does: 'still',
+      why: 'it was removed on a phone'
+    },
+    { text: 'Title “Courts” on Home, exact text', does: 'breaks', why: 'it says “Our courts”' }
   ]);
   // Where the sign is a rule, every pull request needs one: also those that change nothing, or cannot be checked.
   const plain = { state: 'same', broken: null, vows: [] };
@@ -192,7 +196,7 @@ test('an alert tells it too', async () => {
     assert.equal(said.length, 1);
     assert.match(
       said[0]!,
-      /- \*\*Home:\*\* Button “Book a court” on Home, without scrolling must stay, but it is gone on a phone/
+      /- \*\*Home:\*\* Button “Book a court” on Home, visible without scrolling is required, but it was removed on a phone/
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -210,22 +214,22 @@ test('people promise it where they see it, and let it go in the check-up', () =>
       box!.y + ((title[1] + 10) / 800) * box!.height
     );
     await at.locator('[data-vow=make]').click();
-    assert.equal(await at.textContent('#vowt'), 'Title “Courts” must stay');
+    assert.equal(await at.textContent('#vowt'), 'Title “Courts” is required');
     await at.locator('#vow .main').click();
-    await at.getByText('Lookback keeps an eye on it from now on.').waitFor();
-    assert.match(await at.locator('#acts').innerText(), /You said that this must stay\./);
+    await at.getByText('Marked as required.').waitFor();
+    assert.match(await at.locator('#acts').innerText(), /This element is required\./);
     await at.locator('[data-vow=see]').click();
-    assert.equal(await at.textContent('#room h1'), '1 thing is not right today');
+    assert.equal(await at.textContent('#room h1'), '1 problem');
     assert.match(
       await at.locator('.vows').innerText(),
-      /Not since Nov 5, with “Hide it on phones”: it is gone on a phone\./
+      /Missing since Nov 5, in “Hide it on phones”: it was removed on a phone\./
     );
     await at.waitForFunction(() =>
       [...document.querySelectorAll<HTMLCanvasElement>('.vows canvas')].every(c => c.width > 100)
     );
     if (process.env.LOOKBACK_LOOK)
       await at.screenshot({ path: `${process.env.LOOKBACK_LOOK}/promises.png`, fullPage: true });
-    await at.locator('.vows li', { hasText: 'Title' }).locator('button', { hasText: 'It may go' }).click();
+    await at.locator('.vows li', { hasText: 'Title' }).locator('button', { hasText: 'Remove' }).click();
     await at.waitForFunction(() => document.querySelectorAll('.vows li').length === 1);
     assert.equal((await promises.list()).length, 1);
   }));

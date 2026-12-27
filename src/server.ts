@@ -136,14 +136,14 @@ export async function serve(project: Project, source: Source, album: Album, extr
     call =>
       call.request.headers['x-lookback-key'] === key && album.timeline.ready
         ? route(call)
-        : call.json({ why: 'Wait until all pictures are taken.' }, 409);
+        : call.json({ why: 'Please wait until all screenshots are ready.' }, 409);
   /** For what is read from GitHub right now. */
   const asked =
     (read: () => Promise<object>): Route =>
     call =>
       read().then(
         body => call.json(body),
-        () => call.json({ why: 'GitHub did not answer. Try again in a moment.' }, 502)
+        () => call.json({ why: 'GitHub didn’t respond. Try again in a moment.' }, 502)
       );
   /** Whether it is time to look again: the first time, after a new commit, or when a person wants it. */
   const due = (it: Looking, call: Call) =>
@@ -253,12 +253,12 @@ export async function serve(project: Project, source: Source, album: Album, extr
   );
   add(ledger, '/api/since', () => async c => {
     if (!album.timeline.ready || !album.timeline.versions.length)
-      return c.json({ why: 'Wait until all pictures are taken.' }, 409);
+      return c.json({ why: 'Please wait until all screenshots are ready.' }, 409);
     const period = /^(visit|week|month|start)$/.test(c.ask('from')) ? c.ask('from') : 'visit';
     c.json(await ledger!.read(period as Period, new Date(), c.has('here')));
   });
   add(address, '/api/cards', () => async c => {
-    if (!album.timeline.ready) return c.json({ why: 'Wait until all pictures are taken.' }, 409);
+    if (!album.timeline.ready) return c.json({ why: 'Please wait until all screenshots are ready.' }, 409);
     const place = await address!().catch(() => null);
     const cards = album.cards(place).map(async card => {
       const { icon, touch, share } = card.card;
@@ -278,7 +278,7 @@ export async function serve(project: Project, source: Source, album: Album, extr
   );
   add(studio, '/api/film', () =>
     own(async c => {
-      if (filming) return c.json({ why: 'Lookback is already filming.' }, 409);
+      if (filming) return c.json({ why: 'A GIF is already being created.' }, 409);
       filming = true;
       const camera = await studio!().catch((e: unknown) => {
         filming = false;
@@ -338,7 +338,7 @@ export async function serve(project: Project, source: Source, album: Album, extr
     if (got) return call.send(200, got.type, got.body);
     if (visit && knows(sha) && (await source.elsewhere(sha, call.url.pathname)))
       return call.send(204, 'text/plain', '');
-    call.send(404, 'text/plain', 'This version does not have that page.');
+    call.send(404, 'text/plain', 'This version doesn’t have that page.');
   }
 
   async function answer(request: IncomingMessage, response: ServerResponse): Promise<unknown> {
@@ -360,7 +360,7 @@ export async function serve(project: Project, source: Source, album: Album, extr
     const version = /^v([0-9a-f]{40})\.localhost$/.exec(host)?.[1];
     if (version) return old(call, version);
     if (!app) return call.send(403, 'text/plain', 'Unknown address.');
-    if (stranger(request)) return call.send(403, 'text/plain', 'Only Lookback itself can ask for this.');
+    if (stranger(request)) return call.send(403, 'text/plain', 'This request didn’t come from Lookback.');
 
     const route = routes.get(url.pathname);
     if (route) return route(call);
@@ -377,7 +377,7 @@ export async function serve(project: Project, source: Source, album: Album, extr
     const ours = [`http://localhost:${call.port}`, `http://127.0.0.1:${call.port}`];
     const page = ours.includes(headers.origin ?? '') && headers['x-lookback-key'] === key;
     if (!page || headers['content-type'] !== 'application/json') {
-      call.json({ why: 'Only Lookback itself can ask for this.' }, 403);
+      call.json({ why: 'This request didn’t come from Lookback.' }, 403);
       return null;
     }
     const parts: Buffer[] = [];
@@ -386,7 +386,7 @@ export async function serve(project: Project, source: Source, album: Album, extr
       parts.push(part);
       length += part.length;
       if (length <= most) continue;
-      call.json({ why: 'That is too long.' }, 413);
+      call.json({ why: 'This is too long.' }, 413);
       return null;
     }
     try {
@@ -395,7 +395,7 @@ export async function serve(project: Project, source: Source, album: Album, extr
     } catch {
       /* Told below. */
     }
-    call.json({ why: 'That could not be read.' }, 400);
+    call.json({ why: 'The request couldn’t be read.' }, 400);
     return null;
   }
 

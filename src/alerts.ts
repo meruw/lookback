@@ -38,7 +38,7 @@ function letter(
     const loud = look?.changes.filter(c => c.loud) ?? [];
     // What is lost by day is lost in the dark too.
     if (!loud.length || repeats(views, version.looks, i)) continue;
-    const say = (c: (typeof loud)[number]) => (c.type === 'gone' ? `${c.text} is gone` : c.text);
+    const say = (c: (typeof loud)[number]) => (c.type === 'gone' ? `${c.text} was removed` : c.text);
     title ||= `${say(loud[0]!)}${views[i]!.screen === 'phone' ? ' on phones' : ''}`;
     lines.push(...loud.map(c => `- **${plain(place(views[i]!))}:** ${plain(say(c))}`));
     const lost = loud.flatMap(c => c.who ?? []);
@@ -54,7 +54,7 @@ function letter(
   }
   // Somebody said that this must stay, so it is told whatever else happened.
   for (const p of torn) {
-    lines.push(`- **${plain(p.page)}:** ${plain(p.text)} must stay, but ${plain(p.why ?? 'it does not')}`);
+    lines.push(`- **${plain(p.page)}:** ${plain(p.text)} is required, but ${plain(p.why ?? 'it’s missing')}`);
     title ||= `${p.text}: ${p.why}`;
     closes = false;
   }
@@ -63,13 +63,13 @@ function letter(
     closes,
     title: title.replace(/@/g, '@\u200b').slice(0, 200),
     who,
-    body: `The version “${plain(version.title)}” (${version.sha}) lost something people may need:
+    body: `Something was removed in “${plain(version.title)}” (${version.sha}):
 
 ${lines.join('\n')}
 ${pictures.length ? `\n${pictures.join('\n\n')}\n` : ''}
-If that was the plan, close this issue. If not, \`npx github:meruw/lookback ${project.repo} --restore\` takes out this one change, or goes back to the version before.
+If this was intended, close the issue. To undo it, run \`npx github:meruw/lookback ${project.repo} --restore\`.
 
-<sub>Written by [Lookback](https://github.com/meruw/lookback).${closes ? ' It closes this issue by itself when everything is back.' : ''}</sub>\n<!-- ${MARK} ${version.sha} -->`
+<sub>Written by [Lookback](https://github.com/meruw/lookback).${closes ? ' The issue is closed automatically when everything is back.' : ''}</sub>\n<!-- ${MARK} ${version.sha} -->`
   };
 }
 
@@ -144,7 +144,7 @@ export async function raise(
     if (!open.filter(o => o.issue === issue).every(back)) continue;
     // Somebody may have deleted it. That is an end too.
     const end = await desk
-      .close(issue, `Everything is back since “${plain(versions[newest]!.title)}” (${versions[newest]!.sha}).`)
+      .close(issue, `Restored in “${plain(versions[newest]!.title)}” (${versions[newest]!.sha}).`)
       .then(
         () => 'closed',
         (e: unknown) =>

@@ -492,41 +492,39 @@ export function tell({ kind, item, note = '' }: Problem, page: Page): string {
     what = thing ? `${WORD[thing.kind][0]} ${thing.name ? `“${clip(thing.name)}”` : place(thing.box, page)}` : '';
   switch (kind) {
     case 'picture':
-      return `A picture does not load: ${note}`;
+      return `Image doesn’t load: ${note}`;
     case 'link':
-      return `${what} leads to a page that does not exist: ${note}`;
+      return `${what} goes to a page that doesn’t exist: ${note}`;
     case 'anchor':
-      return `${what} leads to a part of the page that does not exist: ${note}`;
+      return `${what} goes to a section that doesn’t exist: ${note}`;
     case 'file':
-      return `A file of the app is missing: ${note}`;
+      return `Missing file: ${note}`;
     case 'error':
-      return `The page reports an error: ${note}`;
+      return `JavaScript error: ${note}`;
     case 'wide':
-      return `The page is wider than the screen, so it does not fit${what && `. ${what} sticks out the most`}`;
+      return `The page is wider than the screen${what && `. ${what} sticks out the most`}`;
     case 'desk':
-      return 'This page was not made for phones, so everything is tiny there';
+      return 'This page isn’t adapted to phones';
     case 'cut':
-      return `${what} is cut off at the edge of the screen`;
+      return `${what} is cut off`;
     case 'hard':
-      return `${what} is hard to read: its color is too close to the background`;
+      return `${what} has too little contrast`;
     case 'tiny':
-      return `${what} is too small for a finger`;
+      return `${what} is too small to tap`;
     case 'mute':
-      return `A button ${place(thing!.box, page)} has no name, so people who listen to the page cannot know what it does`;
+      return `A button ${place(thing!.box, page)} has no label for screen readers`;
     case 'same':
-      return `${what} is not translated to ${note}`;
+      return `${what} isn’t translated to ${note}`;
     case 'mono':
-      return `This page says the same when a browser asks for ${note}, so it does not speak that`;
+      return `This page isn’t available in ${note}`;
     case 'dead':
-      return `${what} does nothing when people press it`;
+      return `${what} does nothing when clicked`;
     case 'nowhere':
-      return `${what} leads nowhere`;
+      return `${what} has no destination`;
     case 'form':
-      return `What people write goes nowhere. ${what} only loads the page again`;
+      return `The form isn’t sent. ${what} only reloads the page`;
     case 'heavy':
-      return thing?.name
-        ? `${what} weighs ${note}, which takes long on a phone`
-        : `A picture weighs ${note}, which takes long on a phone`;
+      return thing?.name ? `${what} is ${note}, too large for phones` : `An image is ${note}, too large for phones`;
   }
 }
 

@@ -42,36 +42,38 @@ test('names that a tool wrote are told apart from names that say nothing', () =>
     'Lovable App',
     'Astro'
   ])
-    assert.deepEqual(said({ title: name, tab: name }), [`! It is called “${name}”`], name);
-  assert.match(judge({ ...good, title: 'Document', tab: 'Document' }, null)[0]!.why, /could be any page/);
+    assert.deepEqual(said({ title: name, tab: name }), [`! The title is “${name}”`], name);
+  assert.match(judge({ ...good, title: 'Document', tab: 'Document' }, null)[0]!.why, /too generic/);
   for (const name of ['Vite and friends', 'Home of the owls', 'Next stop: Lisbon', 'Angular momentum'])
     assert.deepEqual(said({ title: name, tab: name }), [], name);
-  assert.deepEqual(said({ title: '', tab: '' }), ['! It has no name']);
-  assert.deepEqual(said({ title: 'Vite App' }), ['Chats call it “Vite App”'], 'chats do not wait for scripts');
+  assert.deepEqual(said({ title: '', tab: '' }), ['! No title']);
+  assert.deepEqual(
+    said({ title: 'Vite App' }),
+    ['Chat apps show “Vite App” as the title'],
+    'chats do not wait for scripts'
+  );
   assert.deepEqual(said({ title: 'Vite App' }, { title: 'Courts by the river' }), []);
 });
 test('a picture that chats cannot find, or do not want', () => {
   const of = (more: Partial<Sign> | null) => said({}, { picture: more && sign(more) });
-  assert.deepEqual(of(null), ['A link to it shows no picture']);
-  assert.deepEqual(of({ url: '/share.png' }), ['! Chats do not find its picture']);
-  assert.deepEqual(of({ url: '/share.png', here: null }), ['! Its picture does not exist']);
-  assert.deepEqual(of({ here: null }), ['! Its picture does not exist']);
+  assert.deepEqual(of(null), ['No preview image']);
+  assert.deepEqual(of({ url: '/share.png' }), ['! Chat apps can’t load the preview image']);
+  assert.deepEqual(of({ url: '/share.png', here: null }), ['! The preview image doesn’t load']);
+  assert.deepEqual(of({ here: null }), ['! The preview image doesn’t load']);
   assert.deepEqual(
     of({ url: 'https://pictures.example.org/1.png', here: null }),
     [],
     'nobody here knows about other websites'
   );
-  assert.deepEqual(of({ url: 'http://localhost:3000/share.png' }), [
-    '! Its picture is only on the computer of whoever made it'
-  ]);
-  assert.deepEqual(of({ bytes: 1_400_000 }), ['Its picture is too heavy: 1.4 MB']);
-  assert.deepEqual(of({ width: 64, height: 64 }), ['Its picture is too small: 64 points wide']);
+  assert.deepEqual(of({ url: 'http://localhost:3000/share.png' }), ['! The preview image is on localhost']);
+  assert.deepEqual(of({ bytes: 1_400_000 }), ['The preview image is too large: 1.4 MB']);
+  assert.deepEqual(of({ width: 64, height: 64 }), ['The preview image is too small: 64 px wide']);
 });
 test('icons, and what search engines are told', () => {
-  assert.deepEqual(said({ icon: null }), ['It has no icon']);
-  assert.deepEqual(said({ icon: sign({ url: '/vite.svg' }) }), ['Its icon is the one of a tool']);
-  assert.deepEqual(said({ icon: sign({ url: './icon.png', here: null }) }), ['Its icon does not exist']);
-  assert.deepEqual(said({ hidden: true }), ['Google is asked to leave it out']);
+  assert.deepEqual(said({ icon: null }), ['No icon']);
+  assert.deepEqual(said({ icon: sign({ url: '/vite.svg' }) }), ['Default icon']);
+  assert.deepEqual(said({ icon: sign({ url: './icon.png', here: null }) }), ['The icon doesn’t load']);
+  assert.deepEqual(said({ hidden: true }), ['Hidden from Google']);
 });
 
 let site: Site;
@@ -88,7 +90,7 @@ before(async () => {
         }
       ],
       [
-        'Give it a name',
+        'Add a title',
         {
           'index.html': page(
             '<title>Vite + React</title><link rel="icon" href="/icon.png"><meta property="og:image" content="https://courts.example/share.png">',
@@ -124,7 +126,7 @@ test('every remark knows since when it is so, and old names are kept', () => {
   assert.deepEqual(
     now!.titles.map(t => [t.value, t.since.title]),
     [
-      ['Courts by the river', 'Give it a name'],
+      ['Courts by the river', 'Add a title'],
       ['Vite + React', 'Start']
     ]
   );
@@ -139,14 +141,14 @@ test('every remark knows since when it is so, and old names are kept', () => {
 test('people see it as others do, in a tab, on Google and in a chat', async () => {
   await site.visit(async at => {
     await at.locator('[data-room=card]').click();
-    await at.getByText('1 thing people see before they open it is not right').waitFor();
+    await at.getByText('1 problem', { exact: true }).waitFor();
     const text = await at.locator('#room').innerText();
     for (const part of [
       /Courts by the river\s+Book a court in seconds\./,
-      /No picture arrives/,
+      /Image doesn’t load/,
       /courts\.example/,
-      /Its picture does not exist[\s\S]*Since Nov 4, with “Move the picture”/,
-      /What it was called[\s\S]*Vite \+ React/
+      /The preview image doesn’t load[\s\S]*Since Nov 4, in “Move the picture”/,
+      /Previous titles[\s\S]*Vite \+ React/
     ])
       assert.match(text, part);
     assert.ok(await at.locator('.browser img').evaluate(i => (i as HTMLImageElement).naturalWidth > 0));

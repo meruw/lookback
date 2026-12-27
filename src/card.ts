@@ -156,127 +156,112 @@ export function judge(card: Card, address: string | null): Remark[] {
     say(
       'title',
       true,
-      'It has no name',
-      'The tab, Google and every bookmark show an address instead.',
-      'Give the page a title: the name of the app, and in a few words what it is for.'
+      'No title',
+      'Tabs, bookmarks and Google show the URL instead.',
+      'Add a <title> with the name of the app and what it’s for.'
     );
   else if (TOOLS.test(tab || title))
     say(
       'tool',
       true,
-      `It is called ${q(tab || title)}`,
-      'That is the name of the tool it was made with. Nobody can tell what it is about.',
-      `Change the title of the page. It is ${q(tab || title)} now, which the tool wrote there. Use the name of the app, and in a few words what it is for.`
+      `The title is ${q(tab || title)}`,
+      'This is the default title of the framework.',
+      `Change the page’s <title>. It’s still the default, ${q(tab || title)}. Use the name of the app and what it’s for.`
     );
   else if (EMPTY.test(tab || title))
     say(
       'title',
       true,
-      `It is called ${q(tab || title)}`,
-      'That could be any page. People do not find it among their tabs.',
-      `Change the title of the page. It is ${q(tab || title)} now. Use the name of the app, and in a few words what it is for.`
+      `The title is ${q(tab || title)}`,
+      'This is too generic to recognize in a list of tabs.',
+      `Change the page’s <title>. It’s ${q(tab || title)} now. Use the name of the app and what it’s for.`
     );
   else if (bare(title) && bare(share.title))
     say(
       'late',
       false,
-      `Chats call it ${title ? q(title) : 'by its address'}`,
-      `People see ${q(tab)}, but only once the app runs. Chats do not run it.`,
-      `Write the title ${q(tab)} into the page that the server sends. Now a script puts it there, and chats do not run scripts.`
+      `Chat apps show ${title ? q(title) : 'the URL'} as the title`,
+      `The title ${q(tab)} is set by JavaScript, which chat apps don’t run.`,
+      `Put the title ${q(tab)} in the HTML. It’s currently set by JavaScript, which chat apps don’t run.`
     );
-  if (!card.icon)
-    say(
-      'icon',
-      false,
-      'It has no icon',
-      'Its tab shows the same empty sign as every other page without one.',
-      'Add an icon for the browser tab.'
-    );
+  if (!card.icon) say('icon', false, 'No icon', 'The browser tab shows a default icon.', 'Add a favicon.');
   else if (card.icon.here === null && !/^https?:/.test(card.icon.url))
     say(
       'lost',
       false,
-      'Its icon does not exist',
-      `The page asks for ${card.icon.url}, and nothing is there.`,
-      `The icon of the page, ${card.icon.url}, does not exist. Add it.`
+      'The icon doesn’t load',
+      `${card.icon.url} doesn’t exist.`,
+      `Add the missing favicon, ${card.icon.url}.`
     );
   else if (/(^|\/)(vite|react|next|vue|svelte|astro|nuxt|angular)(-?logo)?\.(svg|png|ico)$/i.test(card.icon.url))
     say(
       'tool',
       false,
-      'Its icon is the one of a tool',
-      'People find it among their tabs by its icon, and this one belongs to somebody else.',
-      `Replace the icon of the page, ${card.icon.url}. It is the logo of the tool the app was made with.`
+      'Default icon',
+      'This is the logo of the tool the app was made with.',
+      `Replace the favicon, ${card.icon.url}. It’s the logo of the tool the app was made with.`
     );
   if (!card.about && !share.about)
     say(
       'about',
       false,
-      'It does not say what it is',
-      'Below its name, Google and chats show nothing, or some words they find on the page.',
-      'Add a description to the page: one or two sentences about what the app does and for whom.'
+      'No description',
+      'Google and chat apps show nothing, or random text from the page.',
+      'Add a meta description: one or two sentences about what the app does and who it’s for.'
     );
   const p = share.picture;
   if (!p)
     say(
       'picture',
       false,
-      'A link to it shows no picture',
-      'In a chat it is a line of text that is easy to miss.',
-      'Add a picture for link previews (og:image), 1200 by 630 points, with its full address.'
+      'No preview image',
+      'Links in chats show only text.',
+      'Add a preview image (og:image), 1200 × 630 px, with its full URL.'
     );
   else if (machine(p.url))
     say(
       'home',
       true,
-      'Its picture is only on the computer of whoever made it',
-      `The address begins with ${new URL(p.url).origin}, which nobody else can open.`,
-      `The picture for link previews has the address ${p.url}. Use the public address of the app instead.`
+      'The preview image is on localhost',
+      `${new URL(p.url).origin} only works on your computer.`,
+      `The preview image (og:image) is ${p.url}. Use the public URL instead.`
     );
   else if (!/^(https?:)?\/\//i.test(p.url) && !p.url.startsWith('data:'))
     say(
       p.here === null ? 'gone' : 'relative',
       true,
-      p.here === null ? 'Its picture does not exist' : 'Chats do not find its picture',
+      p.here === null ? 'The preview image doesn’t load' : 'Chat apps can’t load the preview image',
+      p.here === null ? `${p.url} doesn’t exist.` : `It needs a full URL, not ${p.url}.`,
       p.here === null
-        ? `The page asks for ${p.url}, and nothing is there.`
-        : `They need the full address. The page only says ${p.url}.`,
-      p.here === null
-        ? `The picture for link previews, ${p.url}, does not exist. Add it, and use its full address.`
-        : `Use the full address of the picture for link previews${address ? `, ${new URL(p.url, address).href}` : ''}. Now it is only ${p.url}, and chats do not accept that.`
+        ? `The preview image (og:image), ${p.url}, doesn’t exist. Add it and use its full URL.`
+        : `Use the full URL of the preview image (og:image)${address ? `, ${new URL(p.url, address).href}` : ''}. It’s ${p.url} now.`
     );
   else if (p.here === null && ours(p.url, address))
     say(
       'gone',
       true,
-      'Its picture does not exist',
-      `The page asks for ${p.url}, and nothing is there.`,
-      `The picture for link previews, ${p.url}, does not exist. Add it.`
+      'The preview image doesn’t load',
+      `${p.url} doesn’t exist.`,
+      `The preview image (og:image), ${p.url}, doesn’t exist. Add it.`
     );
   else if (p.bytes > WEIGHT)
     say(
       'heavy',
       false,
-      `Its picture is too heavy: ${(p.bytes / 1e6).toFixed(1)} MB`,
-      'WhatsApp only promises to show pictures of less than 0.6 MB.',
-      `Make the picture for link previews smaller than 600 KB. It has ${Math.round(p.bytes / 1000)} KB now.`
+      `The preview image is too large: ${(p.bytes / 1e6).toFixed(1)} MB`,
+      'WhatsApp only shows images under 0.6 MB.',
+      `Make the preview image (og:image) smaller than 600 KB. It’s ${Math.round(p.bytes / 1000)} KB now.`
     );
   else if (p.width && p.width < WIDTH)
     say(
       'small',
       false,
-      `Its picture is too small: ${p.width} points wide`,
-      'Chats show it as a tiny square, or not at all.',
-      `Make the picture for link previews larger, 1200 by 630 points. It is ${p.width} by ${p.height} now.`
+      `The preview image is too small: ${p.width} px wide`,
+      'Chat apps show it as a small square or not at all.',
+      `Make the preview image (og:image) larger, 1200 × 630 px. It’s ${p.width} × ${p.height} now.`
     );
   if (card.hidden)
-    say(
-      'hidden',
-      false,
-      'Google is asked to leave it out',
-      'The page says “noindex”. That is right for something private, and wrong for everything else.',
-      'Remove "noindex" from the page, so that search engines can show it.'
-    );
+    say('hidden', false, 'Hidden from Google', 'The page has a “noindex” tag.', 'Remove "noindex" from the page.');
   return out;
 }
 

@@ -6,7 +6,7 @@ import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promi
 import { join } from 'node:path';
 import { entry } from './walk.ts';
 import type { Camera } from './capture.ts';
-import type { Change } from './diff.ts';
+import type { Box, Change } from './diff.ts';
 import type { Project } from './github.ts';
 import { versionBy, type Album, type Look, type Version } from './timeline.ts';
 
@@ -25,6 +25,8 @@ const hidden = (text: string) =>
       return field === null ? s : `${field}: …`;
     })
     .join(' > ');
+/** A change that is in many places is understood after a few of them, and every pair of versions has its own list. */
+const few = (boxes: Box[]) => boxes.slice(0, 8);
 const clean = (text: string) => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 /** Says no before the long work starts, so that nothing of the person's is ever overwritten. */
@@ -32,7 +34,7 @@ export async function checkFolder(folder: string): Promise<void> {
   // Other people's pages may have a file with this name too. Only what is in it tells.
   const ours = (await readFile(join(folder, DATA), 'utf8').catch(() => '')).startsWith(BEGIN);
   if (existsSync(folder) && !ours && (await readdir(folder)).length)
-    throw new Error(`${folder} has other things in it. Choose a new folder.`);
+    throw new Error(`${folder} isn’t empty. Choose a new folder.`);
 }
 
 /** `address` is where the page will live. Link previews need it to find their picture. */
@@ -45,7 +47,7 @@ export async function share(
 ): Promise<{ count: number; picture: (v: Version, view: number) => string | null }> {
   await checkFolder(folder);
   const { versions, views } = album.timeline;
-  if (!versions.length) throw new Error('There are no pictures to share.');
+  if (!versions.length) throw new Error('There are no screenshots to share.');
   await rm(join(folder, PICTURES), { recursive: true, force: true });
   await mkdir(join(folder, PICTURES), { recursive: true });
 
@@ -84,7 +86,7 @@ export async function share(
   // Any two versions can be compared on the page, so every pair is worked out now. Comparing whole pages
   // takes long when there are many, so those closest to each other come first. For the others, words tell
   // what changed below the first screen.
-  const between: Record<string, Pick<Change, 'type' | 'text' | 'loud'>[]>[] = [];
+  const between: Record<string, Change[]>[] = [];
   for (const view of views.keys()) {
     const pairs: (typeof between)[number] = (between[view] = {}),
       high = (v: Version) => v.looks[view]?.tall ?? 0;
@@ -96,7 +98,14 @@ export async function share(
         if (deep) left -= points;
         const found = await album.compare(a.sha, b.sha, view, deep);
         if (found)
-          pairs[a.sha.slice(0, 12) + b.sha.slice(0, 12)] = found.map(({ type, text, loud }) => ({ type, text, loud }));
+          pairs[a.sha.slice(0, 12) + b.sha.slice(0, 12)] = found.map(({ type, text, loud, boxes, was, now }) => ({
+            type,
+            text,
+            loud,
+            boxes: few(boxes),
+            ...(was && { was: few(was) }),
+            ...(now && { now: few(now) })
+          }));
       }
   }
 
@@ -125,7 +134,7 @@ export async function share(
   await writeFile(join(folder, DATA), `${BEGIN}${JSON.stringify(data)};\n`);
 
   const name = clean(project.repo.split('/')[1]!),
-    about = `${versions.length} versions of ${name}, from the first to the latest. See what changed in each one.`;
+    about = `Screenshots of ${versions.length} versions of ${name}, and what changed in each one.`;
   const cover = looks.findLast(l => l[0]?.picture)?.[0]?.picture,
     picture = address && cover && new URL(`${PICTURES}/${cover}`, address.replace(/\/?$/, '/')).href;
   const head = `<title>The history of ${name}</title>

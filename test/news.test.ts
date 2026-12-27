@@ -97,9 +97,9 @@ test('a name that is taken as a tag is neither suggested nor accepted', async ()
   try {
     releases = [];
     assert.equal((await news.list()).next, 'v1.11.0');
-    await assert.rejects(news.save({ tag: 'v1.10.0', name: '', told }), /taken already/);
+    await assert.rejects(news.save({ tag: 'v1.10.0', name: '', told }), /already exists/);
     releases = [{ ...old[0]!, tag: 'v2.0.0', draft: true }];
-    await assert.rejects(news.save({ tag: 'v2.0.0', name: '', told }), /There is a draft called v2\.0\.0/);
+    await assert.rejects(news.save({ tag: 'v2.0.0', name: '', told }), /There’s already a draft for v2\.0\.0/);
     assert.equal(drafts.length, 0);
   } finally {
     for (const at of [site.work, site.origin, site.repo.dir]) site.git('-C', at, 'tag', '-d', 'v1.9.0', 'v1.10.0');
@@ -140,13 +140,13 @@ test('what makes no sense is refused before anything is written', async () => {
   const sha = site.album.timeline.versions[1]!.sha,
     good = { sha, text: 'Rye', view: null, box: null };
   for (const [wrong, why] of [
-    [{ tag: 'v1.2.0', told: [good] }, /taken already/],
-    [{ tag: 'a b', told: [good] }, /short name/],
-    [{ tag: '../x', told: [good] }, /short name/],
+    [{ tag: 'v1.2.0', told: [good] }, /already exists/],
+    [{ tag: 'a b', told: [good] }, /tag can have/],
+    [{ tag: '../x', told: [good] }, /tag can have/],
     [{ tag: 'v2', told: [] }, /at least one/],
-    [{ tag: 'v2', told: [{ ...good, text: ' ' }] }, /no words/],
-    [{ tag: 'v2', told: [{ ...good, sha: 'f'.repeat(40) }] }, /does not know/],
-    [{ tag: 'v2', told: [{ ...good, view: 7 }] }, /does not know/]
+    [{ tag: 'v2', told: [{ ...good, text: ' ' }] }, /no text/],
+    [{ tag: 'v2', told: [{ ...good, sha: 'f'.repeat(40) }] }, /doesn’t exist/],
+    [{ tag: 'v2', told: [{ ...good, view: 7 }] }, /doesn’t exist/]
   ] as const)
     await assert.rejects(
       news.save({ name: '', ...wrong, told: [...wrong.told] }),
@@ -185,7 +185,7 @@ test('people choose what to tell and see their release on the film', () =>
     await at.locator('.tell textarea').nth(2).fill('You can find us now');
     await at.locator('#nname').fill('Come and visit');
     await at.locator('[data-news=save]').click();
-    await at.locator('.done').getByText('The draft is on GitHub').waitFor();
+    await at.locator('.done').getByText('Draft saved.').waitFor();
     assert.deepEqual(
       [drafts[0]!.name, drafts[0]!.tag, drafts[0]!.body.split('\n')[0]],
       ['Come and visit', 'v1.3.0', '### You can find us now']

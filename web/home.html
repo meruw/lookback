@@ -438,25 +438,25 @@
     </style>
   </head>
   <body>
-    <header><b>Lookback</b><span class="mute" id="who" role="status">Asking GitHub for your projects…</span></header>
+    <header><b>Lookback</b><span class="mute" id="who" role="status">Loading your repos…</span></header>
     <main>
-      <h1>See what your app looked like, any day</h1>
+      <h1>Open a repo</h1>
       <form id="find">
         <input
           id="q"
           autocomplete="off"
           spellcheck="false"
-          aria-label="Find a project, or paste its address on GitHub"
-          placeholder="Find a project, or paste its address"
+          aria-label="Search your repos or paste a GitHub URL"
+          placeholder="Search your repos or paste a GitHub URL"
         /><button class="main">Open</button>
       </form>
       <p id="why" role="alert" hidden></p>
       <section id="recent" hidden>
-        <h2>Where you were</h2>
+        <h2>Recent</h2>
         <div id="film"><ul></ul></div>
       </section>
       <section id="yours" hidden>
-        <h2>Your projects</h2>
+        <h2>Your repos</h2>
         <ul class="list" id="web"></ul>
         <details id="rest" hidden>
           <summary></summary>
@@ -464,8 +464,8 @@
         </details>
       </section>
       <footer>
-        <span>Pictures stay on this computer. Nothing on GitHub changes unless you allow it.</span
-        ><button class="link" id="desk">Put Lookback on my desktop</button>
+        <span>Screenshots stay on this computer. Lookback is read-only unless you allow changes.</span
+        ><button class="link" id="desk">Add a desktop shortcut</button>
       </footer>
     </main>
     <dialog id="up" aria-labelledby="name">
@@ -474,52 +474,46 @@
       <form method="dialog">
         <div id="set">
           <label class="opt"
-            ><input type="checkbox" name="phone" /><b>Show it on a phone too</b
-            ><span>Things often break only there.</span></label
+            ><input type="checkbox" name="phone" /><b>Phone screenshots</b
+            ><span>Also capture every page at phone size.</span></label
           >
           <label class="opt"
-            ><input type="checkbox" name="dark" /><b>Show it in the dark too</b
-            ><span>As people see it whose device is dark at night.</span></label
+            ><input type="checkbox" name="dark" /><b>Dark mode</b
+            ><span>Also capture every page in dark mode.</span></label
           >
-          <label class="opt" id="ob"
-            ><input type="checkbox" name="build" /><b>Build it on this computer</b><span></span
-          ></label>
+          <label class="opt" id="ob"><input type="checkbox" name="build" /><b>Build the app</b><span></span></label>
           <label class="opt"
-            ><input type="checkbox" name="watch" /><b>Keep looking for new versions</b
-            ><span>They appear by themselves while you or an agent work.</span></label
+            ><input type="checkbox" name="watch" /><b>Watch for new commits</b
+            ><span>Adds them while Lookback is open.</span></label
           >
-          <label class="opt" id="or"
-            ><input type="checkbox" name="restore" /><b>Let me change the app from here</b><span></span
-          ></label>
+          <label class="opt" id="or"><input type="checkbox" name="restore" /><b>Allow changes</b><span></span></label>
         </div>
         <details>
           <summary>More</summary>
           <label class="f"
-            >Screens to follow<span
-              >One per line. For a screen behind clicks, write the way: / &gt; Start &gt; Your name: Ana &gt; Next</span
+            >Pages<span>One per line. For screens behind clicks: / &gt; Start &gt; Your name: Ana &gt; Next</span
             ><textarea name="pages" rows="2" placeholder="/"></textarea>
           </label>
           <label class="f"
-            >How far to go back<select name="max">
+            >Commits to load<select name="max">
               <option value="100">100 commits</option>
               <option value="250">250 commits</option>
               <option value="1000">1000 commits</option>
             </select></label
           >
           <label class="f"
-            >Language to ask the app for<span>Such as en-US, if it speaks several.</span
-            ><input name="language" placeholder="The one of this computer"
+            >Language<span>For example en-US.</span><input name="language" placeholder="Your computer’s language"
           /></label>
           <label class="f"
-            >Other languages to follow<span>Such as es, fr. Lookback also finds what is not translated.</span
+            >Other languages<span>For example es, fr. Also finds untranslated text.</span
             ><input name="languages" placeholder="None"
           /></label>
           <div id="rec">
             <label class="f"
-              >Is it empty without its server, or behind a sign-in?<span
-                >Show it once in a window. Old versions get the same data, which stays on this computer.</span
+              >Does it need a backend or a login?<span
+                >Record your live app once, and every version uses that data. It stays on this computer.</span
               ><input id="addr" placeholder="https://your-app.com" inputmode="url" autocomplete="off" /></label
-            ><button type="button" id="show">Show it once</button>
+            ><button type="button" id="show">Record</button>
           </div>
         </details>
         <p id="dwhy" role="status" hidden></p>
@@ -559,7 +553,7 @@
             body: JSON.stringify(what)
           })
             .then(r => r.json())
-            .catch(() => ({ why: 'Lookback has stopped. Start it again.' }));
+            .catch(() => ({ why: 'Lookback has stopped. Please start it again.' }));
         const same = (a, b) => a.toLowerCase() === b.toLowerCase();
         function tell(el, text, ok) {
           el.hidden = !text;
@@ -585,20 +579,25 @@
             .join('');
           for (const i of document.querySelectorAll('#film img'))
             i.onerror = () => {
-              i.parentNode.textContent = 'No picture yet';
+              i.parentNode.textContent = 'No screenshot yet';
             };
           $('yours').hidden = !web.length && !rest.length;
           $('web').innerHTML = web.map(row).join('');
           $('rest').hidden = !rest.length;
-          $('rest').firstElementChild.textContent = `${rest.length} that may have no page to show`;
+          $('rest').firstElementChild.textContent = `${rest.length} without a web page`;
           $('rest').lastElementChild.innerHTML = rest.map(row).join('');
           if (q && !web.length) $('rest').open = true;
         }
         async function load() {
           H = await fetch('/api/home')
             .then(r => r.json())
-            .catch(() => ({ repos: [], recent: [], open: [], problem: 'Lookback has stopped. Start it again.' }));
-          $('who').textContent = H.login ? `Signed in to GitHub as ${H.login}` : 'Not connected to GitHub';
+            .catch(() => ({
+              repos: [],
+              recent: [],
+              open: [],
+              problem: 'Lookback has stopped. Please start it again.'
+            }));
+          $('who').textContent = H.login ? `Signed in as ${H.login}` : 'Not signed in to GitHub';
           tell($('why'), H.problem);
           draw();
           fromAddress();
@@ -611,10 +610,10 @@
           chosen = name;
           base = s;
           $('name').textContent = name;
-          $('about').textContent = 'Having a look at it…';
+          $('about').textContent = 'Checking the repo…';
           tell($('dwhy'));
           $('go').disabled = false;
-          $('go').textContent = known ? 'Open with these' : 'Open';
+          $('go').textContent = 'Open';
           for (const k of ['phone', 'dark', 'build', 'watch', 'restore']) form.elements[k].checked = !!s[k];
           form.elements.restore.disabled = false;
           form.elements.pages.value = (s.pages ?? []).join('\n');
@@ -629,9 +628,9 @@
           form.elements.languages.value = (s.languages ?? []).join(', ');
           $('addr').value = '';
           $('ob').lastElementChild.innerHTML =
-            'Needed by apps made with React, Vite, Next.js and similar. It runs the code of the project, so do it only if you trust it.';
+            'Needed for React, Vite, Next.js and similar. Runs the project’s code on your computer.';
           $('or').lastElementChild.textContent =
-            'Go back, undo one change, keep a try-out, save a wish. It asks every time, and nothing is ever deleted.';
+            'Lets you undo commits, edit text and merge branches. Lookback asks each time.';
           if (!$('up').open) $('up').showModal();
           const p = await fetch(`/api/peek?name=${encodeURIComponent(name)}`)
             .then(r => r.json())
@@ -639,19 +638,17 @@
           if (chosen !== name || !$('up').open) return;
           $('about').textContent =
             p.why ??
-            (p.page
-              ? p.about || (p.hidden ? 'Private project' : 'Public project')
-              : 'Lookback did not find a web page in it, so there may be nothing to show.');
+            (p.page ? p.about || (p.hidden ? 'Private repo' : 'Public repo') : 'No web page found in this repo.');
           if (p.why) return;
           if (p.builds) {
             $('ob').lastElementChild.innerHTML =
-              '<em>This app needs it.</em> It runs the code of the project on this computer, so do it only if you trust it.';
+              '<em>This app needs it.</em> Runs the project’s code on your computer.';
             if (!known && p.writable) form.elements.build.checked = true;
-          } else if (p.page) $('ob').lastElementChild.textContent = 'This app does not need it.';
+          } else if (p.page) $('ob').lastElementChild.textContent = 'Not needed for this app.';
           if (!p.writable) {
             form.elements.restore.checked = false;
             form.elements.restore.disabled = true;
-            $('or').lastElementChild.textContent = 'You cannot add to this project on GitHub.';
+            $('or').lastElementChild.textContent = 'You don’t have write access to this repo.';
           }
         }
         const settings = () => ({
@@ -664,7 +661,7 @@
           ...(base.branch && { branch: base.branch })
         });
         async function open(name, how, say) {
-          say(`Opening ${name}. The first time takes a little longer.`, true);
+          say(`Opening ${name}…`, true);
           const got = await post('/api/open', { name, settings: how });
           if (got.why) {
             say(got.why);
@@ -681,7 +678,7 @@
           $('show').disabled = $('go').disabled = true;
           tell(
             $('dwhy'),
-            'A window is opening. Sign in if you need to, go to the screen you want to follow, wait until it is complete, and close the window.',
+            'A window will open. Log in if you have to, open the page you want, wait until it’s loaded and close the window.',
             true
           );
           const got = await post('/api/record', {
@@ -693,7 +690,7 @@
           tell(
             $('dwhy'),
             got.why ??
-              `Done: ${got.count} ${got.count === 1 ? 'answer' : 'answers'} of the server written down. You can open the project now.`,
+              `Recorded ${got.count} ${got.count === 1 ? 'response' : 'responses'}. You can open the project now.`,
             !got.why
           );
           if (!got.why && !form.elements.pages.value.trim()) form.elements.pages.value = got.last;
@@ -721,11 +718,11 @@
             only = [...document.querySelectorAll('#web [data-set],#rest [data-set]')];
           if (/^[A-Za-z0-9_-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(name)) return ask(name);
           if (name && only.length) return ask(only[0].dataset.set);
-          tell($('why'), 'Write the name of a project as owner/project, or paste its address on GitHub.');
+          tell($('why'), 'Enter a repo as owner/name, or paste its GitHub URL.');
         });
         $('desk').addEventListener('click', async () => {
           const got = await post('/api/shortcut', {});
-          $('desk').outerHTML = `<b>${esc(got.why ?? `Done. Next time, open “${got.file}” on your desktop.`)}</b>`;
+          $('desk').outerHTML = `<b>${esc(got.why ?? `Added “${got.file}” to your desktop.`)}</b>`;
         });
         /* A project that is open links here to change its settings. */
         function fromAddress() {

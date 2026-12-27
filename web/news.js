@@ -83,14 +83,14 @@
   function draw() {
     if (!told)
       return L.put(
-        `<h1>What’s new</h1><p class="lead">${N?.problem ? esc(N.problem) : 'Looking for the last release…'}</p>${N?.problem ? '<p><button data-news="again">Try again</button></p>' : ''}`
+        `<h1>Release notes</h1><p class="lead">${N?.problem ? esc(N.problem) : 'Loading the last release…'}</p>${N?.problem ? '<p><button data-news="again">Try again</button></p>' : ''}`
       );
     const flags = out(),
       last = flags.find(f => f.version === from - 1),
       draft = N.flags.find(f => f.draft),
       can = L.data.restores;
     const options = [
-      ...flags.filter(f => f.version < vs().length).map(f => [f.version + 1, `Since ${f.tag}, ${day(f)}`]),
+      ...flags.filter(f => f.version < vs().length).map(f => [f.version + 1, `${f.tag}, ${day(f)}`]),
       ...vs()
         .map((v, i) => [i, `From ${day(v)}: ${v.title.slice(0, 50)}`])
         .reverse()
@@ -101,28 +101,28 @@
         ...new Set(
           v.looks
             .flatMap((l, n) => (L.repeats(v.looks, n) ? [] : (l?.changes ?? [])))
-            .map(c => `${{ gone: 'Gone', new: 'New', changed: 'Changed' }[c.type]}: ${c.text}`)
+            .map(c => `${{ gone: 'Removed', new: 'Added', changed: 'Changed' }[c.type]}: ${c.text}`)
         )
       ]
         .slice(0, 3)
         .join('. ');
     L.put(
-      `<h1>What’s new</h1><p class="lead">Tell the people who use your app what changed, in your own words and with pictures. Lookback writes it down as a draft of a release on GitHub. Nobody sees it until you publish it there.</p>
-    ${N.problem ? `<p class="lead">${esc(N.problem)}</p>` : ''}${saved ? `<p class="done"><b>The draft is on GitHub.</b> <a target="_blank" rel="noopener" href="${esc(saved)}">Read it, and publish it when you like it</a></p>` : draft ? `<p class="done">A draft is waiting on GitHub: <a target="_blank" rel="noopener" href="${esc(draft.url)}">${esc(draft.name)}</a></p>` : ''}
-    <div class="news"><div><label for="nfrom">What to tell</label><select id="nfrom">${options.map(([i, text]) => `<option value="${i}"${i === from ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select>
+      `<h1>Release notes</h1><p class="lead">Pick the changes to mention and save them as a draft release on GitHub.</p>
+    ${N.problem ? `<p class="lead">${esc(N.problem)}</p>` : ''}${saved ? `<p class="done"><b>Draft saved.</b> <a target="_blank" rel="noopener" href="${esc(saved)}">Open it on GitHub</a></p>` : draft ? `<p class="done">Existing draft: <a target="_blank" rel="noopener" href="${esc(draft.url)}">${esc(draft.name)}</a></p>` : ''}
+    <div class="news"><div><label for="nfrom">Changes since</label><select id="nfrom">${options.map(([i, text]) => `<option value="${i}"${i === from ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select>
     ${
       told.length
         ? `<ul class="tell">${told
             .map(t => {
               const n = t.v.sha;
-              return `<li class="${t.on ? '' : 'out'}"><input type="checkbox" data-on="${n}" aria-label="Tell this"${t.on ? ' checked' : ''}><canvas data-p="${n}"${t.view === null || !t.picture ? ' hidden' : ''}></canvas><div><textarea data-t="${n}" rows="2" maxlength="600" aria-label="How you say it">${esc(t.text)}</textarea><p class="mute">${esc([day(t.v), facts(t.v)].filter(Boolean).join('. '))}</p>${t.view === null ? '' : `<label class="mute"><input type="checkbox" data-pic="${n}"${t.picture ? ' checked' : ''}>With this picture</label>`}</div></li>`;
+              return `<li class="${t.on ? '' : 'out'}"><input type="checkbox" data-on="${n}" aria-label="Include"${t.on ? ' checked' : ''}><canvas data-p="${n}"${t.view === null || !t.picture ? ' hidden' : ''}></canvas><div><textarea data-t="${n}" rows="2" maxlength="600" aria-label="Text">${esc(t.text)}</textarea><p class="mute">${esc([day(t.v), facts(t.v)].filter(Boolean).join('. '))}</p>${t.view === null ? '' : `<label class="mute"><input type="checkbox" data-pic="${n}"${t.picture ? ' checked' : ''}>Include screenshot</label>`}</div></li>`;
             })
             .join('')}</ul>`
-        : `<p class="lead" style="margin-top:16px">Nothing people can see changed since ${last ? esc(last.tag) : 'then'}.</p>`
+        : `<p class="lead" style="margin-top:16px">No visible changes since ${last ? esc(last.tag) : 'then'}.</p>`
     }</div>
-    <div class="end"><label for="nname">Title</label><input id="nname" maxlength="200" placeholder="${esc(tag)}" value="${esc(name)}"><label for="ntag">Short name</label><input id="ntag" maxlength="60" spellcheck="false" value="${esc(tag)}"><p class="mute">GitHub uses it to tell releases apart. The one before is ${flags[0] ? esc(flags[0].tag) : 'not there yet'}.</p>
-      <button class="main" data-news="save"${!can || busy || !chosen().length ? ' disabled' : ''}>${busy ? 'Saving…' : 'Save as a draft'}</button><button data-news="copy"${chosen().length ? '' : ' disabled'}>Copy the text</button>
-      <p class="mute">${!can ? `${L.off()} You can still copy the text.` : `${count(chosen().length, 'thing', 'things')} to tell in ${esc(L.data.repo)}. ${L.data.hidden ? 'The project is private, so only people who can open it can read its releases.' : 'Once you publish it, everybody can read it.'}`}</p></div></div>`,
+    <div class="end"><label for="nname">Title</label><input id="nname" maxlength="200" placeholder="${esc(tag)}" value="${esc(name)}"><label for="ntag">Tag</label><input id="ntag" maxlength="60" spellcheck="false" value="${esc(tag)}"><p class="mute">${flags[0] ? `Last one: ${esc(flags[0].tag)}` : 'This is your first release.'}</p>
+      <button class="main" data-news="save"${!can || busy || !chosen().length ? ' disabled' : ''}>${busy ? 'Saving…' : 'Save draft'}</button><button data-news="copy"${chosen().length ? '' : ' disabled'}>Copy text</button>
+      <p class="mute">${!can ? `${L.off()} You can still copy the text.` : `${count(chosen().length, 'change', 'changes')} selected.`}</p></div></div>`,
       () => {
         for (const c of document.querySelectorAll('#room canvas[data-p]')) if (!c.hidden) void show(c, of(c.dataset.p));
       }
@@ -152,7 +152,7 @@
     busy = true;
     saved = null;
     L.redraw();
-    L.say('Saving the draft and its pictures…', false, true);
+    L.say('Saving the draft…', false, true);
     const got = await L.post('/api/news', {
       tag,
       name: name || tag,
@@ -165,7 +165,7 @@
     }
     saved = got.url;
     L.redraw();
-    L.say('The draft is on GitHub. Nobody else sees it yet.');
+    L.say('Draft saved on GitHub.');
     $('room').scrollIntoView();
     void load();
   }
@@ -198,14 +198,14 @@
       .join('\n')}`;
     L.say(
       await navigator.clipboard.writeText(text).then(
-        () => 'Copied. Paste it where your people read.',
-        () => 'Your browser did not let Lookback copy it.'
+        () => 'Copied.',
+        () => 'Copying was blocked by the browser.'
       )
     );
   });
   L.room({
     name: 'news',
-    title: 'What’s new',
+    title: 'Release notes',
     after: 'wishes',
     plain: true,
     has: D => D.news,

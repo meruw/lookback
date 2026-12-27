@@ -41,7 +41,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
   });
 process.on('uncaughtException', error => {
   if (process.env.LOOKBACK_DEBUG) console.error(error);
-  stop(explain(error, name ?? 'your projects'));
+  stop(explain(error, name ?? 'your repos'));
 });
 
 if (values.version) {
@@ -68,7 +68,7 @@ async function choose(): Promise<void> {
     },
     open: async (name, chosen, at) => {
       const session = await Session.open(name, { ...chosen, jobs: settings.jobs, env: settings.env }, say, at);
-      say(`${name} is open at ${session.host.address}`);
+      say(`${name} is running at ${session.host.address}`);
       void session.filled
         .then(() => session.cover())
         .catch((e: unknown) => {
@@ -82,7 +82,7 @@ async function choose(): Promise<void> {
       return { port, address, settings: chosen, close: () => session.close() };
     }
   });
-  say(`Lookback is open at ${host.address}\nChoose a project there. Press Ctrl+C to stop.`);
+  say(`Lookback is running at ${host.address}\nPress Ctrl+C to stop.`);
   // Not when a program started it, because nobody would see the window.
   if (process.stdout.isTTY) show(host.address);
 }
@@ -117,9 +117,9 @@ async function project(name: string): Promise<void> {
   const writes = Object.entries({ alert, readme, week }).flatMap(([option, on]) => (on ? [`--${option}`] : []));
   if (writes.length && !session.mine) {
     await session.close();
-    stop(`You cannot add to ${name}, so Lookback writes nothing there. Leave out ${writes.join(' and ')}.`);
+    stop(`You don’t have write access to ${name}. Remove ${writes.join(' and ')}.`);
   }
-  if (!brief) say(`Lookback is open at ${host.address}`);
+  if (!brief) say(`Lookback is running at ${host.address}`);
 
   const { versions } = await session.filled;
   for (const line of sum(session, (performance.now() - started) / 1000)) say(line);
@@ -128,15 +128,15 @@ async function project(name: string): Promise<void> {
     if (folder) await publish(session, folder);
     else if (alert) await session.alert();
     if (frame) await picture(session, frame);
-    if (readme) await attempt(session, 'The picture for the README could not be put on GitHub.', hang);
-    if (week) await attempt(session, 'The letter of this week could not be written.', letter);
+    if (readme) await attempt(session, 'The README screenshot couldn’t be saved.', hang);
+    if (week) await attempt(session, 'The weekly summary couldn’t be posted.', letter);
     if (reel) await movie(session, reel);
   } else if (brief) process.exitCode = 1;
 
   await session.rest();
   if (brief) await session.close();
   else if (session.watcher && versions.length) {
-    say('Watching for new versions. Press Ctrl+C to stop.');
+    say('Watching for new commits. Press Ctrl+C to stop.');
     session.watch();
   }
 }
@@ -146,12 +146,12 @@ async function recording(name: string): Promise<void> {
   const book = bookOf(name, values.answers);
   if (values.forget) {
     await rm(book, { force: true });
-    say('What was recorded is gone.');
+    say('The recording was deleted.');
   }
   if (values.record) {
     await mkdir(dirname(book), { recursive: true });
     say(
-      'A window is opening. Sign in if you need to, go to the page you want to follow, wait until it is complete, and close the window.'
+      'A window will open. Log in if you have to, open the page you want, wait until it’s loaded and close the window.'
     );
     const { count: n, last } = await record(values.record, book, { language: values.lang });
     say(
@@ -159,7 +159,7 @@ async function recording(name: string): Promise<void> {
     );
   }
   if (values.answers && !values.forget && !(await Answers.read(book)))
-    stop(`There is nothing recorded in ${book}. See --record.`);
+    stop(`There’s no recording in ${book}. See --record.`);
 }
 
 /** Does something on GitHub that may fail. The page that is saved in the same run is worth publishing anyway, so then
@@ -177,23 +177,23 @@ async function attempt(session: Session, otherwise: string, job: (session: Sessi
 async function publish(session: Session, folder: string): Promise<void> {
   const { project, album, camera, answers } = session;
   const { count: shared, picture } = await share(project, album, camera, folder, values.address);
-  if (values.alert) await attempt(session, 'The alert could not be written.', () => session.alert(picture));
-  say(`\nThe history is in ${folder}. Put that folder on any website to share it.`);
+  if (values.alert) await attempt(session, 'The alert couldn’t be posted.', () => session.alert(picture));
+  say(`\nSaved to ${folder}. Upload the folder to any web host to share it.`);
   say(
-    `Whoever opens it sees ${count(shared, 'picture', 'pictures')} of ${session.name}, the words on them and the titles of their commits${project.hidden ? ', although the repository is private' : ''}.${answers ? ' They show the data you recorded.' : ''}`
+    `It contains ${count(shared, 'screenshot', 'screenshots')} of ${session.name}, their text and the commit titles${project.hidden ? '. The repo is private, but this page isn’t' : ''}.${answers ? ' Your recorded data is visible in the screenshots.' : ''}`
   );
 }
 
 async function picture({ album, camera }: Session, file: string): Promise<void> {
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, await portrait(album, camera, /png$/i.test(file) ? 'image/png' : 'image/webp'));
-  say(`\nThe picture is in ${file}.`);
+  say(`\nSaved to ${file}.`);
 }
 
 async function hang(session: Session): Promise<void> {
   const fresh = await session.hang();
   say(
-    `\nThe picture for the README ${fresh ? 'is up to date again' : 'did not change'}: ${address(session.name)}\n${warning(session.project, session.answers !== null)}`
+    `\nREADME screenshot ${fresh ? 'updated' : 'unchanged'}: ${address(session.name)}\n${warning(session.project, session.answers !== null)}`
   );
 }
 
@@ -208,7 +208,5 @@ async function movie({ camera, host }: Session, file: string): Promise<void> {
   const { gif, seconds, width, height } = await film(camera, host.address);
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, gif);
-  say(
-    `\nThe film is in ${file}: ${seconds.toFixed(0)} seconds, ${width} by ${height}, ${(gif.length / 1e6).toFixed(1)} MB.`
-  );
+  say(`\nSaved to ${file}: ${seconds.toFixed(0)} seconds, ${width} × ${height}, ${(gif.length / 1e6).toFixed(1)} MB.`);
 }
