@@ -3,6 +3,7 @@
 // what has no words.
 import type { Problem } from './checkup.ts';
 import type { Band, Differences, Region } from './pictures.ts';
+import type { Style } from './style.ts';
 import type { Weight } from './weight.ts';
 
 export type Kind = 'button' | 'field' | 'heading' | 'link' | 'picture' | 'text';
@@ -19,10 +20,14 @@ export type Page = { items: Item[]; back: string; font: string; width: number; h
   blocked?: string;
   /** What is wrong here although the page opens. */
   problems: Problem[];
+  /** The language it says it is in. */
+  lang?: string;
   /** All words on it, also those that are part of nothing in the list. */
   text?: string;
   /** What had to be loaded for the first screen. */
-  weight?: Weight };
+  weight?: Weight;
+  /** The colors, letters and buttons it is made of. */
+  style?: Style };
 export type Change = { type: 'gone' | 'new' | 'changed'; text: string; loud: boolean; boxes: Box[];
   /** Where the places of something that is gone would be now, when the page around them moved. */
   now?: Box[];

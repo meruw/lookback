@@ -3,6 +3,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Desk } from './alerts.ts';
+import { MARK as WEEK, type Desk as LetterDesk } from './digest.ts';
 import { findApp, isSource } from './apps.ts';
 import type { Repo } from './repo.ts';
 import { Refusal, type Hub } from './restore.ts';
@@ -34,6 +35,8 @@ export type Project = {
   /** Commit that visitors see right now. */
   live: string | null;
   commits: Commit[];
+  /** Whether there are older commits that were not read. */
+  cut?: boolean;
   /** Published copies of single commits, such as Vercel or Netlify deployments. */
   links: Map<string, string>;
 };
@@ -164,16 +167,20 @@ export async function readPulls(repo: string): Promise<Pull[]> {
 }
 
 /** One pull request, and the branch it wants to go into. */
-export async function readPull(repo: string, number: number): Promise<Pull & { open: boolean; into: string }> {
-  const p = await api<{ number: number; title: string; state: string; base: { ref: string }; head: { ref: string; repo: { full_name: string } | null } }>(`repos/${repo}/pulls/${number}`);
-  return { number: p.number, title: p.title, branch: p.head.ref, own: p.head.repo?.full_name.toLowerCase() === repo.toLowerCase(), open: p.state === 'open', into: p.base.ref };
+export async function readPull(repo: string, number: number): Promise<Pull & { open: boolean; into: string; tip: string }> {
+  const p = await api<{ number: number; title: string; state: string; base: { ref: string }; head: { ref: string; sha: string; repo: { full_name: string } | null } }>(`repos/${repo}/pulls/${number}`);
+  return { number: p.number, title: p.title, branch: p.head.ref, own: p.head.repo?.full_name.toLowerCase() === repo.toLowerCase(), open: p.state === 'open', into: p.base.ref, tip: p.head.sha };
 }
 
+/** The action and a person may take turns, so either may have written it. Whoever may not change the project
+ * could write the same mark, and that is not ours. */
+const ours = (c: { user: { type: string } | null; author_association: string }) => c.user?.type === 'Bot' || /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.author_association);
+
 /** Writes issues and drafts of releases, and keeps the pictures that belong to them. */
-export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk, OnlineDesk, SavedDesk, WallDesk {
+export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk, OnlineDesk, SavedDesk, WallDesk, LetterDesk {
   readonly #at: string; readonly #repo: string;
   constructor(repo: string) { this.#repo = repo; this.#at = `repos/${repo}/issues`; }
-  async find(sha: string) { return (await api<{ number: number; body: string | null }[]>(`${this.#at}?state=all&per_page=100`)).find(i => i.body?.includes(sha) && i.body.includes('Written by [Lookback]'))?.number ?? null; }
+  async find(sha: string) { return (await api<{ number: number; body: string | null }[]>(`${this.#at}?state=all&per_page=100`)).find(i => i.body?.includes(sha) && i.body.includes('Written by [Lookback]') && !i.body.includes(`<!-- ${WEEK} `))?.number ?? null; }
   async open(title: string, body: string) { return (await send<{ number: number }>('POST', this.#at, { title, body })).number; }
   async close(issue: number, comment: string) { await send('POST', `${this.#at}/${issue}/comments`, { body: comment }); await send('PATCH', `${this.#at}/${issue}`, { state: 'closed', state_reason: 'completed' }); }
   async reopen(issue: number, comment: string) { await send('PATCH', `${this.#at}/${issue}`, { state: 'open' }); await send('POST', `${this.#at}/${issue}/comments`, { body: comment }); }
@@ -190,16 +197,28 @@ export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk, OnlineDes
     return all.map(i => { const c = i.timelineItems.nodes[0]?.closer; return { number: i.number, title: i.title, body: i.body, open: i.state === 'OPEN', dropped: i.stateReason === 'NOT_PLANNED' || i.stateReason === 'DUPLICATE', date: i.createdAt, closed: i.closedAt, by: c?.oid ?? c?.mergeCommit?.oid ?? null }; });
   }
 
+  async thread(mark: string): Promise<{ number: number; body: string; open: boolean; url: string } | null> {
+    // Every letter changes it, so it is never far down.
+    for (let page = 1; page <= 5; page++) {
+      const some = await api<{ number: number; body: string | null; state: string; html_url: string; user: { type: string } | null; author_association: string; pull_request?: object }[]>(`${this.#at}?state=all&sort=updated&per_page=100&page=${page}`), own = some.find(i => !i.pull_request && ours(i) && i.body?.includes(`<!-- ${mark} `));
+      if (own) return { number: own.number, body: own.body!, open: own.state === 'open', url: own.html_url };
+      if (some.length < 100) break;
+    }
+    return null;
+  }
+  async tell(issue: number, body: string): Promise<string> { return this.say(issue, body, null); }
+  async edit(issue: number, body: string): Promise<void> { await send('PATCH', `${this.#at}/${issue}`, { body }); }
+
   async said(pull: number): Promise<number | null> {
-    // The action and a person may take turns, so either may have written it. Whoever may not change the
-    // project could write the same mark, and that comment is not ours.
-    const ours = (c: { user: { type: string } | null; author_association: string }) => c.user?.type === 'Bot' || /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.author_association);
     for (let page = 1; page <= 5; page++) {
       const some = await api<{ id: number; body: string | null; user: { type: string } | null; author_association: string }[]>(`${this.#at}/${pull}/comments?per_page=100&page=${page}`), own = some.find(c => ours(c) && c.body?.includes(MARK));
       if (own) return own.id;
       if (some.length < 100) break;
     }
     return null;
+  }
+  async judge(sha: string, state: 'success' | 'failure', text: string, url: string | null): Promise<void> {
+    await send('POST', `repos/${this.#repo}/statuses/${sha}`, { state, context: 'Lookback: what must stay', description: text, ...(url && { target_url: url }) });
   }
   async say(pull: number, body: string, comment: number | null): Promise<string> {
     return (await (comment === null ? send<{ html_url: string }>('POST', `${this.#at}/${pull}/comments`, { body }) : send<{ html_url: string }>('PATCH', `${this.#at}/comments/${comment}`, { body }))).html_url;
@@ -322,7 +341,7 @@ export async function readProject(repo: string, max: number): Promise<Project> {
     readLine(repo, info.default_branch, max)
   ]);
   const url = site?.html_url ?? (info.homepage || null);
-  const commits = line.reverse().map(c => ({ sha: c.sha, date: c.commit.committer.date, message: c.commit.message, author: c.commit.author.name }));
+  const cut = (line.at(-1)?.parents.length ?? 0) > 0, commits = line.reverse().map(c => ({ sha: c.sha, date: c.commit.committer.date, message: c.commit.message, author: c.commit.author.name }));
   return {
     repo,
     branch: info.default_branch,
@@ -333,7 +352,7 @@ export async function readProject(repo: string, max: number): Promise<Project> {
     url,
     homepage: info.homepage || null, pages: site?.html_url ?? null,
     live: deployments?.[0]?.sha ?? null,
-    commits,
+    commits, cut,
     links: await readLinks(repo, new Set(commits.map(c => c.sha))).catch(() => new Map<string, string>())
   };
 }

@@ -5,7 +5,7 @@ import type { Page as BrowserPage } from 'playwright-core';
 import { clip, place, WORD, type Box, type Item, type Page } from './diff.ts';
 import { legible, type Letters } from './pictures.ts';
 
-export type ProblemKind = 'picture' | 'link' | 'anchor' | 'file' | 'error' | 'wide' | 'desk' | 'cut' | 'hard' | 'tiny' | 'mute' | 'heavy';
+export type ProblemKind = 'picture' | 'link' | 'anchor' | 'file' | 'error' | 'wide' | 'desk' | 'cut' | 'hard' | 'tiny' | 'mute' | 'heavy' | 'same' | 'mono';
 /** `item` is the thing with the problem, by its number on the page. Some problems are of no single thing. */
 export type Problem = { kind: ProblemKind; item?: number; note?: string; box?: Box };
 
@@ -55,7 +55,7 @@ export type Letter = { item: number; box: Box; ink: Letters['ink']; large: boole
 /** Runs inside the page, after its list of things was made. Finds the letters that are on the screen
  * now and that nothing covers. */
 export function readLetters(): Letter[] {
-  const seen = (window as unknown as Record<symbol, [HTMLElement, string, string][]>)[Symbol.for('lookback seen')]!, letters: Letter[] = [], eye = visualViewport, wide = eye?.width ?? innerWidth;
+  const seen = (window as unknown as Record<symbol, [HTMLElement, string, string][]>)[Symbol.for('lookback seen')]!, letters: Letter[] = [], eye = visualViewport, wide = eye?.width ?? innerWidth, down = (window as unknown as Record<symbol, (() => number) | undefined>)[Symbol.for('lookback down')]?.() ?? scrollY;
   const up = (el: Element | null) => { const all: Element[] = []; for (let e = el; e; e = e.parentElement) all.push(e); return all; };
   const dot = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!;
   /** Colors have many ways to be written. The browser knows them all. */
@@ -90,7 +90,7 @@ export function readLetters(): Letter[] {
       if (!odd && free && right - left >= 4 && bottom - top >= 6 && bottom - top >= b.height * .6 && right - left >= Math.min(b.width, wide) * .4) {
         const ink = color(css.webkitTextFillColor || css.color), size = parseFloat(css.fontSize);
         ink[3] = Math.round(ink[3] * family.reduce((all, s) => all * parseFloat(s.opacity || '1'), 1));
-        if (ink[3] > 25) letters.push({ item, box: [left, top + scrollY, right - left, bottom - top], ink, large: size >= 24 || size >= 18.6 && parseInt(css.fontWeight) >= 700 });
+        if (ink[3] > 25) letters.push({ item, box: [left, top + down, right - left, bottom - top], ink, large: size >= 24 || size >= 18.6 && parseInt(css.fontWeight) >= 700 });
       }
     }
   }
@@ -196,6 +196,20 @@ export async function checkup(page: BrowserPage, png: Buffer, facts: Facts, widt
   return [...out, ...raw.problems.filter(p => facts.phone ? !drag || p.kind !== 'cut' : p.kind !== 'tiny' && p.kind !== 'wide')];
 }
 
+/** Whether a text would be another one in another language. Names, numbers and addresses stay. One word alone
+ * is often a name, or the same in both. */
+const speaks = ({ kind, name }: Item) => kind !== 'picture' && !/@|https?:|www\./.test(name) && (name.match(/\p{L}{2,}/gu) ?? []).length >= 2 && (name.match(/(?<![\p{L}\p{N}])\p{Ll}{2,}/gu) ?? []).length >= 1;
+/** "es" of "es-MX". */
+export const root = (code = '') => code.toLowerCase().split(/[-_]/)[0]!;
+/** What says the same in two languages. `usual` is the page as most people get it, in the language `asked`. */
+export function untranslated(usual: Page, other: Page, language: { code: string; name: string }, asked = ''): Problem[] {
+  // An app that is in this language already has nothing to translate.
+  if (usual.blocked || other.blocked || [root(asked), root(usual.lang)].includes(root(language.code))) return [];
+  const said = new Set(usual.items.map(i => i.name)), all = [...other.items.entries()].filter(([, i]) => speaks(i)), same = all.filter(([, i]) => said.has(i.name));
+  if (other.items.some(i => !said.has(i.name))) return same.map(([item]) => ({ kind: 'same', item, note: language.name }));
+  return all.length > 2 ? [{ kind: 'mono', note: language.name }] : [];
+}
+
 const LOUD = new Set<ProblemKind>(['picture', 'link', 'anchor', 'file', 'error', 'cut', 'desk', 'wide']);
 export const isLoud = (kind: ProblemKind) => LOUD.has(kind);
 
@@ -214,6 +228,8 @@ export function tell({ kind, item, note = '' }: Problem, page: Page): string {
     case 'hard': return `${what} is hard to read: its color is too close to the background`;
     case 'tiny': return `${what} is too small for a finger`;
     case 'mute': return `A button ${place(thing!.box, page)} has no name, so people who listen to the page cannot know what it does`;
+    case 'same': return `${what} is not translated to ${note}`;
+    case 'mono': return `This page says the same when a browser asks for ${note}, so it does not speak that`;
     case 'heavy': return thing?.name ? `${what} weighs ${note}, which takes long on a phone` : `A picture weighs ${note}, which takes long on a phone`;
   }
 }

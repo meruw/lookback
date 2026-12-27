@@ -12,6 +12,12 @@ inputs:
   phone:
     description: Follow how the app looks on a phone too.
     default: 'true'
+  dark:
+    description: Follow how the app looks in the dark too.
+    default: 'false'
+  languages:
+    description: Other languages to follow the app in, such as es, fr. Lookback also finds what is not translated.
+    default: ''
   pages:
     description: Pages to follow, one per line, such as about/. The home page when empty.
     default: ''
@@ -35,6 +41,9 @@ inputs:
     default: 'false'
   picture:
     description: Keep a picture of the app up to date, for the README. It lives on a branch called lookback. Needs the permission contents, write.
+    default: 'false'
+  week:
+    description: Once a week, write in an issue what changed, with pictures. GitHub sends it by mail. Needs the permissions issues and contents, write.
     default: 'false'
   publish:
     description: Put the history on GitHub Pages. With false it is only saved in a folder.
@@ -85,6 +94,8 @@ runs:
         LOOKBACK_REPOSITORY: ${{ inputs.repository || github.repository }}
         LOOKBACK_BUILD: ${{ inputs.build }}
         LOOKBACK_PHONE: ${{ inputs.phone }}
+        LOOKBACK_DARK: ${{ inputs.dark }}
+        LOOKBACK_LANGUAGES: ${{ inputs.languages }}
         LOOKBACK_PAGES: ${{ inputs.pages }}
         LOOKBACK_APP: ${{ inputs.app }}
         LOOKBACK_LANGUAGE: ${{ inputs.language }}
@@ -93,6 +104,7 @@ runs:
         LOOKBACK_MAX: ${{ inputs.max }}
         LOOKBACK_ALERTS: ${{ inputs.alerts }}
         LOOKBACK_PICTURE: ${{ inputs.picture }}
+        LOOKBACK_WEEK: ${{ inputs.week }}
         LOOKBACK_PUBLISH: ${{ inputs.publish }}
         LOOKBACK_FOLDER: ${{ inputs.folder }}
     - if: inputs.publish == 'true' && steps.make.outputs.folder != ''

@@ -2,16 +2,17 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { boxOf, isLoud, mark, tell, type ProblemKind } from './checkup.ts';
-import { NoPage, SCREENS, type Camera, type Capture, type Screen } from './capture.ts';
+import { boxOf, isLoud, mark, tell, untranslated, type ProblemKind } from './checkup.ts';
+import { NoPage, SCREENS, type Camera, type Capture, type Guise, type Screen } from './capture.ts';
 import { comparePages, pair, type Box, type Change, type Item, type Kind, type Page } from './diff.ts';
 import type { Commit, Project } from './github.ts';
 import { comparePictures, compareWholes } from './pictures.ts';
 import type { Source } from './source.ts';
+import { taste, type Taste } from './style.ts';
 import { scales, type Scales } from './weight.ts';
 
 /** Raise when a change in capture.ts makes old pictures outdated. */
-const EDITION = 19;
+const EDITION = 21;
 /** Below this share of changed pixels, and with nothing new or gone, nobody would notice. */
 const NOTICEABLE = .002;
 /** Below the first screen, where nobody looks first, places with fewer changed points than this are edges
@@ -19,7 +20,9 @@ const NOTICEABLE = .002;
 const DUST = 200;
 
 /** What is followed: one page on one kind of screen, and what to click to get to it. */
-export type View = { name: string; page: string; steps: string[]; screen: Screen; width: number; height: number };
+export type View = { name: string; page: string; steps: string[]; screen: Screen; width: number; height: number;
+  /** Who looks at it, when that is not the usual visitor, and the number of the view that the usual one gets. */
+  as?: Guise; of?: number };
 /** How a view looks in a version, and what changed there since the version before. */
 export type Look = { picture: boolean; changes: Change[]; differs: number; alone: boolean; open: string | null;
   /** How far down its pictures go, when there is more than the first screen. */
@@ -35,19 +38,33 @@ export type Thing = { kind: Kind; name: string; seen: [version: number, x: numbe
 /** Something wrong on a page, from the commit where it began to the one where it ended. A commit may
  * break something nobody sees, so it is not always a version: `since` is the version that was on
  * screen by then. */
-export type Trouble = { kind: ProblemKind; text: string; loud: boolean; since: number; until: number | null; began: Origin; ended: Origin | null;
+export type Trouble = { kind: ProblemKind; text: string; /** What it is about, in no language: an address, a file. */ note: string; loud: boolean; since: number; until: number | null; began: Origin; ended: Origin | null;
   /** Where it was in each version, and the commit whose picture shows it. */
   boxes: [version: number, box: Box | null, sha: string][] };
-type Origin = { sha: string; date: string; title: string };
+export type Origin = { sha: string; date: string; title: string };
 
 /** Something that a change breaks, or puts right. */
-export type Verdict = { view: number; text: string; loud: boolean; fixed: boolean; box: Box | null };
+export type Verdict = { view: number; kind: ProblemKind; note: string; text: string; loud: boolean; fixed: boolean; box: Box | null };
 
 /** A page that could not be shown, although it can be seen today. */
 export type Lost = { view: number; why: string };
 
-/** Pages are written as people say them: "about/", or "/ > Start > Settings" for a screen behind clicks. */
-export function viewsOf(pages: string[] = ['/'], phone = false): View[] {
+/** What people call a language, such as "Spanish" for "es". */
+export const tongue = (code: string): string => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code; } catch { return code; } };
+/** Pages are written as people say them: "about/", or "/ > Start > Settings" for a screen behind clicks.
+ * Everybody who sees them in another way gets views of their own, which come last. */
+export function viewsOf(pages: string[] = ['/'], phone = false, { dark = false, languages = [] }: { dark?: boolean; languages?: string[] } = {}): View[] {
+  const usual = usually(pages, phone), others: { as: Guise; name: string }[] = [...(dark ? [{ as: { dark }, name: 'dark' }] : []), ...[...new Set(languages)].map(language => ({ as: { language }, name: tongue(language) }))];
+  // The words to click on are other ones in another language, so nobody would get there.
+  return [...usual, ...others.flatMap(({ as, name }) => usual.map((v, of): View => ({ ...v, name: `${v.name} (${name})`, as, of })).filter(v => !as.language || !v.steps.length))];
+}
+/** Whether a view says nothing that the usual one does not say too. An app in the dark mostly changes as it
+ * does by day, and in another language it says the same with other words. */
+export function repeats(views: View[], looks: (Look | null)[], view: number): boolean {
+  const { of, as } = views[view]!, a = of === undefined ? null : looks[of], b = looks[view], seen = (l: Look) => l.changes.length > 0 || l.differs >= NOTICEABLE;
+  return !!a && !!b && seen(a) === seen(b) && a.changes.length === b.changes.length && a.changes.every((c, i) => c.type === b.changes[i]!.type && c.loud === b.changes[i]!.loud && (!!as?.language || c.text === b.changes[i]!.text));
+}
+function usually(pages: string[], phone: boolean): View[] {
   const screens: Screen[] = phone ? ['computer', 'phone'] : ['computer'], seen = new Set<string>();
   return pages.flatMap(text => {
     const [first = '', ...steps] = text.split(/\s+>\s+/).map(s => s.trim()), page = first.replace(/^\/+/, '') || '/', name = [page === '/' ? 'Home' : `/${page.replace(/\/$/, '')}`, ...steps].join(' > ');
@@ -115,7 +132,7 @@ export function troubles(trail: Step[]): Trouble[] {
       // What sticks out the most may change, but the page is too wide all the same.
       const item = p.kind === 'wide' ? undefined : p.item, key = (item: number | undefined) => `${mark(p)} ${item ?? ''}`, old = open.get(key(item === undefined ? undefined : was.get(item) ?? -1));
       if (next.has(key(item))) continue;
-      const trouble = old ?? { kind: p.kind, text: '', loud: isLoud(p.kind), since: version, until: null, began: from, ended: null, boxes: [] };
+      const trouble = old ?? { kind: p.kind, text: '', note: /^(link|anchor|picture|file|error|heavy)$/.test(p.kind) ? p.note ?? '' : '', loud: isLoud(p.kind), since: version, until: null, began: from, ended: null, boxes: [] };
       if (!old) all.push(trouble);
       trouble.text = tell(p, page!);
       const box = boxOf(p, page!.items), last = trouble.boxes.at(-1);
@@ -127,6 +144,15 @@ export function troubles(trail: Step[]): Trouble[] {
     open = next; before = page;
   }
   return all;
+}
+
+/** Says on pages in another language what is not translated. That takes both, so no picture knows it alone. */
+function translated(views: View[], shots: Shot[], asked: string): Shot[] {
+  for (const [i, { as, of }] of views.entries()) {
+    const shot = shots[i], usual = of === undefined ? undefined : shots[of];
+    if (as?.language && taken(shot) && taken(usual)) shot.page.problems = [...shot.page.problems.filter(p => p.kind !== 'same' && p.kind !== 'mono'), ...untranslated(usual.page, shot.page, { code: as.language, name: tongue(as.language) }, asked)];
+  }
+  return shots;
 }
 
 export class Album {
@@ -147,8 +173,8 @@ export class Album {
   miss(commit: Commit): void { this.#note(commit, Math.max(0, this.timeline.versions.length - 1), this.timeline.views.map(() => undefined)); }
 
   #file(sha: string, view: number, ending: string) {
-    const { page, steps, screen } = this.timeline.views[view]!;
-    return join(this.#dir, `${sha}-${createHash('sha256').update(`${EDITION} ${[page, ...steps].join(' > ')} ${this.#tag}${screen === 'phone' ? ' as a phone' : ''}`).digest('hex').slice(0, 8)}.${ending}`);
+    const { page, steps, screen, as } = this.timeline.views[view]!;
+    return join(this.#dir, `${sha}-${createHash('sha256').update(`${EDITION} ${[page, ...steps].join(' > ')} ${this.#tag}${screen === 'phone' ? ' as a phone' : ''}${as?.dark ? ' in the dark' : ''}${as?.language ? ` speaking ${as.language}` : ''}`).digest('hex').slice(0, 8)}.${ending}`);
   }
   /** Versions that came back look like the version they came from. */
   readonly #same = new Map<string, string>();
@@ -216,6 +242,9 @@ export class Album {
     return between(await this.#seen(known, view, newest), { png, page, rest: rest && file });
   }
 
+  /** What is on a page of a sketched commit. Null when it has no such page, nothing when nobody knows. */
+  drafted(sha: string, view: number): Page | null | undefined { const shot = this.#drafts.get(sha)?.shots[view]; return shot === undefined ? undefined : pageOf(shot); }
+
   /** Pages that can be seen today and could not be shown in a sketched commit, with the reason. */
   lost(sha: string): Lost[] {
     return (this.#drafts.get(sha)?.shots ?? []).flatMap((shot, view) => shot instanceof Error && this.#latest[view] ? [{ view, why: shot.message.split('\n')[0]! }] : []);
@@ -227,9 +256,10 @@ export class Album {
     for (const [view, shot] of (this.#drafts.get(sha)?.shots ?? []).entries()) {
       const known = this.#latest[view], now = known && this.#pages.get(`${known} ${view}`);
       if (!taken(shot) || !now) continue;
-      for (const t of troubles([{ version: 0, from, page: now }, { version: 1, from, page: shot.page }])) if (t.since === 1 || t.until === 1) out.push({ view, text: t.text, loud: t.loud, fixed: t.until === 1, box: t.boxes.at(-1)?.[1] ?? null });
+      for (const t of troubles([{ version: 0, from, page: now }, { version: 1, from, page: shot.page }])) if (t.since === 1 || t.until === 1) out.push({ view, kind: t.kind, note: t.note, text: t.text, loud: t.loud, fixed: t.until === 1, box: t.boxes.at(-1)?.[1] ?? null });
     }
-    return out;
+    // What is wrong for everybody is told once, and not again for those who see it in another way.
+    return out.filter(o => { const { of } = this.timeline.views[o.view]!; return of === undefined || !out.some(u => u.view === of && u.kind === o.kind && u.fixed === o.fixed && (u.text === o.text || !!u.note && u.note === o.note)); });
   }
 
   /** The same files got another name. What was seen of them stays. */
@@ -265,6 +295,18 @@ export class Album {
     if (!seen(a) || !seen(b)) return null;
     if (!x || !y) return x ? [whole('gone')] : y ? [whole('new')] : null;
     return (await between(await this.#seen(a, view, x), await this.#seen(b, view, y), deep)).changes;
+  }
+
+  /** Everything that is different on a page from one version to a later one, also what has no words. `was` and
+   * `is` are the versions with its pictures, or null where there was no such page. What did not open is
+   * taken as it was before. Nothing when nobody ever saw it. */
+  async net(from: number, to: number, view: number): Promise<{ changes: Change[]; differs: number; was: number | null; is: number | null } | null> {
+    const known = (version: number) => this.trail(view).findLast(s => s.version <= version && !s.dark), a = known(from), b = known(to);
+    if (!a || !b) return null;
+    const picture = (version: number) => { const i = this.timeline.versions.slice(0, version + 1).findLastIndex(v => v.looks[view]?.picture); return i < 0 ? null : i; }, was = a.page && picture(from), is = b.page && picture(to);
+    if (was === null || is === null) return { changes: was === is ? [] : [whole(is === null ? 'gone' : 'new')], differs: was === is ? 0 : 1, was, is };
+    const seen = (i: number) => { const { sha } = this.timeline.versions[i]!; return this.#seen(sha, view, this.#pages.get(`${sha} ${view}`)!); };
+    return { ...await between(await seen(was), await seen(is)), was, is };
   }
 
   /** The thing at exactly this place of a version. */
@@ -309,8 +351,16 @@ export class Album {
     return all;
   }
 
+  /** What every commit left behind on a page, the oldest first. */
+  trail(view: number): readonly Step[] { return this.#trail[view] ?? []; }
+
   /** How heavy every version is, and which commits changed that. */
   scales(view = 0): Scales { return scales(this.#trail[view] ?? [], this.timeline.versions.length); }
+
+  /** The colors, letters and buttons of all pages, on the first kind of screen and by day. */
+  taste(): Taste { return taste(this.trails(), this.timeline.versions.length); }
+  /** What every commit left behind on those pages. */
+  trails(): { view: number; trail: Step[] }[] { const { views } = this.timeline; return views.flatMap((v, view) => v.of === undefined && v.screen === views[0]?.screen ? [{ view, trail: this.#trail[view]! }] : []); }
 
   /** Everything that is or was wrong on a page, and since when. */
   checkup(view = 0): Trouble[] { return troubles(this.#trail[view] ?? []); }
@@ -323,13 +373,13 @@ export class Album {
         return await this.#seen(commit.sha, i, { ...JSON.parse(await readFile(this.#file(commit.sha, i, 'json'), 'utf8')) as Page, fold: v.height });
       } catch { return await read(i, 'none') === null ? undefined : null; }
     }));
-    if (!shots.includes(undefined)) return shots as Shot[];
+    if (!shots.includes(undefined)) return translated(views, shots as Shot[], camera.language);
     const place = await source.place(commit.sha, worker, twins);
     try {
       for (const [i, v] of views.entries()) {
         if (shots[i] !== undefined) continue;
         try {
-          const { png, rest, page } = await camera.shoot(place.at(v.page), commit.date, v.screen, v.steps);
+          const { png, rest, page } = await camera.shoot(place.at(v.page), commit.date, v.screen, v.steps, true, false, v.as);
           if (page.weight) page.weight.from = place.kind;
           await writeFile(this.#file(commit.sha, i, 'png'), png);
           if (rest) await writeFile(this.#file(commit.sha, i, 'rest.png'), rest);
@@ -342,7 +392,7 @@ export class Album {
         }
       }
     } finally { await place.stop?.(); }
-    return shots as Shot[];
+    return translated(views, shots as Shot[], camera.language);
   }
 
   #stopped = false;

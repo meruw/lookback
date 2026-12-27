@@ -8,7 +8,7 @@
 
 ![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) [![Tests](https://img.shields.io/github/actions/workflow/status/meruw/lookback/test.yml?branch=main&label=tests&color=121212)](https://github.com/meruw/lookback/actions/workflows/test.yml) ![Windows, macOS and Linux](https://img.shields.io/badge/Windows-macOS%20%7C%20Linux-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
 
-**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Online](#online) · [Map](#the-map) · [Try-outs](#try-outs) · [Pull requests](#pictures-on-every-pull-request) · [Check-up](#check-up) · [Wishes](#wishes) · [What’s new](#whats-new) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Automatic](#a-history-that-updates-itself) · [Limits](#limits)
+**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Catching up](#catching-up) · [Online](#online) · [Map](#the-map) · [Try-outs](#try-outs) · [Pull requests](#pictures-on-every-pull-request) · [What must stay](#what-must-stay) · [Check-up](#check-up) · [Style](#style) · [Wishes](#wishes) · [What’s new](#whats-new) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Automatic](#a-history-that-updates-itself) · [Limits](#limits)
 
 </div>
 
@@ -26,7 +26,9 @@ Lookback reads the history of a GitHub repository and shows it the way people sa
 
 - **One picture per version.** Commits that changed nothing visible are folded away, so the 247 commits of the app above become 28 versions worth looking at.
 - **Changes in plain words.** You read *Title "It starts with a song." now says "Choose the song"* instead of `+12 −40`, and see it circled on the picture. A new drawing or another color counts too, even when no word changed.
-- **Whole pages, phones and inner screens.** Follow several pages down to their end, on a computer and on a phone, also the ones behind a few clicks.
+- **Whole pages, phones and inner screens.** Follow several pages down to their end, on a computer and on a phone, also the ones [behind a few clicks or a form](#screens-behind-clicks-and-forms).
+- **As others see it.** Follow it [in the dark and in other languages](#in-the-dark-and-in-other-languages) too, and learn what cannot be read there or is not translated.
+- **What you missed.** See [what is different since you were here](#catching-up), or get it by mail once a week.
 - **The life of anything.** Click on a button, a title or a drawing, and see when it appeared, how it changed and when it was lost. Or [type a few words](#finding-your-way) and find every version that had them.
 - **Old versions that still run.** Open most of them in your browser and click around.
 
@@ -35,12 +37,14 @@ Lookback reads the history of a GitHub repository and shows it the way people sa
 - **Online.** See [what visitors get right now](#online), how far they are behind, and why publishing failed.
 - **A map of your app.** [Every screen at once](#the-map), how people get from one to the next, and which links lead nowhere.
 - **A check-up.** Learn which links, pictures and texts [are broken](#check-up), since when, and which commit made the app slow to load.
+- **A style guide that writes itself.** [Every color, letter and button](#style) in use, which ones are almost the same, and since when.
 - **Eyes on your project.** Watch new versions arrive while you or your agents work, and get an issue on GitHub when a button is lost.
 
 **Decide what comes next**
 
 - **A way back.** [Return to any version](#going-back), or take out a single change and keep everything after it. You see a picture of the result first, nothing is deleted, and you can undo it.
 - **Try-outs side by side.** See your app [with each branch in it](#try-outs), and keep the one you like.
+- **Things that must stay.** Point at a button and say that nobody may take it away. GitHub [puts a red sign](#what-must-stay) on every pull request that would.
 - **Pictures on every pull request.** GitHub shows [before and after](#pictures-on-every-pull-request) under each one, with what would break, so you can decide on your phone.
 - **Wishes.** Point at something, say what should be different, and [it becomes an issue](#wishes) with a picture for whoever makes the app, a person or an agent.
 
@@ -104,8 +108,10 @@ The same settings exist as options, for those who prefer to type:
 | `--restore` | Allow changes on GitHub: go back, undo one, keep a try-out, name a version, publish again, save a wish or a draft of a release. Needs write access to the repository | off |
 | `--app` | Folder of the web app, such as `apps/web` | found automatically |
 | `--env` | A file with the public settings the app needs, used as `.env.local` while building | none |
-| `--page` | Page to follow, such as `about/`, or a [screen behind clicks](#screens-behind-clicks). Repeat it to follow several | the home page |
+| `--page` | Page to follow, such as `about/`, or a [screen behind clicks](#screens-behind-clicks-and-forms). Repeat it to follow several | the home page |
 | `--phone` | Follow how the app looks on a phone too | off |
+| `--dark` | Follow how it looks [in the dark](#in-the-dark-and-in-other-languages) too | off |
+| `--also` | Follow it in another language too, such as `es`. Repeat it for several | none |
 | `--record` | Address of your app. Show it once, so that old versions have data | none |
 | `--answers` | File to keep what was recorded in | a temporary folder |
 | `--forget` | Delete what was recorded | |
@@ -119,6 +125,7 @@ The same settings exist as options, for those who prefer to type:
 | `--film` | Save the history as an animated picture in this `.gif` file and exit | off |
 | `--picture` | Save how the app looks today in this `.webp` or `.png` file, for a README, and exit | off |
 | `--readme` | Keep such a picture on GitHub, on a branch called `lookback`, and exit. Needs write access | off |
+| `--week` | Write [what changed since the last time](#catching-up) in an issue, with pictures, and exit. Needs write access | off |
 | `--share` | Save the history as a web page in this folder and exit | off |
 | `--address` | Where that page will live, so that links to it show a picture | none |
 | `--once` | Print the history and exit | off |
@@ -158,7 +165,7 @@ flowchart TB
 
 **It compares things first, and pixels second.** From each page it lists the buttons, fields, titles, links, pictures and texts a person could see, with their words, place and colors, and matches them with those of the version before. That is how it can tell a renamed button from one that is gone, or notice a button that is still there but covered by a banner. What has no words is found in the pictures themselves.
 
-**It scrolls like a person.** Many pages show things only when somebody gets there, so one tall picture taken from above would miss them. Lookback stops at every screen, waits until everything has arrived and stands still, and joins the pictures. A header that stays on top is in them once. It goes down ten screens at most.
+**It scrolls like a person.** Many pages show things only when somebody gets there, so one tall picture taken from above would miss them. Lookback stops at every screen, waits until everything has arrived and stands still, and joins the pictures. A header that stays on top is in them once. It goes down ten screens at most. In apps with a side bar, where only a box in the middle scrolls, it scrolls that box.
 
 **It does not check out old commits to show them.** Finished files are read straight from a bare clone. Each version gets an address of its own, `v<commit>.localhost`, so versions cannot see each other's data.
 
@@ -190,6 +197,8 @@ The engine also finds a thing again in other pictures, for [its life](#the-life-
 | Trying to publish again, only with `--restore` | `POST …/actions/runs/{id}/rerun-failed-jobs` |
 | Names of saved versions | `refs/lookback/saved`, and to write there, only with `--restore`, `POST …/git/tags`, `POST` and `DELETE …/git/refs` |
 | The picture for a README, only with `--readme`, in the action, or when you click for it | The branch `lookback`: `GET …/git/ref`, `POST …/git/blobs`, `trees` and `commits`, `PATCH …/git/refs` |
+| What must stay | `refs/lookback/promises`, written like the names of saved versions, and for the sign on a pull request `POST …/statuses/{sha}` |
+| The letter of the week, only with `--week` or in the action | `GET …/issues`, `POST …/issues` once, and then `POST …/issues/{number}/comments` and `PATCH …/issues/{number}`, with its pictures as for a wish |
 | Releases, on the film and for what is new | `GET …/releases`, and the tags in the copy of the repository |
 | Wishes | GraphQL, `repository.issues` |
 | Going back, only with `--restore` | `GET …/git/ref`, `POST …/git/commits`, `PATCH …/git/refs`, and a push without force |
@@ -215,15 +224,30 @@ The data stays on your computer. Before it is saved, Lookback takes out the sign
 
 A version that asks for something nobody recorded still shows a gap, and Lookback marks it.
 
-## Screens behind clicks
+## Screens behind clicks and forms
 
 Many screens have no address: people get there by clicking. Write down the way as you would say it:
 
 ```sh
 npx github:meruw/lookback you/your-app --page "/ > Start the demo > Settings"
+npx github:meruw/lookback you/your-app --page "/ > Your name: Ana > Size: Large > Next"
 ```
 
+With a colon, Lookback writes in a field, chooses from a list or ticks a box. `Enter` presses that key. The way is part of the name of the screen, so never write a password there. For a sign-in, [show it once](#apps-with-a-server-or-a-sign-in). Lookback keeps back every request that would carry what was written, so a form only leads on when the app can do that by itself or when its answer was recorded.
+
 Lookback clicks its way there in every version. It recognizes a button that was reworded, and skips a welcome message that no longer shows up. When the way is blocked, the history says which button is missing. With `--record` you do not have to write anything: Lookback watches how you get there.
+
+## In the dark, and in other languages
+
+![The history of an app, seen on a device that is dark at night. The versions of November 30 and later are dark. Next to the picture it says that a line of text is hard to read there.](docs/dark.webp)
+
+You see your app by day and in your language. Others do not. With `--dark` and `--also es`, or the same settings on the start page, every page is followed in those ways too, as **Home (dark)** and **Home (Spanish)**.
+
+- **In the dark** Lookback finds the words that disappear, which nobody notices by day.
+- **In another language** it lists what is not translated, and the commit that forgot it. Names, addresses and single words are left out, because those are often the same.
+- When a change is the same everywhere, it is told once.
+
+Lookback asks as a browser does: it says that the device is dark, or which language it wants. An app that only switches with a button of its own needs [the way to that button](#screens-behind-clicks-and-forms). [Screens behind clicks](#screens-behind-clicks-and-forms) are followed in the dark, but not in other languages, because the words to click on are other ones there. Every way of looking takes as long as the first one, so a long history takes longer.
 
 ## The life of a thing
 
@@ -238,6 +262,35 @@ Things with a name, such as buttons and titles, are followed from version to ver
 **Find words in any version** looks through everything that ever stood on the pages you follow, and through the titles of the commits. Accents and capitals do not matter. The versions that had the words light up, and a click tells the whole life of a find. It works on a shared history too.
 
 **Save this version** gives it a name of your own, such as “The one my client liked”. The names are kept on GitHub with the project, away from its tags and branches, so everybody who opens it with Lookback finds them, and no workflow takes them for a release. Removing a name leaves the version where it is.
+
+## Catching up
+
+![A page says “3 new versions since Nov 23”. Below it are two pictures, half the app of then and half the app of now, with what is gone, new and changed. Lists say what must stay and does not, what is not right since then, and how it got there.](docs/catch-up.webp)
+
+You were away, and your agents were not. **Catch up** puts the app you saw last next to the one of now. It tells what is different **in the end**: what came and went in between is only listed as the way there. It also says what broke since then, what was put right, whether something that [must stay](#what-must-stay) is gone, and which pull requests wait for you. Instead of your last visit, you can choose a week, a month or the first version.
+
+GitHub can send you the same once a week. Save this file as `.github/workflows/week.yml`:
+
+```yaml
+name: Week
+on:
+  schedule:
+    - cron: '0 7 * * 1'  # Mondays at seven, in UTC
+permissions:
+  contents: write  # keeps the pictures, away from your branches
+  issues: write    # writes the letter
+jobs:
+  week:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: meruw/lookback@v0
+        with:
+          week: true
+          publish: false
+          build: true  # only if the app has to be built
+```
+
+The first letter opens an issue, and every later one is a comment in it. GitHub sends them by mail to everybody who watches the project. When nothing that people can see happened, there is no letter, and when you close the issue, there are no more of them. In a public repository, everybody can read it.
 
 ## Online
 
@@ -258,7 +311,7 @@ People who direct an app rarely know all of it. **Map** starts at the home page 
 - A link that leads nowhere is a dashed frame, with the words people click on to get there.
 - Pages of a finished website that Lookback found no link to are listed below it.
 - Of pages that are alike, such as the posts of a blog, it opens three and counts the rest. It stops after 40.
-- It follows links, not buttons. For a screen behind a button, [write down the way](#screens-behind-clicks).
+- It follows links, not buttons. For a screen behind a button, [write down the way](#screens-behind-clicks-and-forms).
 
 ## Try-outs
 
@@ -284,6 +337,7 @@ on: pull_request
 permissions:
   contents: write       # keeps the pictures, away from your branches
   pull-requests: write  # writes the comment
+  statuses: write       # puts a sign when something that must stay would be lost
 jobs:
   looks:
     runs-on: ubuntu-latest
@@ -299,7 +353,21 @@ jobs:
 - A pull request from somebody else's copy of the project may not write, so GitHub shows the words in the summary of the run, without pictures. Never use `pull_request_target` for this: it would give the code of strangers all the rights of your project. Lookback refuses to run with it.
 - With `build: true`, the code of the pull request and the packages it installs run in that job, next to a token that may write to the repository. Install scripts are off, and a build does not get the token, but it could look for it. That is the same in any workflow that builds with these permissions. If you do not trust your packages that far, leave the workflow out and use one of the ways below.
 
-Without a workflow, `npx github:meruw/lookback you/your-app --pull 12` does the same once, and so does **Put these pictures on the pull request** in the try-outs.
+Without a workflow, `npx github:meruw/lookback you/your-app --pull 12` does the same once. **Put these pictures on the pull request** in the try-outs writes the comment, without the sign.
+
+## What must stay
+
+![Two things that must stay. The link “Prices” is red: it is gone since December 14, with the name of the commit that took it away. The button “Book” was there in every version, and says “Book a court” now.](docs/must-stay.webp)
+
+Agents tidy up, and sometimes a button that people need goes with it. Click on the thing in the history, choose **This must stay**, and say how much you mean it:
+
+- It has to be **there**. It may move and be reworded, as long as it is still the same thing. New words are always mentioned, so that you can judge yourself.
+- It has to be seen **without scrolling**, with nothing in front of it.
+- It has to say **exactly these words**.
+
+If the thing is there on a computer and on a phone, it has to stay on both. Lookback looks for it in every version, and the check-up says which commit lost it. A try-out that would lose it says so before you keep it. With [the workflow for pull requests](#pictures-on-every-pull-request), GitHub shows a green or a red sign called **Lookback: what must stay** next to each one.
+
+To make it a rule, open **Settings → Rules** on GitHub, add a rule for your main branch, and require that sign. Then nobody can merge a pull request that breaks it. Every pull request into your main branch gets the sign, except those from other people's copies of the project, because their runs may not write. When something could not be checked, for example because the workflow does not follow its page, the sign says so. What must stay is kept on GitHub with the project, away from the code, so an agent cannot change it by the way.
 
 ## Check-up
 
@@ -322,6 +390,14 @@ Whether words can be read is measured in the picture, not in the styles. That wo
 ![A large “1.4 MB”, and a bar for every version. The fourth one is red and says “+1.4 MB”. Below, a sentence names the picture that did it, and a list shows what weighs most.](docs/weight.webp)
 
 Apps get slow one commit at a time. At the end of the check-up, a bar for every version shows what people have to download before they see the first screen. The commits that made it much heavier are red, with the file that did it, also when nothing on the page changed. When a commit before it could not be shown, it says that too, because then nobody knows which of them it was. Text is counted packed, as websites send it. Versions that Lookback builds are somewhat heavier than the real ones, because their code is not made smaller. They are only compared with each other.
+
+## Style
+
+![A page says “4 pairs are almost the same”. Two greens next to each other can hardly be told apart, two texts have letters of 18 and 19 px, and two buttons have rounder and less round corners. Each has the date it came with and a button to ask for a fix.](docs/style.webp)
+
+When an app is made one request at a time, it collects a second green, a fifth size of letters and a button with rounder corners. Nobody decided that, and people feel it. **Style** lists every color, letter and button of the pages you follow, finds pairs that are almost the same, and names the commit the second one came with. **Ask for a fix** turns a pair into [a wish](#wishes) that says which one to keep.
+
+Colors are compared [as eyes see them](https://bottosson.github.io/posts/oklab/), not by their numbers. Steps of gray are often meant, so those have to be much closer before Lookback says anything, and a color that only comes about because something shines through is never blamed. Colors inside of pictures do not count.
 
 ## Wishes
 
@@ -428,15 +504,16 @@ Then open **Settings → Pages** once and choose **GitHub Actions** as the sourc
 - **Private repositories** need a paid plan for GitHub Pages. With `publish: false` they work on any plan. Remember that the page is public either way.
 - **Alerts.** With `alerts: true` and the permission `issues: write`, Lookback opens an issue when a button, a field or a page is lost, with pictures of before and after. It closes the issue when the thing is back.
 - **A picture for the README.** With `picture: true` and the permission `contents: write`, it also keeps [that picture](#a-picture-for-your-readme) up to date.
-- **More settings:** `phone` (on by default), `pages`, `app`, `language`, `settings`, `answers` and `max`. They are explained in [`action.yml`](action.yml). A file for `answers` becomes part of your repository, so record it with made-up data.
+- **A letter every week.** With `week: true` and the permissions `issues: write` and `contents: write`, it also writes [what changed](#catching-up), at most once in a week.
+- **More settings:** `phone` (on by default), `dark`, `languages`, `pages`, `app`, `language`, `settings`, `answers` and `max`. They are explained in [`action.yml`](action.yml). A file for `answers` becomes part of your repository, so record it with made-up data.
 
 ## Privacy and safety
 
-- Lookback runs on your computer and only answers to your computer. It uploads nothing, except what you confirm: a commit when you change the project, a name for a version, or pictures with an issue, a draft of a release, a comment on a pull request or for a README. As a GitHub Action it runs on GitHub instead, and publishes the page if you let it.
-- Without `--restore`, or the same setting on the start page, it cannot change your project, write a wish or save a draft. Without `--alert` it writes no alerts, and without `--pull` or a click no comments.
+- Lookback runs on your computer and only answers to your computer. It uploads nothing, except what you confirm: a commit when you change the project, a name for a version, what must stay, or pictures with an issue, a draft of a release, a comment on a pull request or for a README. As a GitHub Action it runs on GitHub instead, and publishes the page if you let it.
+- Without `--restore`, or the same setting on the start page, it cannot change your project, write a wish or save a draft. Without `--alert` it writes no alerts, and without `--pull`, `--week` or a click no comments.
 - The check-up and the map ask for the pages that the app links to, on the same website only, without signing in and without addresses that look like signing out or deleting.
 - **Online** opens your website as a visitor would. It reads, and never sends or clicks anything. What you recorded is not used there.
-- While it takes pictures, old versions may load fonts, scripts and images from the web, but their background requests to other sites are blocked. Nothing is ever sent, not even to the app itself, so clicking through it cannot change or delete anything. **Open version** runs the old page normally, without that block.
+- While it takes pictures, old versions may load fonts, scripts and images from the web, but their background requests to other sites are blocked. They get no connection that stays open either. Nothing is ever sent, not even to the app itself, so clicking through it and filling in its forms cannot change or delete anything. **Open version** runs the old page normally, without that block.
 - Builds get none of your tokens or settings, and install scripts are off. They are not isolated from your computer, though.
 - The interface loads its typeface from Google Fonts.
 
@@ -444,9 +521,10 @@ Then open **Settings → Pages** once and choose **GitHub Actions** as the sourc
 
 Lookback is an early prototype.
 
-- It clicks, but it does not type. A screen behind a form cannot be followed, except a sign-in that you [showed it](#apps-with-a-server-or-a-sign-in).
+- It fills in a form, but it never sends one. What a server would answer has to be [recorded](#apps-with-a-server-or-a-sign-in).
 - A drawing that is redrawn from scratch counts as another drawing.
-- Its pictures go down ten screens. A page that scrolls inside of a box, as some apps with a side bar do, shows only its first screen, and so does a page that a phone has to shrink. Animations are not followed.
+- Its pictures go down ten screens. Of several boxes that scroll next to each other, only the largest one is followed. A page that a phone has to shrink shows only its first screen. Animations are not followed.
+- Something that must stay is recognized by its words. When they changed since, a pull request may not be able to find it. Then the sign is green and says so. In the history, **Keep the new words** puts that right.
 - The timeline follows the main line of the default branch. Work on other branches is in [Try-outs](#try-outs) until it is merged.
 - The check-up looks at the pages you follow, and knows since when something is wrong. The map looks at every page it can reach, but only at today.
 - Many published copies ask for a sign-in or have been deleted. Those versions need `--build`.
@@ -495,6 +573,9 @@ The tests need Chrome or Edge and never touch a real repository. On GitHub they 
 | [`src/saved.ts`](src/saved.ts) | Names for versions, kept on GitHub |
 | [`src/weight.ts`](src/weight.ts), [`web/weight.js`](web/weight.js) | How heavy every version is, and what made it so |
 | [`src/portrait.ts`](src/portrait.ts) | The picture for a README |
+| [`src/promises.ts`](src/promises.ts), [`web/promises.js`](web/promises.js) | What must stay, and the sign on pull requests |
+| [`src/style.ts`](src/style.ts), [`web/style.js`](web/style.js) | Colors, letters and buttons, and what is almost the same |
+| [`src/digest.ts`](src/digest.ts), [`web/since.js`](web/since.js) | What happened since the last visit, and the letter of the week |
 | [`src/atlas.ts`](src/atlas.ts), [`web/map.js`](web/map.js) | Walks through the app and draws the map |
 | [`src/tryouts.ts`](src/tryouts.ts) | Puts each branch together with the app of today |
 | [`src/pull.ts`](src/pull.ts) | Says on a pull request how the app would look with it |

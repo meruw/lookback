@@ -12,7 +12,7 @@ import type { Place, Source } from './source.ts';
 import type { Turn } from './turn.ts';
 
 /** Raise when a change in capture.ts makes old pictures outdated. */
-const EDITION = 3;
+const EDITION = 4;
 /** Many apps have more pages than anybody could look at. Of those that are alike, a few are enough: this
  * many from the same page, and this many in the whole app. */
 const FOLDER = 90, MOST = 40, ALIKE = 3, KIN = 8, ORPHANS = 6, AT_ONCE = 3;

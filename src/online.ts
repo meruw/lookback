@@ -120,7 +120,7 @@ export class Lookout {
         const address = new URL(`./${v.page.replace(/^\//, '')}`, url.replace(/\/?$/, '/')).href;
         try {
           // On the day of the picture it is compared with, so that a page with a date does not look changed.
-          const shot = await camera.shoot(address, this.#album.day, v.screen, [], true, true), found = await this.#album.against(shot, view);
+          const shot = await camera.shoot(address, this.#album.day, v.screen, [], true, true, v.as), found = await this.#album.against(shot, view);
           this.#pictures.set(view, { png: shot.png, rest: shot.rest });
           this.now.seen.push({ view, state: found && (found.changes.length || found.differs >= .002) ? 'differs' : 'same', changes: found?.changes ?? [], tall: shot.page.rest ? shot.page.tall : null, why: null, data: recorded || versions.at(-1)!.looks[view]?.alone === true });
         } catch (e) { if (this.#stopped) return; this.now.seen.push({ view, state: 'failed', changes: [], tall: null, data: false, why: (e instanceof Error ? e.message : String(e)).split('\n')[0]! }); }

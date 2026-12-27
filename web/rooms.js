@@ -5,7 +5,7 @@
 const L = window.lookback, {$, esc, count, day} = L, LABEL = {gone: 'Gone', new: 'New', changed: 'Changed'};
 document.querySelector('main').insertAdjacentHTML('afterend', '<section id="room" hidden></section>');
 $('also').insertAdjacentHTML('beforebegin', '<ul id="chk" hidden></ul>');
-document.body.insertAdjacentHTML('beforeend', `<dialog id="keep" aria-labelledby="keept"><h2 id="keept"></h2><p id="keepn"></p><p class="warn" id="keepd">This also changes the database setup. Files change, saved data does not, so check with whoever takes care of the data first.</p><p>Your app of now and this change are put together. It becomes a new version on GitHub, and you can take it back.</p><p class="mute">If the project publishes itself from GitHub, visitors will see it in a few minutes.</p><form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Keep it</button></form></dialog>
+document.body.insertAdjacentHTML('beforeend', `<dialog id="keep" aria-labelledby="keept"><h2 id="keept"></h2><p id="keepn"></p><p class="warn" id="keepv" hidden></p><p class="warn" id="keepd">This also changes the database setup. Files change, saved data does not, so check with whoever takes care of the data first.</p><p>Your app of now and this change are put together. It becomes a new version on GitHub, and you can take it back.</p><p class="mute">If the project publishes itself from GitHub, visitors will see it in a few minutes.</p><form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Keep it</button></form></dialog>
 <dialog id="wish" aria-labelledby="wisht"><h2 id="wisht">Ask for a change</h2><form method="dialog"><div class="in"><div><div id="wpic"><div class="paper"><img id="wimg" alt=""><img id="wrest" class="rest" alt=""><svg id="wsvg" aria-hidden="true"></svg></div></div><p class="mute" id="wwhat" role="status"></p></div><div><label for="wtext">What should be different?</label><textarea id="wtext" maxlength="2000" placeholder="Make this button bigger, so that people see it first."></textarea><p class="mute" id="wnote"></p></div></div><div class="end"><button value="no" formnovalidate>Cancel</button><button type="button" data-wish="copy">Copy for my agent</button><button type="button" class="main" data-wish="github">Save on GitHub</button></div></form></dialog>
 <dialog id="again" aria-labelledby="againt"><h2 id="againt">What is still not right?</h2><form method="dialog" style="display:block;margin:0"><textarea id="atext" aria-labelledby="againt" maxlength="2000" style="display:block;width:100%;min-height:110px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit"></textarea><p class="mute" style="margin:8px 0 0">The issue opens again on GitHub, with this as a comment.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button value="no">Cancel</button><button value="yes" class="main">Open it again</button></div></form></dialog>`);
 
@@ -20,7 +20,7 @@ const off = () => L.data.home ? 'Changes are off. Allow them in the settings of 
 const more = [];
 function nav() {
   const D = L.data, own = r => more.filter(m => m.after === r && m.has(D)).map(m => [m.name, m.title]), all = [['history', 'History'], ...own('history'), ['checkup', 'Check-up'], ...own('checkup'), ...(D.tryouts ? [['tryouts', 'Try-outs']] : []), ...(D.wishes ? [['wishes', 'Wishes']] : []), ...own('wishes'), ...own('news')];
-  const loud = wrong().some(t => t.loud), n = {checkup: gather(wrong()).reduce((n, t) => n + t.parts.length, 0), tryouts: tries?.ideas.length, wishes: wishes?.filter(w => w.state === 'open').length, ...Object.fromEntries(more.map(m => [m.name, m.count?.()]))};
+  const torn = L.promises?.broken() ?? 0, loud = torn > 0 || wrong().some(t => t.loud), n = {checkup: torn + gather(wrong()).reduce((n, t) => n + t.parts.length, 0), tryouts: tries?.ideas.length, wishes: wishes?.filter(w => w.state === 'open').length, ...Object.fromEntries(more.map(m => [m.name, m.count?.()]))};
   const html = all.map(([id, name]) => `<button data-room="${id}" aria-current="${id === room}">${name}${n[id] ? `<i class="${id === 'checkup' && loud || more.find(m => m.name === id)?.loud?.() ? 'loud' : ''}">${n[id]}</i>` : ''}</button>`).join('');
   $('rooms').hidden = !D.ready || !vs().length;
   if ($('rooms').dataset.is !== html) { $('rooms').dataset.is = html; $('rooms').innerHTML = html; }
@@ -74,9 +74,11 @@ async function examine() {
    shows on a computer and on a phone. */
 function gather(list) {
   const groups = new Map(), one = new Map(), when = t => `${t.began.sha} ${t.ended?.sha ?? ''}`;
-  for (const t of list) { const k = `${t.text} ${when(t)}`, o = one.get(k); if (o) o.views.push(t.view); else one.set(k, {...t, views: [t.view]}); }
+  /* In another language a link has another name, but it leads to the same place. */
+  const twin = t => { const {of} = L.data.views[t.view]; return of !== undefined && t.note ? [...one.values()].find(o => o.kind === t.kind && o.note === t.note && when(o) === when(t) && o.views.includes(of) && !o.views.includes(t.view)) : null; };
+  for (const t of list) { const k = `${t.text} ${when(t)}`, o = one.get(k) ?? twin(t); if (o) o.views.push(t.view); else one.set(k, {...t, views: [t.view]}); }
   for (const t of one.values()) { const k = `${t.views} ${t.kind} ${when(t)}`; groups.set(k, [...groups.get(k) ?? [], t]); }
-  const MANY = {hard: 'texts are hard to read', link: 'links lead to pages that do not exist', anchor: 'links lead to parts of the page that do not exist', picture: 'pictures do not load', cut: 'things are cut off at the edge of the screen', tiny: 'buttons are too small for a finger', mute: 'buttons have no name, so people who listen to the page cannot know what they do', file: 'files of the app are missing', heavy: 'pictures are so heavy that they take long on a phone', error: 'errors are reported by the page'};
+  const MANY = {hard: 'texts are hard to read', link: 'links lead to pages that do not exist', anchor: 'links lead to parts of the page that do not exist', picture: 'pictures do not load', cut: 'things are cut off at the edge of the screen', tiny: 'buttons are too small for a finger', mute: 'buttons have no name, so people who listen to the page cannot know what they do', file: 'files of the app are missing', heavy: 'pictures are so heavy that they take long on a phone', error: 'errors are reported by the page', same: 'texts are not translated'};
   return [...groups.values()].flatMap(g => g.length > 3 && MANY[g[0].kind] ? [{...g[0], text: `${g.length} ${MANY[g[0].kind]}`, parts: g}] : g.map(t => ({...t, parts: [t]}))).sort((a, b) => b.loud - a.loud || new Date(b.began.date) - new Date(a.began.date));
 }
 /* "Home, on a computer and on a phone". Said only when there is more than one view. */
@@ -92,11 +94,12 @@ function checkup() {
   if (!troubles) return put('<h1>Check-up</h1><p class="lead">Looking at every version…</p>');
   const now = gather(wrong()), sum = now.reduce((n, t) => n + t.parts.length, 0), old = gather(troubles.filter(t => t.until !== null)), row = (t, n, list) => `<li class="${t.loud ? 'loud' : ''}"><div class="see">${t.parts.flatMap(p => p.boxes.slice(-1)).some(([v, b]) => seen(b, t.view, v)) ? `<canvas data-of="${list} ${n}"></canvas>` : t.parts.some(p => p.boxes.at(-1)[1]) ? 'Further down the page' : 'The whole page'}</div><div><b>${esc(t.text)}</b><p>${esc(since(t))}</p>${t.parts.length > 1 ? `<details><summary class="mute">Which ones</summary><p>${t.parts.map(p => esc(p.text)).join('<br>')}</p></details>` : ''}</div><div class="do"><button data-began="${list} ${n}">See where it began</button>${list === 'now' && L.data.wishes ? `<button data-fix="${n}">Ask for a fix</button>` : ''}</div></li>`;
   const lists = checkup.lists = {now, old};
-  put(`<h1>${now.length ? `${count(sum, 'thing is', 'things are')} not right today` : 'Everything Lookback can check is fine'}</h1><p class="lead">${now.length ? 'The app opens, but people will run into this. Lookback found when each one began.' : 'Pictures load, links lead somewhere, and words can be read.'} It checks ${L.data.views.length > 1 ? 'the pages it follows' : 'the page it follows'}, not the whole app.</p>
+  const torn = L.promises?.broken() ?? 0;
+  put(`<h1>${now.length || torn ? `${count(sum + torn, 'thing is', 'things are')} not right today` : 'Everything Lookback can check is fine'}</h1><p class="lead">${now.length ? 'The app opens, but people will run into this. Lookback found when each one began.' : torn ? 'Something that you wanted to stay is not there. Everything else that Lookback can check is fine.' : 'Pictures load, links lead somewhere, and words can be read.'} It checks ${L.data.views.length > 1 ? 'the pages it follows' : 'the page it follows'}, not the whole app.</p>${L.promises?.html() ?? ''}${L.promises && now.length ? '<h2>What people run into</h2>' : ''}
     ${now.length ? `<ul class="rows">${now.map((t, n) => row(t, n, 'now')).join('')}</ul>` : ''}
     ${old.length ? `<details><summary>${count(old.length, 'problem that is', 'problems that are')} solved</summary><ul class="rows">${old.map((t, n) => row(t, n, 'old')).join('')}</ul></details>` : ''}${L.heavy?.html() ?? ''}`, () => {
-    L.heavy?.ready();
-    for (const c of document.querySelectorAll('#room canvas')) { const [list, n] = c.dataset.of.split(' '), t = lists[list][n], [v, box, sha] = t.parts.map(p => p.boxes.at(-1)).find(([v, b]) => seen(b, t.view, v)); void piece(c, sha, t.view, box, endOf(v, t.view)); }
+    L.heavy?.ready(); L.promises?.ready();
+    for (const c of document.querySelectorAll('#room canvas[data-of]')) { const [list, n] = c.dataset.of.split(' '), t = lists[list][n], [v, box, sha] = t.parts.map(p => p.boxes.at(-1)).find(([v, b]) => seen(b, t.view, v)); void piece(c, sha, t.view, box, endOf(v, t.view)); }
   });
 }
 /* Words of the app and of commits, on their way into an issue. They must not call anybody or become a
@@ -108,10 +111,11 @@ function inHistory() {
   $('chk').hidden = !html; if ($('chk').dataset.is !== html) { $('chk').dataset.is = html; $('chk').innerHTML = html; }
 }
 
-/* Two pictures of the same page, one over the other. A slider takes the upper one away. */
-function pair(base, top, V, label) {
+/* Two pictures of the same page, one over the other. A slider takes the upper one away. `rings` are places
+   on the upper one. */
+function pair(base, top, V, label, rings = []) {
   const high = Math.max(base.tall ?? V.height, top.tall ?? V.height), img = (o, alt) => `<img src="${o.src}" alt="${esc(alt)}">${o.rest ? `<img class="rest" loading="lazy" src="${o.rest}" alt="">` : ''}`;
-  return `<div class="paper" style="--p:${V.width / high};--f:${V.height / high * 100}%">${img(base, '')}<i class="top">${img(top, top.alt)}</i><div class="hand"><input type="range" min="0" max="100" value="0" aria-label="${label}"><i class="cut"></i></div></div>`;
+  return `<div class="paper" style="--p:${V.width / high};--f:${V.height / high * 100}%">${img(base, '')}<i class="top">${img(top, top.alt)}${rings.length ? `<svg viewBox="0 0 ${V.width} ${high}" aria-hidden="true">${rings.map(b => L.ring(b)).join('')}</svg>` : ''}</i><div class="hand"><input type="range" min="0" max="100" value="0" aria-label="${label}"><i class="cut"></i></div></div>`;
 }
 
 /* ---- Try-outs ---- */
@@ -141,12 +145,12 @@ function tryouts() {
   const D = L.data, V = D.views[L.view], tall = V.screen === 'phone', lead = 'Work that is not in your app yet. Each picture shows your app of today with that change in it. Drag over a picture to compare.';
   if (!tries?.read) return put(`<h1>Try-outs</h1><p class="lead">${tries?.problem ? esc(tries.problem) : 'Looking for branches and pull requests…'}</p>`);
   const card = (t, n) => {
-    const l = t.looks[L.view], shown = !!l?.picture, late = !t.made, list = late ? [] : l?.changes ?? [], others = late ? [] : D.views.map((_, i) => i).filter(i => i !== L.view && L.moved(t.looks[i])), from = [t.pull ? `Pull request #${t.pull}` : `Branch ${t.branch}`, count(t.commits, 'commit', 'commits'), day(t), t.author].join(', ');
+    const l = t.looks[L.view], shown = !!l?.picture, late = !t.made, list = late ? [] : l?.changes ?? [], others = late ? [] : L.elsewhere(t.looks), from = [t.pull ? `Pull request #${t.pull}` : `Branch ${t.branch}`, count(t.commits, 'commit', 'commits'), day(t), t.author].join(', ');
     return `<article class="card${t.state === 'waiting' ? ' busy' : ''}" data-n="${n}"><div class="pic">${shown ? pair({src: L.shot(L.last), rest: L.rest(L.last), tall: L.tall(L.last)}, {src: `/shots/${L.view}/${t.shown}.png`, rest: l.tall ? `/shots/${L.view}/${t.shown}.rest.png` : null, tall: l.tall, alt: `The app with “${t.title}”`}, V, 'Slide to see the app of now') : `<p class="none">${t.state === 'waiting' ? 'Taking its picture' : t.state === 'ready' ? 'It does not have this page.' : t.state === 'clash' ? 'It cannot be shown.' : esc(t.why ?? '')}</p>`}</div>
       <h3>${esc(t.title)}</h3><p class="mute">${esc(from)}</p>${t.state === 'clash' ? `<p>${shown ? 'This is how it looks without your newest changes. ' : ''}${esc(t.why)} Ask whoever made it to bring it up to date.</p>` : ''}
       ${list.length ? `<ul>${list.slice(0, 5).map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${LABEL[c.type]}</b><span>${esc(c.text)}</span></li>`).join('')}${list.length > 5 ? `<li><b></b><span>And ${list.length - 5} more</span></li>` : ''}</ul>` : ''}
       ${others.length ? `<p class="mute">Also different ${others.map(i => `<button class="link" data-view="${i}">${esc(places([i]))}</button>`).join(', ')}</p>` : ''}
-      ${(t.lost ?? []).map(o => `<p class="bad">${esc(places([o.view]) || 'This page')} could not be shown with it: ${esc(o.why)}</p>`).join('')}${(t.verdict ?? []).filter(o => o.view === L.view).map(o => `<p class="${o.fixed ? 'mute' : o.loud ? 'bad' : ''}">${o.fixed ? 'Solved' : 'Not right with it'}: ${esc(o.text)}</p>`).join('')}
+      ${(t.lost ?? []).map(o => `<p class="bad">${esc(places([o.view]) || 'This page')} could not be shown with it: ${esc(o.why)}</p>`).join('')}${(t.vows ?? []).filter(o => /breaks|repairs/.test(o.does)).map(o => o.does === 'breaks' ? `<p class="bad">This must stay: ${esc(o.text)}. With this, ${esc(o.why)}.</p>` : `<p class="mute">Back again, as promised: ${esc(o.text)}</p>`).join('')}${(t.verdict ?? []).filter(o => o.view === L.view).map(o => `<p class="${o.fixed ? 'mute' : o.loud ? 'bad' : ''}">${o.fixed ? 'Solved' : 'Not right with it'}: ${esc(o.text)}</p>`).join('')}
       ${/ready|same|clash/.test(t.state) && (t.made || l?.open) ? `<div class="do">${D.restores && t.made ? '<button class="main" data-keep>Keep this one</button>' : ''}${l?.open ? `<a class="btn" target="_blank" rel="noopener" href="${esc(l.open)}">Open it</a>` : ''}</div>` : ''}${D.restores && D.posts && t.pull && t.state !== 'waiting' ? posted.has(t.shown) ? `<p class="mute">${posted.get(t.shown) ? `These pictures are <a target="_blank" rel="noopener" href="${esc(posted.get(t.shown))}">on the pull request</a>.` : 'Nothing you can see changes, so there was nothing to say there.'}</p>` : /--build\b/.test(t.broken ?? '') ? '' : `<button class="link" data-post${posting ? ' disabled' : ''}>${t.looks.length ? 'Put these pictures on the pull request' : 'Say this on the pull request'}</button>` : ''}</article>`;
   };
   const notes = [tries.strangers && `${count(tries.strangers, 'pull request comes', 'pull requests come')} from other people's copies of the project. Lookback does not run their code here, so look at them on GitHub.`, tries.more && `${count(tries.more, 'older branch is', 'older branches are')} not shown.`, tries.ideas.length && !D.restores && off()].filter(Boolean);
@@ -160,6 +164,7 @@ function tryouts() {
 function keep(t) {
   const head = tries.head;
   $('keept').textContent = `Keep “${t.title}”?`; $('keepn').textContent = `${count(t.files, 'file changes', 'files change')} in ${L.data.repo}.`; $('keepd').hidden = !t.database;
+  const torn = (t.vows ?? []).filter(o => o.does === 'breaks'); $('keepv').hidden = !torn.length; $('keepv').textContent = torn.length ? `You said that this must stay: ${torn.map(o => `${o.text}. With this, ${o.why}`).join('. ')}.` : '';
   $('keep').returnValue = 'no'; $('keep').showModal();
   $('keep').onclose = async () => {
     if ($('keep').returnValue !== 'yes') return;
@@ -259,6 +264,6 @@ L.refresh = async () => {
   const D = L.data; nav(); if (!D.ready || !vs().length) return;
   const now = `${D.commits.at(-1)} ${D.views.length}`; if (now === key) return; key = now;
   for (const m of more) if (m.has(D)) void m.load?.();
-  await Promise.all([examine(), L.heavy?.load()]); inHistory(); nav(); if (room === 'checkup') show(); if (room === 'tryouts') void ask(); if (room === 'wishes') void read(); more.find(m => m.name === room)?.enter?.();
+  await Promise.all([examine(), L.heavy?.load(), D.promises && L.promises?.load()]); inHistory(); nav(); if (room === 'checkup') show(); if (room === 'tryouts') void ask(); if (room === 'wishes') void read(); more.find(m => m.name === room)?.enter?.();
 };
 }

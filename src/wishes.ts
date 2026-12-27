@@ -3,7 +3,7 @@
 // an agent, finds everything there. When it is done, Lookback shows it before and after.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Camera } from './capture.ts';
+import { told, type Camera } from './capture.ts';
 import { clip, place, WORD, type Box, type Kind } from './diff.ts';
 import type { Project } from './github.ts';
 import { plain } from './markdown.ts';
@@ -30,6 +30,8 @@ export interface Desk {
 }
 
 const MARK = 'lookback:wish', LONGEST = 2000, stamp = () => Date.now().toString(36);
+/** How somebody has to look to see what is meant. */
+const guise = ({ as }: View) => `${as?.dark ? ', on a device that is dark' : ''}${as?.language ? `, with a browser that asks for ${as.language}` : ''}`;
 const id = (v: View) => `${v.name} ${v.screen}`, where = (v: View) => `${v.name}${v.screen === 'phone' ? ', on a phone' : ''}`;
 
 export class Wishes {
@@ -60,7 +62,7 @@ export class Wishes {
     await mkdir(this.#folder, { recursive: true });
     await writeFile(file, picture);
     // An agent reads this as it is, so nothing has to be hidden from it.
-    return [wish.replaceAll('\u200b', ''), '', `Where: ${where(v)} (page ${v.page}${v.steps.length ? `, then click ${v.steps.map(s => `“${s}”`).join(', then ')}` : ''}, ${v.width} by ${v.height})`, ...(thing ? [`What: ${thing}`] : []), ...(item ? [`On the page: ${hints(item, box!)}`] : []),
+    return [wish.replaceAll('\u200b', ''), '', `Where: ${where(v)} (page ${v.page}${v.steps.length ? `, then ${told(v.steps)}` : ''}, ${v.width} by ${v.height}${guise(v)})`, ...(thing ? [`What: ${thing}`] : []), ...(item ? [`On the page: ${hints(item, box!)}`] : []),
       `Seen in: ${this.#repo}, version “${version.title}” (${version.sha.slice(0, 7)})`, `Picture${box ? ', with a red ring around it' : ''}: ${file}`].join('\n');
   }
 
@@ -76,7 +78,7 @@ export class Wishes {
 
 <details><summary>For whoever makes the change</summary>
 
-- Page \`${v.page.replace(/`/g, '')}\`${v.steps.length ? `, then click ${v.steps.map(s => `“${plain(s)}”`).join(', then ')}` : ''}, on a screen of ${v.width} by ${v.height}${item ? `\n- On the page: ${plain(hints(item, box!))}` : ''}
+- Page \`${v.page.replace(/`/g, '')}\`${v.steps.length ? `, then ${told(v.steps, plain)}` : ''}, on a screen of ${v.width} by ${v.height}${guise(v)}${item ? `\n- On the page: ${plain(hints(item, box!))}` : ''}
 - Write \`Fixes\` and the number of this issue in the message of the commit. Then it closes by itself, and Lookback shows the person before and after.
 
 </details>

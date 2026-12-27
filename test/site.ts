@@ -30,15 +30,15 @@ export class Site {
   }
 
   /** Takes the pictures of all steps. Every commit is one day later than the one before. */
-  static async make(steps: [message: string, files: Files][], { pages, phone = false, extras }: { pages?: string[]; phone?: boolean; extras?: (site: Site) => Extras } = {}): Promise<Site> {
+  static async make(steps: [message: string, files: Files][], { pages, phone = false, also, extras }: { pages?: string[]; phone?: boolean; also?: { dark?: boolean; languages?: string[] }; extras?: (site: Site) => Extras } = {}): Promise<Site> {
     const site = new Site();
     execFileSync('git', ['init', '--quiet', '--initial-branch=main', site.work]);
     const commits = steps.map(([message, files], i): Commit => ({ sha: site.put(message, files), date: new Date(Date.UTC(2026, 10, 1 + i, 12)).toISOString(), message, author: 'Test' }));
     execFileSync('git', ['clone', '--quiet', '--bare', site.work, site.origin]);
     site.project = { repo: 'test/app', branch: 'main', folder: '', base: '/', writable: true, hidden: true, url: null, live: null, commits, links: new Map() };
-    [site.repo, site.camera] = await Promise.all([Repo.open(site.origin, join(site.dir, 'repo.git')), Camera.open()]);
+    [site.repo, site.camera] = await Promise.all([Repo.open(site.origin, join(site.dir, 'repo.git')), Camera.open('en-US')]);
     site.source = new Source(site.project, site.repo, viewsOf(pages).map(v => v.page), new Builder(site.repo, site.dir));
-    site.album = new Album(join(site.dir, 'shots'), viewsOf(pages, phone));
+    site.album = new Album(join(site.dir, 'shots'), viewsOf(pages, phone, also));
     site.host = await serve(site.project, site.source, site.album, { studio: () => Camera.open(), ...extras?.(site) });
     await site.album.fill(site.project, site.source, site.camera);
     return site;

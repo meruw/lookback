@@ -20,7 +20,7 @@ export function obstacle(repo: string, pages: Pages, page: string | null): strin
 export function command(env: NodeJS.ProcessEnv, job: { folder: string; address: string | null } | { pull: number }, settings: string | null): string[] {
   const get = (name: string) => (env[`LOOKBACK_${name}`] ?? '').trim(), yes = (name: string) => get(name) === 'true', some = (flag: string, value: string | null) => value ? [flag, value] : [];
   const what = 'pull' in job ? ['--pull', String(job.pull)] : ['--share', job.folder, ...some('--address', job.address)];
-  return [get('REPOSITORY'), ...what, ...(yes('BUILD') ? ['--build'] : []), ...(yes('PHONE') ? ['--phone'] : []), ...(yes('ALERTS') && !('pull' in job) ? ['--alert'] : []), ...(yes('PICTURE') && !('pull' in job) ? ['--readme'] : []), ...get('PAGES').split(/\r?\n/).flatMap(p => some('--page', p.trim())),
+  return [get('REPOSITORY'), ...what, ...(yes('BUILD') ? ['--build'] : []), ...(yes('PHONE') ? ['--phone'] : []), ...(yes('DARK') ? ['--dark'] : []), ...get('LANGUAGES').split(/[\s,;]+/).flatMap(l => some('--also', l)), ...(yes('ALERTS') && !('pull' in job) ? ['--alert'] : []), ...(yes('PICTURE') && !('pull' in job) ? ['--readme'] : []), ...(yes('WEEK') && !('pull' in job) ? ['--week'] : []), ...get('PAGES').split(/\r?\n/).flatMap(p => some('--page', p.trim())),
     ...some('--app', get('APP')), ...some('--lang', get('LANGUAGE')), ...some('--env', settings), ...some('--answers', get('ANSWERS')), ...('pull' in job ? [] : some('--max', get('MAX')))];
 }
 

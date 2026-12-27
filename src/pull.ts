@@ -6,13 +6,15 @@ import type { Box, Change } from './diff.ts';
 import type { Project } from './github.ts';
 import { plain } from './markdown.ts';
 import { Refusal } from './turn.ts';
-import type { Album, View } from './timeline.ts';
+import { repeats, type Album, type View } from './timeline.ts';
 import type { Idea } from './tryouts.ts';
 
 /** The part of GitHub that this needs. */
 export interface Desk {
   /** The comment that Lookback wrote there before. */
   said(pull: number): Promise<number | null>;
+  /** Puts a sign next to a commit, which everybody sees on its pull request. */
+  judge?(sha: string, state: 'success' | 'failure', text: string, url: string | null): Promise<void>;
   /** Writes a comment, or a new text in an older one. Answers with its address. */
   say(pull: number, body: string, comment: number | null): Promise<string>;
   keepAll(pictures: { name: string; data: Buffer }[]): Promise<string[]>;
@@ -39,11 +41,15 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
   const end = (body: string[]) => `${body.join('\n\n')}\n\n<sub>Pictures by [Lookback](https://github.com/meruw/lookback) of ${after}${idea.made ? `, together with the newest version of ${plain(project.branch)}` : ''}. \`npx github:meruw/lookback ${project.repo}\` opens both on your computer.</sub>\n${MARK}`;
   const clash = idea.state === 'clash' ? [`> [!NOTE]\n> ${plain(idea.why ?? 'The app changed in the same places since then.')} So this is about the branch by itself, without the newest changes.`] : [];
   if (idea.state === 'failed' || idea.broken !== null) return { pictures, text: end([`### With this pull request, the app cannot be shown`, ...clash, plain(tidy(idea.broken ?? idea.why ?? 'It did not open.'))]) };
-  if (idea.state === 'same' && !idea.verdict.length && !idea.lost.length) return null;
+  const torn = idea.vows.filter(v => v.does === 'breaks'), mended = idea.vows.filter(v => v.does === 'repairs');
+  if (idea.state === 'same' && !idea.verdict.length && !idea.lost.length && !torn.length) return null;
 
   const seen = views.map((v, view) => ({ v, view, look: idea.looks[view] ?? null, verdict: idea.verdict.filter(o => o.view === view), lost: idea.lost.find(l => l.view === view) ?? null }));
-  const moved = seen.filter(({ look, verdict, ...s }) => look && (look.changes.length || look.differs >= .002) || verdict.length || s.lost);
-  if (!moved.length) return null;
+  const moved = seen.filter(({ look, verdict, view, ...s }) => look && (look.changes.length || look.differs >= .002) && !repeats(views, idea.looks, view) || verdict.length || s.lost);
+  if (!moved.length && !torn.length) return null;
+  // What somebody said must stay comes first, before anything that is only different.
+  const calm = idea.vows.filter(v => v.does === 'keeps'), renamed = idea.vows.filter(v => v.says), blind = idea.vows.filter(v => v.does === 'still' || v.does === 'unsure');
+  const vows = [...(torn.length ? [`> [!CAUTION]\n> **${torn.length === 1 ? 'Something that must stay would be lost' : `${torn.length} things that must stay would be lost`}**\n${torn.map(v => `> - ${plain(v.text)}: ${plain(v.why ?? '')}`).join('\n')}`] : []), ...(mended.length ? [mended.map(v => `- Back again, as promised: ${plain(v.text)}`).join('\n')] : [])];
   for (const [n, { v, view, look, verdict, lost: dark }] of moved.entries()) {
     const changes = look?.changes ?? [], boxes = (which: (c: Change) => boolean, of: (c: Change) => Box[] | undefined) => changes.filter(which).flatMap(c => of(c) ?? []).filter(b => b[2] * b[3] < v.width * v.height * .6);
     const fresh = boxes(c => c.type !== 'gone', c => c.boxes), lost = boxes(c => c.type === 'gone', c => c.boxes), wrong = verdict.filter(o => !o.fixed);
@@ -65,8 +71,8 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
     if (right.length) part.push(right.slice(0, LINES).map(o => `- Solved: ${plain(o.text)}`).join('\n'));
     lines.push(part.join('\n\n'));
   }
-  const still = seen.filter(s => s.look && !moved.includes(s)).map(s => place(s.v));
-  return { pictures, text: end(['### How your app looks with this pull request', ...clash, ...lines, ...(still.length ? [`Nothing changes on ${still.map(plain).join('; ')}.`] : [])]) };
+  const still = seen.filter(s => s.look && !moved.includes(s) && !repeats(views, idea.looks, s.view)).map(s => place(s.v));
+  return { pictures, text: end(['### How your app looks with this pull request', ...clash, ...vows, ...lines, ...(!torn.length && calm.length ? [`What must stay is still there: ${calm.length === 1 ? plain(calm[0]!.text) : `${calm.length} things`}.`] : []), ...(renamed.length || blind.length ? [[...renamed.map(v => `- ${plain(v.text)}: it says “${plain(v.says!)}” now`), ...blind.map(v => `- ${v.does === 'still' ? 'Not right before either' : 'Could not be checked'}: ${plain(v.text)}: ${plain(v.why ?? '')}`)].join('\n')] : []), ...(still.length ? [`Nothing changes on ${still.map(plain).join('; ')}.`] : [])]) };
 }
 
 /** Takes the pictures of a letter, with rings around what is gone on one side and what is new on the other. */

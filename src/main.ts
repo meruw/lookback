@@ -23,6 +23,7 @@ const HELP = `Lookback shows what an app looked like at every commit.
   --record <url>     Show your app once, signed in, so that old versions have data
   --answers <file>   Keep what was recorded in this file
   --forget           Delete what was recorded
+  --week             Write on GitHub what changed since the last time, with pictures, and exit
   --share <folder>   Save the history as a web page and exit
   --address <url>    Where that page will live, so that links to it show a picture
   --film <file.gif>  Save the history as an animated picture and exit
@@ -31,8 +32,11 @@ const HELP = `Lookback shows what an app looked like at every commit.
   --app <folder>     Folder of the web app, such as apps/web
   --env <file>       Public settings the app needs while building
   --page <path>      Page to follow, such as about/. Repeat it to follow several.
-                     A screen behind clicks is written "/ > Start > Settings"
+                     A screen behind clicks is written "/ > Start > Settings",
+                     and one behind a form "/ > Your name: Ana > Next"
   --phone            Follow how it looks on a phone too
+  --dark             Follow how it looks in the dark too
+  --also <language>  Follow it in another language too, such as es. Repeat it for several
   --lang <language>  Language to ask the app for, such as en-US
   --max <number>     How many commits to go back (100, at most 1000)
   --jobs <number>    How many versions to prepare at the same time (at most 16)
@@ -49,9 +53,9 @@ const { values, positionals } = (() => {
     return parseArgs({
       allowPositionals: true,
       options: {
-        page: { type: 'string', multiple: true }, phone: { type: 'boolean', default: false }, max: { type: 'string', default: '100' }, port: { type: 'string' }, once: { type: 'boolean', default: false },
+        page: { type: 'string', multiple: true }, phone: { type: 'boolean', default: false }, dark: { type: 'boolean', default: false }, also: { type: 'string', multiple: true }, max: { type: 'string', default: '100' }, port: { type: 'string' }, once: { type: 'boolean', default: false },
         build: { type: 'boolean', default: false }, app: { type: 'string' }, env: { type: 'string' }, restore: { type: 'boolean', default: false }, jobs: { type: 'string' },
-        lang: { type: 'string' }, share: { type: 'string' }, film: { type: 'string' }, picture: { type: 'string' }, readme: { type: 'boolean', default: false }, address: { type: 'string' }, record: { type: 'string' }, answers: { type: 'string' }, forget: { type: 'boolean' }, watch: { type: 'boolean', default: false }, alert: { type: 'boolean', default: false }, pull: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }
+        lang: { type: 'string' }, share: { type: 'string' }, film: { type: 'string' }, picture: { type: 'string' }, readme: { type: 'boolean', default: false }, week: { type: 'boolean', default: false }, address: { type: 'string' }, record: { type: 'string' }, answers: { type: 'string' }, forget: { type: 'boolean' }, watch: { type: 'boolean', default: false }, alert: { type: 'boolean', default: false }, pull: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }
       }
     });
   } catch (e) { return stop(`${(e as Error).message.split('. ')[0]}. See --help.`); }
@@ -67,16 +71,16 @@ const whole = (name: 'max' | 'port' | 'jobs', least: number, most: number, usual
 const name = (positionals[0] ?? '').replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '').replace(/(\.git)?\/?$/, '');
 if (positionals.length && !isRepo(name)) stop(`"${positionals[0]}" is not the name of a repository. It looks like this: owner/repo`);
 const max = whole('max', 1, 1000, 100), port = whole('port', 0, 65535, 4173), jobs = values.jobs === undefined ? undefined : whole('jobs', 1, 16, 4);
-if (values.lang && !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i.test(values.lang)) stop('--lang must be a language, such as en-US.');
+for (const [name, value] of [['lang', values.lang], ...(values.also ?? []).map(l => ['also', l])]) if (value && !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i.test(value)) stop(`--${name} must be a language, such as en-US.`);
 if (values.record && !/^https?:\/\/[^\s"<>]+$/.test(values.record)) stop('--record must be the web address of your app, such as https://example.com.');
 if (values.address && !/^https?:\/\/[^\s"<>]+$/.test(values.address)) stop('--address must be a web address, such as https://example.com/history.');
 const pull = values.pull === undefined ? null : Number(values.pull);
 if (pull !== null && !(Number.isInteger(pull) && pull > 0)) stop('--pull must be the number of a pull request, such as 12.');
 process.on('uncaughtException', error => { if (process.env.LOOKBACK_DEBUG) console.error(error); stop(explain(error, name)); });
 
-const chosen: Settings = { build: values.build, restore: values.restore, phone: values.phone, watch: values.watch, alert: values.alert, pages: values.page, app: values.app, env: values.env, language: values.lang, answers: values.answers, max, jobs, port: values.port === undefined ? undefined : port };
+const chosen: Settings = { build: values.build, restore: values.restore, phone: values.phone, dark: values.dark, languages: values.also, watch: values.watch, alert: values.alert, pages: values.page, app: values.app, env: values.env, language: values.lang, answers: values.answers, max, jobs, port: values.port === undefined ? undefined : port };
 if (!positionals.length) {
-  if (values.once || values.share || values.film || values.picture || values.readme || values.record || values.forget || values.answers || values.alert || pull) stop('Say which project, such as owner/repo. See --help.');
+  if (values.once || values.share || values.film || values.picture || values.readme || values.week || values.record || values.forget || values.answers || values.alert || pull) stop('Say which project, such as owner/repo. See --help.');
   const host = await home(chosen, {
     mine: readMine, peek, shortcut,
     record: async (name, address, language) => { const book = bookOf(name); await mkdir(dirname(book), { recursive: true }); return record(address, book, { language }); },
@@ -97,9 +101,11 @@ async function picture(pull: number): Promise<void> {
   const session = await Session.open(name, { ...chosen, max: 1, restore: false, watch: false });
   try {
     await session.filled;
-    const { url, text } = await session.pull(pull), summary = process.env.GITHUB_STEP_SUMMARY;
+    const { url, text, torn } = await session.pull(pull), summary = process.env.GITHUB_STEP_SUMMARY;
     console.log(url ? `${text}\n\nWritten on GitHub: ${url}` : text);
     if (summary) await appendFile(summary, `${text}\n`);
+    // Where no sign can be put, the run itself is the sign.
+    if (torn && process.env.GITHUB_ACTIONS) process.exitCode = 1;
   } finally { await session.close(); }
 }
 
@@ -120,7 +126,7 @@ async function project(): Promise<void> {
   }
   if (values.answers && !await Answers.read(book)) stop(`There is nothing recorded in ${book}. See --record.`);
 
-  const started = performance.now(), brief = values.once || !!folder || !!reel || !!frame || values.readme;
+  const started = performance.now(), brief = values.once || !!folder || !!reel || !!frame || values.readme || values.week;
   const session = await Session.open(name, { ...chosen, watch: values.watch && !brief }, text => { console.log(text); });
   const { project, album, camera, host, answers } = session;
   console.log(`Lookback is open at http://localhost:${host.port}`);
@@ -148,6 +154,8 @@ async function project(): Promise<void> {
       for (const p of all) console.log(`   since ${p.began.date.slice(0, 10)}  ${p.began.sha.slice(0, 7)}  ${p.text}`);
     }
   }
+  const torn = values.once ? (await session.promises.list().catch(() => [])).filter(p => p.state === 'broken') : [];
+  if (torn.length) console.log(`\nWhat must stay and does not\n${torn.map(p => `   since ${p.since!.date.slice(0, 10)}  ${p.since!.sha.slice(0, 7)}  ${p.text}: ${p.why}`).join('\n')}`);
   if (folder && !t.versions.length) stop(`There is nothing to share. ${t.failed[0]?.why ?? 'This project has no web page to open.'}`);
   if (values.alert && !folder && t.versions.length) await session.alert();
   if (folder && t.versions.length) {
@@ -165,6 +173,11 @@ async function project(): Promise<void> {
   if (values.readme && t.versions.length) {
     // As with alerts: the page is worth publishing, whatever happens to the picture.
     await session.hang().then(fresh => { console.log(`\n${fresh ? 'The picture for the README is up to date again' : 'The picture for the README did not change'}: ${address(name)}\n${warning(project, answers !== null)}`); }, (e: unknown) => { console.error(`The picture for the README could not be put on GitHub. ${explain(e, name)}`); });
+  }
+  if (values.week && t.versions.length) {
+    // Whatever starts this run, a letter more than once a week would be too many. Only a person may ask for one.
+    const often = !!process.env.GITHUB_ACTIONS && process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch';
+    await session.week(often ? 6.5 : 0).then(({ url, text }) => { console.log(`\n${text}${url ? `\n\nOn GitHub: ${url}` : ''}`); }, (e: unknown) => { console.error(`The letter of this week could not be written. ${explain(e, name)}`); });
   }
   if (reel) {
     if (!t.versions.length) stop(`There is nothing to film. ${t.failed[0]?.why ?? 'This project has no web page to open.'}`);

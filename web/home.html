@@ -74,14 +74,16 @@ dialog textarea,dialog label.f input,dialog select{display:block;width:100%;marg
   <form method="dialog">
     <div id="set">
       <label class="opt"><input type="checkbox" name="phone"><b>Show it on a phone too</b><span>Things often break only there.</span></label>
+      <label class="opt"><input type="checkbox" name="dark"><b>Show it in the dark too</b><span>As people see it whose device is dark at night.</span></label>
       <label class="opt" id="ob"><input type="checkbox" name="build"><b>Build it on this computer</b><span></span></label>
       <label class="opt"><input type="checkbox" name="watch"><b>Keep looking for new versions</b><span>They appear by themselves while you or an agent work.</span></label>
       <label class="opt" id="or"><input type="checkbox" name="restore"><b>Let me change the app from here</b><span></span></label>
     </div>
     <details><summary>More</summary>
-      <label class="f">Screens to follow<span>One per line. For a screen behind clicks, write the way: / &gt; Start &gt; Settings</span><textarea name="pages" rows="2" placeholder="/"></textarea></label>
+      <label class="f">Screens to follow<span>One per line. For a screen behind clicks, write the way: / &gt; Start &gt; Your name: Ana &gt; Next</span><textarea name="pages" rows="2" placeholder="/"></textarea></label>
       <label class="f">How far to go back<select name="max"><option value="100">100 commits</option><option value="250">250 commits</option><option value="1000">1000 commits</option></select></label>
       <label class="f">Language to ask the app for<span>Such as en-US, if it speaks several.</span><input name="language" placeholder="The one of this computer"></label>
+      <label class="f">Other languages to follow<span>Such as es, fr. Lookback also finds what is not translated.</span><input name="languages" placeholder="None"></label>
       <div id="rec"><label class="f">Is it empty without its server, or behind a sign-in?<span>Show it once in a window. Old versions get the same data, which stays on this computer.</span><input id="addr" placeholder="https://your-app.com" inputmode="url" autocomplete="off"></label><button type="button" id="show">Show it once</button></div>
     </details>
     <p id="dwhy" role="status" hidden></p>
@@ -117,8 +119,8 @@ async function load() {
 async function ask(name, more = {}) {
   const known = H.recent.find(r => same(r.name, name)), s = {...H.usual, ...known?.settings, ...more}; chosen = name; base = s;
   $('name').textContent = name; $('about').textContent = 'Having a look at it…'; tell($('dwhy')); $('go').disabled = false; $('go').textContent = known ? 'Open with these' : 'Open';
-  for (const k of ['phone', 'build', 'watch', 'restore']) form.elements[k].checked = !!s[k];
-  form.elements.restore.disabled = false; form.elements.pages.value = (s.pages ?? []).join('\n'); for (const o of form.elements.max.querySelectorAll('[data-own]')) o.remove(); if (s.max && ![100, 250, 1000].includes(s.max)) form.elements.max.insertAdjacentHTML('afterbegin', `<option data-own value="${+s.max}">${+s.max} commits</option>`); form.elements.max.value = s.max ?? 100; form.elements.language.value = s.language ?? ''; $('addr').value = '';
+  for (const k of ['phone', 'dark', 'build', 'watch', 'restore']) form.elements[k].checked = !!s[k];
+  form.elements.restore.disabled = false; form.elements.pages.value = (s.pages ?? []).join('\n'); for (const o of form.elements.max.querySelectorAll('[data-own]')) o.remove(); if (s.max && ![100, 250, 1000].includes(s.max)) form.elements.max.insertAdjacentHTML('afterbegin', `<option data-own value="${+s.max}">${+s.max} commits</option>`); form.elements.max.value = s.max ?? 100; form.elements.language.value = s.language ?? ''; form.elements.languages.value = (s.languages ?? []).join(', '); $('addr').value = '';
   $('ob').lastElementChild.innerHTML = 'Needed by apps made with React, Vite, Next.js and similar. It runs the code of the project, so do it only if you trust it.'; $('or').lastElementChild.textContent = 'Go back, undo one change, keep a try-out, save a wish. It asks every time, and nothing is ever deleted.';
   if (!$('up').open) $('up').showModal();
   const p = await fetch(`/api/peek?name=${encodeURIComponent(name)}`).then(r => r.json()).catch(() => ({}));
@@ -129,7 +131,7 @@ async function ask(name, more = {}) {
   else if (p.page) $('ob').lastElementChild.textContent = 'This app does not need it.';
   if (!p.writable) { form.elements.restore.checked = false; form.elements.restore.disabled = true; $('or').lastElementChild.textContent = 'You cannot add to this project on GitHub.'; }
 }
-const settings = () => ({...Object.fromEntries(['phone', 'build', 'watch', 'restore'].map(k => [k, form.elements[k].checked])), pages: form.elements.pages.value.split('\n'), max: +form.elements.max.value, language: form.elements.language.value.trim(), ...(base.app && {app: base.app})});
+const settings = () => ({...Object.fromEntries(['phone', 'dark', 'build', 'watch', 'restore'].map(k => [k, form.elements[k].checked])), pages: form.elements.pages.value.split('\n'), max: +form.elements.max.value, language: form.elements.language.value.trim(), languages: form.elements.languages.value.split(/[\s,;]+/).filter(Boolean), ...(base.app && {app: base.app})});
 async function open(name, how, say) {
   say(`Opening ${name}. The first time takes a little longer.`, true);
   const got = await post('/api/open', {name, settings: how});

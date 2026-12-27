@@ -28,12 +28,14 @@ type Recent = { name: string; settings: Settings; at: string };
 
 const FIRST = 4173, FILE = () => join(CACHE, 'recent.json');
 
+const TONGUE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i;
 /** Only what the page offers, and only with the right shape. */
 export function tidy(said: unknown): Settings {
   const s = (said && typeof said === 'object' ? said : {}) as Record<string, unknown>, yes = (k: string) => s[k] === true ? { [k]: true } : {};
   const pages = Array.isArray(s.pages) ? s.pages.filter(p => typeof p === 'string').map(p => p.trim().slice(0, 200)).filter(Boolean).slice(0, 8) : [];
-  return { ...yes('build'), ...yes('phone'), ...yes('watch'), ...yes('restore'), ...(pages.length && { pages }),
-    ...(typeof s.language === 'string' && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i.test(s.language) && { language: s.language }),
+  const languages = Array.isArray(s.languages) ? [...new Set(s.languages.filter(l => typeof l === 'string').map(l => l.trim()).filter(l => TONGUE.test(l)))].slice(0, 4) : [];
+  return { ...yes('build'), ...yes('phone'), ...yes('dark'), ...yes('watch'), ...yes('restore'), ...(pages.length && { pages }), ...(languages.length && { languages }),
+    ...(typeof s.language === 'string' && TONGUE.test(s.language) && { language: s.language }),
     ...(typeof s.app === 'string' && /^[\w@.-]+(\/[\w@.-]+)*$/.test(s.app) && !s.app.split('/').includes('..') && { app: s.app }),
     ...(Number.isInteger(s.max) && (s.max as number) >= 1 && (s.max as number) <= 1000 && { max: s.max as number }) };
 }

@@ -26,7 +26,7 @@ header b{font-size:20px;font-stretch:80%;font-weight:800}
 header a{color:var(--mute);margin-right:auto;overflow-wrap:anywhere}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template-areas:"stage panel" "tools tools" "film film";grid-template-rows:1fr auto auto;gap:14px clamp(20px,2.4vw,36px);padding-top:20px}
 #left{grid-area:stage;padding-left:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:6px;align-items:center}
-#stage{position:relative;width:min(100%,calc(max(100vh - 424px,288px)*var(--r,1.6)));aspect-ratio:var(--r,1.6);border-radius:4px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--line),0 14px 34px #0003}
+#stage{position:relative;width:min(100%,calc(max(100vh - var(--used,424px),288px)*var(--r,1.6)));aspect-ratio:var(--r,1.6);border-radius:4px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--line),0 14px 34px #0003}
 #sheet{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:auto}#sheet:focus-visible{outline-offset:-3px}
 #paper{position:relative;width:100%;aspect-ratio:var(--p,1.6)}
 #paper>img,#paper>svg{position:absolute;left:0;top:0;width:100%;display:block}#paper>svg{height:100%}#paper>.rest{top:var(--f,100%)}
@@ -39,7 +39,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template
 #hover span{position:absolute;left:-2px;bottom:calc(100% + 4px);max-width:260px;padding:2px 8px;border-radius:3px;background:#121212;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hover.low span{bottom:auto;top:calc(100% + 4px)}#hover.right span{left:auto;right:-2px}
 #tip{font-size:14px;color:var(--mute)}
-#events{overflow-y:auto;border-block:1px solid var(--line);flex:0 1 auto;scrollbar-width:thin}
+#events{overflow-y:auto;border-block:1px solid var(--line);flex:none;scrollbar-width:thin}
 #events button{display:grid;grid-template-columns:62px 1fr;gap:2px 10px;width:100%;min-height:0;padding:8px 4px;border:0;border-radius:0;text-align:left;font-weight:400;justify-content:stretch;align-items:start;font-size:15px;line-height:1.35}
 #events li+li{border-top:1px solid var(--line)}#events b{font-weight:600}#events .loud b{color:var(--red)}
 #events [aria-current=true]{background:var(--soft)}
@@ -63,15 +63,15 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template
 #split:focus-visible+#bar{outline:3px solid #fff;outline-offset:2px}
 .tag{position:absolute;bottom:12px;padding:4px 10px;background:#121212;color:#fff;font-size:14px;font-weight:600;border-radius:3px;pointer-events:none}
 #ta{left:12px}#tb{right:12px}
-#under{display:flex;align-items:center;gap:20px;width:min(100%,calc((100vh - 424px)*1.6));min-width:min(100%,460px)}
+#under{display:flex;align-items:center;gap:20px;width:min(100%,calc((100vh - var(--used,424px))*1.6));min-width:min(100%,460px)}
 #play{flex:none;width:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
 #play svg{width:18px;height:18px;fill:currentColor}
 #play[aria-pressed=true] .go,#play[aria-pressed=false] .halt{display:none}
 #scrub{flex:1;height:44px;margin:0;accent-color:var(--redbg);cursor:grab}
 #mk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;white-space:nowrap;cursor:pointer}
 input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--redbg);flex:none}
-#panel{grid-area:panel;padding-right:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:12px;height:calc((100vh - 424px) + 50px);min-height:340px}
-#chg{overflow-y:auto;border-block:1px solid var(--line);flex:0 1 auto;scrollbar-width:thin}
+#panel{grid-area:panel;padding-right:clamp(16px,2.4vw,32px);display:flex;flex-direction:column;gap:12px;min-height:max(340px,calc((100vh - var(--used,424px)) + 50px))}
+#chg,#events{max-height:max(118px,calc(100vh - var(--used,424px) - 270px))}#chg{overflow-y:auto;border-block:1px solid var(--line);flex:none;scrollbar-width:thin}
 #chg:empty{display:none}
 #chg li{display:flex;gap:10px;padding:6px 4px;font-size:15px;line-height:1.35}
 #chg li+li{border-top:1px solid var(--line)}
@@ -123,7 +123,7 @@ dialog form{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 #wait{grid-column:1/-1;align-self:center;justify-self:center;max-width:560px;padding:24px;text-align:center;display:grid;gap:10px}
 @media(max-width:900px){
 main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "tools" "film" "panel";grid-template-rows:auto;gap:12px;padding-top:14px}
-#left,#panel{padding-inline:clamp(16px,2.4vw,32px)}#stage,#under{width:100%}#stage.tall{width:min(100%,calc(62vh*var(--r)))}#panel{height:auto;min-height:0}#chg{max-height:none}
+#left,#panel{padding-inline:clamp(16px,2.4vw,32px)}#stage,#under{width:100%}#stage.tall{width:min(100%,calc(62vh*var(--r)))}#panel{min-height:0}#chg{max-height:none}#events{max-height:60vh}
 }
 @media(max-width:560px){.tag{bottom:5px;padding:1px 7px;font-size:13px}#ta{left:5px}#tb{right:5px}}
 </style>
@@ -215,6 +215,10 @@ const restOf = (v, i = view) => !lk(v, i)?.tall ? null : saved ? `pictures/${lk(
 /* What another room asked to point at: these places, as long as that version is on screen. */
 let pinned = null;
 const kinds = key => [...new Set(D.views.map(v => v[key]))], moved = l => !!l && (l.changes.length > 0 || l.differs >= .002);
+/* The same change by day and in the dark, or in two languages, is told once. The server does it too. */
+const repeats = (looks, n) => { const {of, as} = D.views[n], a = looks[of], b = looks[n]; return !!a && !!b && moved(a) === moved(b) && a.changes.length === b.changes.length && a.changes.every((c, i) => c.type === b.changes[i].type && c.loud === b.changes[i].loud && (!!as.language || c.text === b.changes[i].text)); };
+/* Other views that changed in a way that the one on screen does not show. */
+const elsewhere = looks => D.views.map((_, n) => n).filter(n => n !== view && moved(looks[n]) && !repeats(looks, n) && !(D.views[view].of === n && repeats(looks, view)));
 const viewName = v => [kinds('name').length > 1 && v.name, kinds('screen').length > 1 && (v.screen === 'phone' ? 'phone' : 'computer')].filter(Boolean).join(' on a ');
 function choose(i) { view = i; paper.mine = paper.own = false; $('sheet').scrollTop = 0; things = null; life = null; seek.turn = null; $('toast').hidden = true; between = null; only = null; views(); film(); cmp ? compare() : look(); if (hunt) void seekWords(hunt.text); }
 function views() {
@@ -370,15 +374,16 @@ function look() {
   $('title').textContent = two ? 'Everything that changed in between' : a.title;
   const label = {gone: 'Gone', new: 'New', changed: 'Changed'};
   $('chg').innerHTML = list.map((c, n) => `<li class="${c.loud ? 'loud' : ''}"${c.boxes?.length ? ` data-i="${n}"${cmp ? '' : ' tabindex="0" role="button"'}` : ''}><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`).join('');
-  const rest = two || i === 0 ? [] : D.views.map((w, n) => [w, n]).filter(([, n]) => n !== view && moved(lk(a, n)));
+  const rest = two || i === 0 ? [] : elsewhere(a.looks).map(n => [D.views[n], n]);
   $('also').hidden = !rest.length; $('also').innerHTML = 'Also changed: ' + rest.map(([w, n]) => `<button class="link${lk(a, n).changes.some(c => c.loud) ? ' loud' : ''}" data-view="${n}">${esc(viewName(w))}</button>`).join(', ');
   $('unseen').textContent = two ? '' : i === 0 ? 'The first version with a page to show.' : [l && !l.changes.length && (moved(l) ? `Same content, but ${Math.max(1, Math.round(l.differs * 100))}% of the picture looks different.` : 'Nothing changed here.'), a.unseen.length && `${count(a.unseen.length, 'later commit', 'later commits')} changed nothing you can see.`].filter(Boolean).join(' ');
   $('mk').hidden = two; $('alone').hidden = !(two ? l.alone || lk(b).alone : l?.alone);
   lifeLook(a, i, two);
   const keep = document.activeElement?.id || document.activeElement?.dataset?.act;
   const canGoBack = D.restores && D.ready && a !== last();
-  $('acts').innerHTML = (life && !cmp ? `<button data-act="life">${hunt ? 'Back to what you looked for' : 'Back to the versions'}</button>` : '') + (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>` : '') + (D.saves && D.restores && D.ready && !cmp && !life && !starOf(a) ? '<button data-act="star">Save this version</button>' : '') + (cmp && a !== b ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
-    + `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${cmp ? 'Stop comparing' : 'Compare'}</button>${l?.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a>` : ''}</div>` + (D.wishes && D.ready && !cmp && l?.picture ? '<button data-act="wish">Ask for a change</button>' : '');
+  const vow = rooms.vow?.(life, i);
+  $('acts').innerHTML = (life && !cmp ? `<button data-act="life">${hunt ? 'Back to what you looked for' : 'Back to the versions'}</button>` : '') + (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>` : '') + (cmp && a !== b ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
+    + `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${cmp ? 'Stop comparing' : 'Compare'}</button>${l?.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a>` : ''}</div>` + (more => more ? `<div class="set">${more}</div>` : '')((D.saves && D.restores && D.ready && !cmp && !life && !starOf(a) ? '<button data-act="star">Save this version</button>' : '') + (vow?.button ?? '') + (D.wishes && D.ready && !cmp && l?.picture ? '<button data-act="wish">Ask for a change</button>' : '')) + (vow?.note ?? '');
   if (keep === 'cmp') document.querySelector('[data-act=cmp]').focus(); else if (keep === 'to') $('to')?.focus();
   const found = hunt && !life && !two ? hunt.hits.filter(h => h.view === view && h.seen.has(i)).flatMap(h => h.t.seen.filter(s => s[0] === i).map(s => s.slice(1, 5))) : null;
   const there = found ? [{type: 'new', boxes: found}] : pinned?.sha === a.sha && pinned.view === view ? [{type: 'new', boxes: pinned.boxes}] : life && !two ? life.at[i] ? [{type: 'new', boxes: [life.at[i]]}] : [] : list;
@@ -612,7 +617,7 @@ async function askOnly() {
   if (busy) return; busy = true; look(); say('Preparing a picture of the app without this change…', false, true);
   const a = at(sel) ?? last(), head = D.commits.at(-1), got = await post('/api/draft', {sha: a.sha, head});
   busy = false; look(); if (got.why) return say(got.why); $('toast').hidden = true;
-  const l = got.looks[view], label = {gone: 'Gone', new: 'New', changed: 'Changed'}, others = D.views.map((w, n) => [w, n]).filter(([, n]) => n !== view && moved(got.looks[n]));
+  const l = got.looks[view], label = {gone: 'Gone', new: 'New', changed: 'Changed'}, others = elsewhere(got.looks).map(n => [D.views[n], n]);
   $('suret').textContent = `Undo “${a.title}”?`;
   $('suren').textContent = `${count(got.files, 'file changes', 'files change')} in ${D.repo}.`;
   $('suna').src = shot(last()); $('suna').alt = 'The app now'; $('sunb').src = l?.picture ? `/shots/${view}/${got.sha}.png` : ''; $('sunb').alt = 'The app without this change';
@@ -690,15 +695,16 @@ async function refresh() {
 const rooms = window.lookback = {
   /* Versions that were released, and the name each release has on GitHub. */
   flags: new Map(), film,
-  $, esc, post, say, count, change, ring, viewName, when, day, moved, load, paint, spots, rest: restOf, tall: tallOf,
+  $, esc, post, say, count, change, ring, viewName, when, day, moved, elsewhere, repeats, load, paint, spots, rest: restOf, tall: tallOf,
   get data() { return D; }, get view() { return view; }, get last() { return last(); }, get shown() { return at(sel) ?? last(); },
+  history: () => look(), compares: () => cmp,
   shot, go(i, v, boxes) { if (i !== view) choose(i); cmp = false; life = null; drawn = ''; pick(v.sha); pinned = boxes?.length ? {sha: v.sha, view: i, boxes} : null; film(); look(); }
 };
 if (saved) refresh();
 else {
   document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/rooms.css">');
   const next = ([name, ...more]) => { if (!name) return refresh(); const s = document.createElement('script'); s.src = `/${name}.js`; s.onload = s.onerror = () => next(more); document.head.append(s); };
-  next(['rooms', 'weight', 'map', 'news', 'online']);
+  next(['rooms', 'since', 'weight', 'promises', 'style', 'map', 'news', 'online']);
 }
 }
 </script>

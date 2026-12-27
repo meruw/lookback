@@ -5,7 +5,7 @@
 #rooms [aria-current=true]{color:var(--ink);border-bottom-color:var(--redbg)}
 #rooms i{margin-left:7px;padding:1px 7px;border-radius:9px;background:var(--soft);color:var(--ink);font-style:normal;font-size:13px;line-height:1.4}
 #rooms i.loud{background:var(--redbg);color:#fff}
-#views.off{display:none}
+#views.off{visibility:hidden}
 #brand a{color:inherit;text-decoration:none}#brand a:hover{text-decoration:underline;text-underline-offset:4px}
 #room{flex:1;width:min(1280px,100%);margin-inline:auto;padding:26px clamp(16px,2.4vw,32px) 40px}
 #room h1{font-size:clamp(26px,3vw,38px)}
@@ -31,6 +31,7 @@
 .card .pic{position:relative;aspect-ratio:var(--r,1.6);border-radius:5px;overflow:hidden auto;scrollbar-width:thin;background:var(--soft);box-shadow:0 0 0 1px var(--line)}
 .card.now .pic{box-shadow:0 0 0 3px var(--redbg)}
 .card .top{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x,0%))}
+.card .top path{fill:none;stroke:#e0301a;stroke-width:6;stroke-linecap:round}
 .card .cut{position:absolute;inset-block:0;left:var(--x,0%);width:3px;margin-left:-1px;background:#e0301a;pointer-events:none}
 .card input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
 .card input:focus-visible~.cut{outline:3px solid var(--red);outline-offset:1px}
@@ -82,6 +83,20 @@
 .files li{display:grid;grid-template-columns:minmax(0,260px) 80px minmax(60px,1fr) 70px;gap:14px;align-items:center;padding:6px 4px;font-size:15px}.files li>:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.files li>:last-child{text-align:right;font-variant-numeric:tabular-nums}.files i{display:block;height:8px}.files i b{display:block;height:100%;border-radius:0 4px 4px 0;background:light-dark(#a9a9ad,#7b7b80)}
 .heavy table{width:100%;border-collapse:collapse;font-size:14px}.heavy th,.heavy td{padding:7px 10px 7px 0;border-top:1px solid var(--line);text-align:left;overflow-wrap:anywhere}.heavy :is(th,td):nth-child(n+3){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:640px){.files li{grid-template-columns:minmax(0,1fr) auto}.files i{grid-row:2;grid-column:1/-1}.files .mute{display:none}}
+/* What happened since the last visit. */
+.when{display:flex;align-items:center;gap:10px;margin:0 0 24px}.when select{width:auto;max-width:100%}
+.card.slim .pic{width:min(100%,270px)}
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px 40px;margin-top:14px}.lists ul{border-bottom:1px solid var(--line)}.lists li{border-top:1px solid var(--line)}.lists li>p{margin:0;padding:9px 4px;overflow-wrap:anywhere}.lists li>p.bad{color:var(--red);font-weight:650}
+.lists li button{display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 12px;width:100%;min-height:0;padding:9px 4px;border:0;border-radius:0;background:none;text-align:left;font-weight:500;line-height:1.35}.lists li button:hover{background:var(--soft)}.lists li button span{color:var(--mute);font-size:14px}
+/* What must stay. */
+.vows{margin:0 0 30px}.vows .state{font-weight:650;color:var(--ink)}.vows .loud .state{color:var(--red)}
+#vow label.opt{display:grid;grid-template-columns:20px 1fr;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}#vow label.opt span{grid-column:2;color:var(--mute);font-size:14px}#vow label.opt.off{opacity:.55;cursor:default}
+/* What the app is dressed in. */
+.dress h3{margin:22px 0 8px;font-size:15px;font-weight:650;color:var(--mute)}
+.twins{display:grid;grid-template-columns:1fr 1fr;height:118px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}.twins canvas,.twins .mute{place-self:center;max-width:100%}.twins.two{gap:1px;background:var(--line)}.twins.two>*{border-radius:3px}.rows .twins.two{height:118px;background:var(--soft)}.rows .twins.two canvas{max-height:100px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:16px 12px}.swatch{display:block;min-height:0;padding:0;border:0;background:none;text-align:left;font-weight:400;line-height:1.35}.swatch:hover{background:none}.swatch i{display:flex;align-items:flex-end;height:74px;padding:6px 10px;border-radius:6px;box-shadow:inset 0 0 0 1px light-dark(#0002,#fff3);font-style:normal;font-weight:700;margin-bottom:6px}.swatch:hover i{outline:3px solid var(--red);outline-offset:1px}.swatch b{display:block;font-weight:650;font-variant-numeric:tabular-nums}.swatch span{display:block;color:var(--mute);font-size:13px}
+.faces,.cuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:16px 14px}.faces button,.cuts button{display:block;width:100%;min-height:0;padding:0;border:0;background:none;text-align:left;font-weight:400;line-height:1.35}.faces button:hover,.cuts button:hover{background:none}.face{display:grid;place-items:center;height:92px;margin-bottom:6px;border-radius:6px;background:var(--soft);overflow:hidden}.face canvas{max-width:100%}:is(.faces,.cuts) button:hover .face{outline:3px solid var(--red);outline-offset:1px}:is(.faces,.cuts) b{display:block;font-weight:650}:is(.faces,.cuts) .mute{display:block;font-size:13px}
+.grows{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 32px;margin-top:10px}.grow p{margin:0 0 6px}.grow p b{font-size:22px;font-weight:750}.grow .bars{position:relative;inset:auto;height:84px;border-bottom:1px solid var(--mute)}
 #where-is{display:flex;gap:8px;max-width:560px;margin-top:4px}#where-is input{flex:1;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
 /* What became of the last try to publish. */
 .done.bad>b{color:var(--red);font-size:18px}.done.bad p{margin:4px 0 0;overflow-wrap:anywhere}.done .do{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -92,9 +107,11 @@
 .tell{margin-top:18px}.tell li{display:grid;grid-template-columns:20px 300px minmax(0,1fr);gap:16px;padding:18px 0;border-top:1px solid var(--line);align-items:start}.tell li:last-child{border-bottom:1px solid var(--line)}.tell li>input{margin-top:12px}
 .tell canvas{max-width:100%;border-radius:5px;background:var(--soft);box-shadow:0 0 0 1px var(--line);justify-self:center}.tell canvas[hidden]+div{grid-column:2/-1}.tell textarea{display:block;resize:vertical;font-size:17px;font-weight:600;line-height:1.35}.tell p{margin:7px 0 0}.tell label{display:flex;align-items:center;gap:8px;margin-top:9px;cursor:pointer}
 .tell .out{opacity:.55}.tell .out canvas,.tell .out label{display:none}.tell .out canvas+div{grid-column:2/-1}
+/* There are many rooms, so they get a line of their own unless the window is very wide. */
+@media(max-width:1599px){:root{--used:468px}#rooms{order:9;flex-basis:100%;margin:0 0 -10px -13px;overflow-x:auto;min-height:44px;scrollbar-width:none}}
 @media(max-width:1180px){.rows>.wide{grid-template-columns:min(100%,508px) auto}.rows>.wide>:nth-child(2){grid-row:2;grid-column:1/-1}}
 @media(max-width:900px){
-#rooms{order:9;flex-basis:100%;margin:0 0 -10px;overflow-x:auto;min-height:44px}
+#views.off{display:none}
 .rows>li,.rows .wide{grid-template-columns:minmax(0,1fr)}.rows .do{grid-auto-flow:column;justify-content:start}
 #wish .in,#wish.tall .in,#spot .in{grid-template-columns:minmax(0,1fr)}
 .news{grid-template-columns:minmax(0,1fr)}.news .end{position:static}.tell li{grid-template-columns:20px minmax(0,1fr)}.tell canvas+div{grid-column:2}

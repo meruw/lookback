@@ -3,6 +3,7 @@
 // person says so.
 import type { Camera } from './capture.ts';
 import type { Project } from './github.ts';
+import type { Vow } from './promises.ts';
 import type { Repo } from './repo.ts';
 import { quiet, some, touchesData, type Draft, type Restorer } from './restore.ts';
 import type { Source } from './source.ts';
@@ -25,6 +26,8 @@ export type Idea = {
   shown: string; files: number; database: boolean; looks: (Look | null)[];
   /** What would be wrong with it, and what it puts right. */
   verdict: Verdict[];
+  /** What it does to the things that must stay. */
+  vows: Vow[];
   /** Pages that can be seen today, but not with it. `broken` says why, when that is all of them. */
   lost: Lost[]; broken: string | null;
 };
@@ -35,7 +38,7 @@ const MOST = 12;
 const HERE = { name: 'Lookback', email: 'lookback@localhost' };
 
 export class Tryouts {
-  readonly #project: Project; readonly #repo: Repo; readonly #source: Source; readonly #album: Album; readonly #studio: () => Promise<Camera>; readonly #turn: Turn; readonly #pulls: () => Promise<Pull[]>; readonly #tidy: () => Promise<void>;
+  readonly #project: Project; readonly #repo: Repo; readonly #source: Source; readonly #album: Album; readonly #studio: () => Promise<Camera>; readonly #turn: Turn; readonly #pulls: () => Promise<Pull[]>; readonly #tidy: () => Promise<void>; readonly #vows: (sha: string) => Promise<Vow[]>;
   readonly #known = new Map<string, Idea>();
   /** The one pull request that somebody asked for by its number. */
   #alone: Idea | null = null;
@@ -45,7 +48,8 @@ export class Tryouts {
   /** `others` counts what is not shown: pull requests of strangers, and branches after the newest ones. */
   ideas: Idea[] = []; strangers = 0; more = 0; read = false; problem: string | null = null;
 
-  constructor(parts: { project: Project; repo: Repo; source: Source; album: Album; studio: () => Promise<Camera>; turn: Turn; pulls: () => Promise<Pull[]>; tidy?: () => Promise<void> }) {
+  constructor(parts: { project: Project; repo: Repo; source: Source; album: Album; studio: () => Promise<Camera>; turn: Turn; pulls: () => Promise<Pull[]>; tidy?: () => Promise<void>; vows?: (sha: string) => Promise<Vow[]> }) {
+    this.#vows = parts.vows ?? (async () => []);
     this.#project = parts.project; this.#repo = parts.repo; this.#source = parts.source; this.#album = parts.album; this.#studio = parts.studio; this.#turn = parts.turn; this.#pulls = parts.pulls; this.#tidy = parts.tidy ?? (async () => {});
   }
 
@@ -87,11 +91,13 @@ export class Tryouts {
       const base = await this.#repo.git('merge-base', head, tip).then(r => r.stdout.trim(), () => null);
       if (!base) continue;
       const pull = pulls.find(p => p.own && p.branch === branch), key = [head, tip, branch, pull?.title ?? ''].join('\n'), known = this.#known.get(key);
-      const alone: Idea = { branch, tip, head, date, author, title: pull?.title ?? (subject || branch), pull: pull?.number ?? null, commits: Number((await this.#repo.git('rev-list', '--count', `${base}..${tip}`)).stdout), state: 'waiting', why: null, made: null, shown: tip, files: 0, database: false, looks: [], verdict: [], lost: [], broken: null };
+      const alone: Idea = { branch, tip, head, date, author, title: pull?.title ?? (subject || branch), pull: pull?.number ?? null, commits: Number((await this.#repo.git('rev-list', '--count', `${base}..${tip}`)).stdout), state: 'waiting', why: null, made: null, shown: tip, files: 0, database: false, looks: [], verdict: [], vows: [], lost: [], broken: null };
       // One branch that is out of the ordinary must not hide the others.
       const idea = known ?? await this.#join(head, alone).catch((e: unknown): Idea => { if (e instanceof Refusal) throw e; return { ...alone, state: 'failed', why: 'It could not be put together with your app.' }; });
       if (!idea) continue;
       this.#known.set(key, idea); found.push(idea);
+      // Since then, somebody may have said that something else must stay.
+      if (known) await this.#judge(known);
     }
     // All at once, so that nobody ever sees ideas of one version under the name of another.
     this.ideas = found.sort((a, b) => Number(a.made === null) - Number(b.made === null));
@@ -116,7 +122,7 @@ export class Tryouts {
     const head = this.#project.commits.at(-1)!.sha, name = `refs/lookback/pull-${pull.number}`;
     await this.#mine('reading the pull request', () => this.#repo.fetch(`+refs/pull/${pull.number}/head:${name}`));
     const { stdout } = await this.#repo.git('log', '-1', '--format=%H%x00%cI%x00%an', name), [tip = '', date = '', author = ''] = stdout.trim().split('\0');
-    const alone: Idea = { branch: pull.branch, tip, head, date, author, title: pull.title, pull: pull.number, commits: Number((await this.#repo.git('rev-list', '--count', `${head}..${tip}`)).stdout), state: 'waiting', why: null, made: null, shown: tip, files: 0, database: false, looks: [], verdict: [], lost: [], broken: null };
+    const alone: Idea = { branch: pull.branch, tip, head, date, author, title: pull.title, pull: pull.number, commits: Number((await this.#repo.git('rev-list', '--count', `${head}..${tip}`)).stdout), state: 'waiting', why: null, made: null, shown: tip, files: 0, database: false, looks: [], verdict: [], vows: [], lost: [], broken: null };
     const idea = await this.#join(head, alone);
     if (!idea) return { ...alone, state: 'same', why: 'The app already has everything of it.' };
     this.#alone = idea;
@@ -141,7 +147,7 @@ export class Tryouts {
       // On the day of the picture it is compared with, so that a page with a date does not look changed.
       const date = this.#album.timeline.versions.length ? this.#album.day : idea.date;
       idea.looks = await this.#mine('taking the picture of a try-out', () => this.#album.sketch({ sha: shown, date, message: message(idea), author: idea.author }, camera, this.#source));
-      idea.verdict = this.#album.verdict(shown); idea.lost = this.#album.lost(shown);
+      idea.verdict = this.#album.verdict(shown); idea.lost = this.#album.lost(shown); await this.#judge(idea);
       if (!whole) { idea.state = 'clash'; return; }
       const seen = idea.lost.length > 0 || idea.looks.some(l => l && (l.changes.length || l.differs >= .002));
       idea.state = seen ? 'ready' : 'same'; idea.why = seen ? null : 'Nothing you can see changes.';
@@ -150,6 +156,12 @@ export class Tryouts {
       if (whole) idea.why = `It cannot be shown. ${idea.broken}`;
     }
   }
+
+  /** Asks what it does to the things that must stay. After a clash the picture is of the branch alone, and it
+   * may only be older than those. */
+  async #judge(idea: Idea): Promise<void> { if (idea.made && idea.looks.length) idea.vows = await this.#vows(idea.shown).catch(() => []); }
+  /** The same for all of them, after somebody changed what must stay. */
+  async judge(): Promise<void> { for (const idea of this.ideas) await this.#judge(idea); }
 
   /** Somebody may be changing the project, or a new version may be arriving. That goes first. */
   async #mine<T>(doing: string, job: () => Promise<T>): Promise<T> {
