@@ -306,7 +306,7 @@ export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk, OnlineDes
 
 type IssueNode = { number: number; title: string; body: string; state: string; stateReason: string | null; createdAt: string; closedAt: string | null; timelineItems: { nodes: { closer: { oid?: string; mergeCommit?: { oid: string } | null } | null }[] } };
 type Issues = { data: { repository: { issues: { nodes: IssueNode[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } } };
-const ISSUES = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){issues(first:100,after:$after,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number title body state stateReason createdAt closedAt timelineItems(last:1,itemTypes:[CLOSED_EVENT]){nodes{...on ClosedEvent{closer{...on Commit{oid}...on PullRequest{mergeCommit{oid}}}}}}pageInfo{hasNextPage endCursor}}}}`;
+const ISSUES = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){issues(first:100,after:$after,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number title body state stateReason createdAt closedAt timelineItems(last:1,itemTypes:[CLOSED_EVENT]){nodes{...on ClosedEvent{closer{...on Commit{oid}...on PullRequest{mergeCommit{oid}}}}}}}pageInfo{hasNextPage endCursor}}}}`;
 
 /** For things a repository may not have. Anything else that goes wrong is no answer, and must not be taken
  * for one. */

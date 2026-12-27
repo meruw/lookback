@@ -1,4 +1,5 @@
 // What people read when something is missing on their computer, asked to the real program.
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -49,4 +50,16 @@ test('answers of GitHub become advice', () => {
   assert.match(say('gh: API rate limit exceeded for 1.2.3.4 (HTTP 403)'), /wait/);
   assert.match(say('gh: Git Repository is empty. (HTTP 409)'), /no commits yet/);
   assert.match(say('Something nobody expected'), /^Something went wrong: Something nobody expected\n.*issues/);
+});
+test('what GitHub is asked can be read by it', () => {
+  // The other tests play GitHub, so none of them would notice.
+  const text = readFileSync(new URL('../src/github.ts', import.meta.url), 'utf8'), queries = [...text.matchAll(/(['`])(query[({][^'`]*)\1/g)].map(m => m[2]!);
+  assert.equal(queries.length, 3);
+  for (const q of queries) {
+    let deep = 0; const places: Record<string, number[]> = { nodes: [], pageInfo: [] };
+    for (const [part] of q.matchAll(/[{}]|\b(?:nodes|pageInfo)\b/g)) { if (part === '{') deep++; else if (part === '}') { deep--; assert.ok(deep >= 0, q); } else places[part]!.push(deep); }
+    assert.equal(deep, 0, q);
+    // Where a list goes on is said next to the list.
+    for (const at of places.pageInfo!) assert.ok(places.nodes!.includes(at) && at === Math.min(...places.nodes!), q);
+  }
 });
