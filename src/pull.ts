@@ -2,7 +2,7 @@
 // plain words, and what would break. There is one comment for each pull request, and it is brought up
 // to date when more work arrives.
 import type { Camera } from './capture.ts';
-import type { Box, Change } from './diff.ts';
+import { LABEL, type Box, type Change } from './diff.ts';
 import type { Project } from './github.ts';
 import { plain } from './markdown.ts';
 import { Refusal } from './turn.ts';
@@ -25,7 +25,6 @@ export const MARK = '<!-- lookback:pull -->';
 const VIEWS = 4,
   LINES = 12,
   RINGS = 8;
-const LABEL = { gone: 'Removed', new: 'Added', changed: 'Changed' };
 const place = (v: View) => `${v.name}${v.screen === 'phone' ? ', on a phone' : ''}`;
 
 type Side = { view: number; which: 'before' | 'after'; sha: string; rings: Box[]; aim: Box | null };

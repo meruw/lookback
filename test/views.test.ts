@@ -201,6 +201,7 @@ async function visit(address: string) {
     // A page that is gone is missing next to the one that was there.
     await at.locator('#film button').nth(4).click();
     await at.locator('.half:last-child .none').waitFor();
+    await at.locator('#chg li').first().waitFor();
     assert.match(await at.locator('#chg').innerText(), /Entire page/);
     await at.locator('[data-way=one]').click();
     assert.match(await at.locator('#none').innerText(), /exist in this version/);

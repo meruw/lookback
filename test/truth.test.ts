@@ -172,7 +172,7 @@ test('a way that nobody can go is told', () => {
   assert.match(lines.join('\n'), /5 commits became 3 versions[^]*“Musical chaos” wasn’t found in any version/);
   assert.match(
     history(site.album.timeline).join('\n'),
-    /Lose the photo\n Home, computer; Home > Musical chaos, computer; /
+    /Lose the photo\n Home, computer; Home > Musical chaos, computer; .*\n {3}Changed Image at the top left doesn’t load anymore/
   );
 });
 

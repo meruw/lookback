@@ -1,4 +1,5 @@
 // What the terminal says about a history: how much of it there is, every version in words, and what is not right.
+import { LABEL } from './diff.ts';
 import type { Session } from './session.ts';
 import { NOTICEABLE, repeats, type Timeline, type Trouble, type View } from './timeline.ts';
 
@@ -50,7 +51,7 @@ export function history({ views, versions }: Timeline): string[] {
       const look = v.looks[i];
       if (!look || repeats(views, v.looks, i) || (!look.changes.length && look.differs < NOTICEABLE)) continue;
       const lines = look.changes.length
-        ? look.changes.map(c => `   ${c.type.padEnd(8)}${c.text}`)
+        ? look.changes.map(c => `   ${LABEL[c.type].padEnd(8)}${c.text}`)
         : [`   Same content, but ${Math.max(1, Math.round(look.differs * 100))}% of the screenshot is different`];
       const text = lines.join('\n');
       said.set(text, [...(said.get(text) ?? []), view]);

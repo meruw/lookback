@@ -3,7 +3,7 @@
 // GitHub it becomes a letter in an issue, which GitHub sends by mail to everybody who watches the project.
 import { readFile, writeFile } from 'node:fs/promises';
 import type { Camera } from './capture.ts';
-import type { Box, Change } from './diff.ts';
+import { LABEL, type Box, type Change } from './diff.ts';
 import type { Commit, Project } from './github.ts';
 import { plain } from './markdown.ts';
 import type { Checked } from './promises.ts';
@@ -218,8 +218,7 @@ const MOST = 4,
     new Date(date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }),
   many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`,
   size = (n: number) => (n >= 999_500 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
-const where = (v: View) => `${v.name}${v.screen === 'phone' ? ', on a phone' : ''}`,
-  LABEL = { gone: 'Removed', new: 'Added', changed: 'Changed' };
+const where = (v: View) => `${v.name}${v.screen === 'phone' ? ', on a phone' : ''}`;
 type Side = { view: number; sha: string; rings: Box[]; aim: Box | null };
 
 /** The letter, or nothing when there is nothing to tell. `picture:0` stands where the address of a picture

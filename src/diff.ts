@@ -57,6 +57,8 @@ export type Page = {
   /** What it asked its own website for, and the pages it leads to. */
   reads?: string[];
 };
+/** What people read for each type of change. */
+export const LABEL = { gone: 'Removed', new: 'Added', changed: 'Changed' };
 export type Change = {
   type: 'gone' | 'new' | 'changed';
   text: string;
