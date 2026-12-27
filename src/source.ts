@@ -40,6 +40,18 @@ export class Source {
     return app ? { how: 'app', app } : { how: 'none' };
   }
 
+  /** Whether its files are shown as they are, without a build. */
+  async ready(sha: string): Promise<boolean> { return (await this.#way(sha)).how === 'ready'; }
+  /** The file that a page begins with, and the folder for files that go to visitors as they are. Nothing when
+   * the app puts its pages together from code. */
+  async page(sha: string, page: string): Promise<{ html: string; open: string } | null> {
+    const way = await this.#way(sha), { folder, base } = this.#project, files = await this.#repo.files(sha);
+    if (way.how === 'ready') { const html = await this.#repo.where(sha, folder, base, `/${bare(page)}`); return html?.endsWith('.html') ? { html, open: folder } : null; }
+    if (way.how !== 'app' || way.app.kind === 'next') return null;
+    const at = (name: string) => way.app.folder ? `${way.app.folder}/${name}` : name, html = [at('index.html'), at('public/index.html')].find(p => files.has(p));
+    return html ? { html, open: at('public') } : null;
+  }
+
   /** The same value for two commits means they look the same. Empty when there is nothing to see. */
   async print(sha: string): Promise<string> {
     const way = await this.#way(sha), files = await this.#repo.files(sha);

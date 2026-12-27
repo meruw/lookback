@@ -1,8 +1,9 @@
 // Serves the files of any commit straight from the git database: no checkouts, no builds.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
-import { dirname, extname } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { mkdir, rm } from 'node:fs/promises';
+import { dirname, extname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { Refusal } from './turn.ts';
 
@@ -89,21 +90,50 @@ export class Repo {
     return [...await this.files(sha)].filter(([path]) => path.startsWith(prefix)).map(([path, blob]) => path + blob).join('\n');
   }
 
-  async read(sha: string, folder: string, base: string, urlPath: string): Promise<Served | null> {
+  /** The file behind an address, when there is one. */
+  async where(sha: string, folder: string, base: string, urlPath: string): Promise<string | null> {
     let path: string;
     try { path = decodeURIComponent(urlPath); } catch { return null; }
     if (base !== '/' && (path + '/').startsWith(base)) path = '/' + path.slice(base.length);
     path = path.replace(/^\/+/, '');
     const files = await this.files(sha), root = folder ? folder + '/' : '';
     const hit = [path, path.replace(/\/?$/, '/index.html').replace(/^\//, ''), path + '.html'].map(p => root + p).find(p => files.has(p));
-    if (!hit) return null;
-    return { body: await this.#blob(files.get(hit)!), type: TYPES[extname(hit).toLowerCase()] ?? 'application/octet-stream' };
+    return hit ?? null;
+  }
+  async read(sha: string, folder: string, base: string, urlPath: string): Promise<Served | null> {
+    const hit = await this.where(sha, folder, base, urlPath);
+    if (hit === null) return null;
+    return { body: await this.bytes(sha, hit), type: TYPES[extname(hit).toLowerCase()] ?? 'application/octet-stream' };
   }
 
-  async text(sha: string, path: string): Promise<string> {
+  async bytes(sha: string, path: string): Promise<Buffer> {
     const id = (await this.files(sha)).get(path);
     if (!id) throw new Error(`${path} is not in this version.`);
-    return (await this.#blob(id)).toString('utf8');
+    return this.#blob(id);
+  }
+  async text(sha: string, path: string): Promise<string> { return (await this.bytes(sha, path)).toString('utf8'); }
+
+  /** Files of a commit that have this word in them, in capitals or not. */
+  async grep(sha: string, word: string, folder = ''): Promise<string[]> {
+    const { stdout } = await this.git('grep', '-I', '-l', '-z', '-i', '-F', '-e', word, sha, ...(folder ? ['--', folder] : [])).catch((e: { code?: number }) => { if (e.code === 1) return { stdout: '' }; throw e; });
+    return stdout.split('\0').filter(Boolean).map(f => f.slice(sha.length + 1));
+  }
+
+  /** The files of a commit with other ones in some places. Nobody sees them until there is a commit with them. */
+  async compose(sha: string, files: { path: string; data: Buffer }[]): Promise<string> {
+    const index = join(this.dir, `lookback-${randomBytes(6).toString('hex')}`), git = (args: string[], input?: Buffer) => { const job = run('git', ['-C', this.dir, ...args], { timeout: 120_000, env: { ...process.env, GIT_INDEX_FILE: index } }); if (input) { job.child.stdin!.on('error', () => {}); job.child.stdin!.end(input); } return job.then(r => r.stdout.trim()); };
+    try {
+      await git(['read-tree', sha]);
+      for (const { path, data } of files) {
+        const [mode = '100644'] = (await git(['ls-tree', sha, '--', path])).split(' ').filter(Boolean);
+        // Large files may live somewhere else, and only a note about them is in the project.
+        if (/: filter: lfs$/m.test(await git(['check-attr', '--source', sha, 'filter', '--', path]).catch(() => ''))) throw new Refusal('This project keeps its pictures outside of the code, with Git LFS. Lookback cannot put one there. Ask for a change instead.');
+        // A link to another file, or a project inside of the project, is not a file of its own.
+        if (!mode.startsWith('100')) throw new Error(`${path} is no file.`);
+        await git(['update-index', '--add', '--cacheinfo', `${mode},${await git(['hash-object', '-w', '--stdin'], data)},${path}`]);
+      }
+      return await git(['write-tree']);
+    } finally { await rm(index, { force: true }); }
   }
 
   #blob(id: string): Promise<Buffer> {

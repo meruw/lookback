@@ -13,9 +13,9 @@ const block = (title: string, color: string, more = '') => `<section style="heig
 const page = (parts: string[]) => `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Garden</title><style>
 body{margin:0;font:18px Arial}header{position:fixed;inset:0 0 auto;height:60px;background:#123;color:#fff;z-index:2}aside{position:sticky;top:80px;float:right;width:120px;height:90px;background:#e5b;margin:0}
 .later{opacity:0;transform:translateX(-60px);transition:all .4s}.later.in{opacity:1;transform:none}</style>
-<header><button>Menu</button></header><main><div style="height:760px;padding:90px 40px"><h1>The garden</h1><p>Everything that grows here.</p></div>${parts.join('')}</main>
+<header><button onclick="this.title='Open'">Menu</button></header><main><div style="height:760px;padding:90px 40px"><h1>The garden</h1><p>Everything that grows here.</p></div>${parts.join('')}</main>
 <script>const o = new IntersectionObserver(all => all.forEach(e => e.target.classList.toggle('in', e.isIntersecting))); document.querySelectorAll('.later').forEach(e => o.observe(e));</script>`;
-const roses = (more = '') => block('Roses', '#fff', `<aside></aside><p class="later">They open in May.</p>${more}`), trees = (color: string) => block('Trees', '#eef5ea', `<div style="width:220px;height:160px;background:${color}"></div><button class="later">Plant one</button>`), end = block('Visit us', '#f4efe6', '<p style="color:#efe9de">Open every day until six.</p><p><img loading="lazy" src="map.png" alt="A map"></p>');
+const roses = (more = '') => block('Roses', '#fff', `<aside></aside><p class="later">They open in May.</p>${more}`), trees = (color: string) => block('Trees', '#eef5ea', `<div style="width:220px;height:160px;background:${color}"></div><button class="later" onclick="this.title=1">Plant one</button>`), end = block('Visit us', '#f4efe6', '<p style="color:#efe9de">Open every day until six.</p><p><img loading="lazy" src="map.png" alt="A map"></p>');
 let site: Site;
 
 before(async () => {

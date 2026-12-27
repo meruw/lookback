@@ -1,7 +1,8 @@
 // Turns a list of commits into the versions a person would recognise by eye.
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { introduce, type Shown } from './card.ts';
 import { boxOf, isLoud, mark, tell, untranslated, type ProblemKind } from './checkup.ts';
 import { NoPage, SCREENS, type Camera, type Capture, type Guise, type Screen } from './capture.ts';
 import { comparePages, pair, type Box, type Change, type Item, type Kind, type Page } from './diff.ts';
@@ -12,7 +13,7 @@ import { taste, type Taste } from './style.ts';
 import { scales, type Scales } from './weight.ts';
 
 /** Raise when a change in capture.ts makes old pictures outdated. */
-const EDITION = 21;
+const EDITION = 23;
 /** Below this share of changed pixels, and with nothing new or gone, nobody would notice. */
 const NOTICEABLE = .002;
 /** Below the first screen, where nobody looks first, places with fewer changed points than this are edges
@@ -242,6 +243,12 @@ export class Album {
     return between(await this.#seen(known, view, newest), { png, page, rest: rest && file });
   }
 
+  /** A sketch that nobody wants. Its pictures go too. */
+  async drop(sha: string): Promise<void> {
+    if (!this.#drafts.delete(sha)) return;
+    await Promise.all(this.timeline.views.flatMap((_, view) => ['png', 'rest.png', 'json', 'none'].map(ending => rm(this.#file(sha, view, ending), { force: true }).catch(() => {}))));
+  }
+
   /** What is on a page of a sketched commit. Null when it has no such page, nothing when nobody knows. */
   drafted(sha: string, view: number): Page | null | undefined { const shot = this.#drafts.get(sha)?.shots[view]; return shot === undefined ? undefined : pageOf(shot); }
 
@@ -354,6 +361,10 @@ export class Album {
   /** What every commit left behind on a page, the oldest first. */
   trail(view: number): readonly Step[] { return this.#trail[view] ?? []; }
 
+  /** The newest commit that was looked at. It may have changed nothing that people see, and still be another one
+   * than the newest version. */
+  get newest(): string | null { return this.#trail.map(t => t.findLast(s => !s.dark)?.from.sha).find(s => s !== undefined) ?? null; }
+
   /** How heavy every version is, and which commits changed that. */
   scales(view = 0): Scales { return scales(this.#trail[view] ?? [], this.timeline.versions.length); }
 
@@ -361,6 +372,9 @@ export class Album {
   taste(): Taste { return taste(this.trails(), this.timeline.versions.length); }
   /** What every commit left behind on those pages. */
   trails(): { view: number; trail: Step[] }[] { const { views } = this.timeline; return views.flatMap((v, view) => v.of === undefined && v.screen === views[0]?.screen ? [{ view, trail: this.#trail[view]! }] : []); }
+
+  /** How every page introduces itself to those who did not open it yet. `address` is where the app is. */
+  cards(address: string | null): Shown[] { return this.trails().flatMap(({ view, trail }) => this.timeline.views[view]!.steps.length ? [] : introduce(trail, view, this.timeline.views[view]!.name, address) ?? []); }
 
   /** Everything that is or was wrong on a page, and since when. */
   checkup(view = 0): Trouble[] { return troubles(this.#trail[view] ?? []); }

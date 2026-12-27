@@ -21,7 +21,7 @@ const more = [];
 function nav() {
   const D = L.data, own = r => more.filter(m => m.after === r && m.has(D)).map(m => [m.name, m.title]), all = [['history', 'History'], ...own('history'), ['checkup', 'Check-up'], ...own('checkup'), ...(D.tryouts ? [['tryouts', 'Try-outs']] : []), ...(D.wishes ? [['wishes', 'Wishes']] : []), ...own('wishes'), ...own('news')];
   const torn = L.promises?.broken() ?? 0, loud = torn > 0 || wrong().some(t => t.loud), n = {checkup: torn + gather(wrong()).reduce((n, t) => n + t.parts.length, 0), tryouts: tries?.ideas.length, wishes: wishes?.filter(w => w.state === 'open').length, ...Object.fromEntries(more.map(m => [m.name, m.count?.()]))};
-  const html = all.map(([id, name]) => `<button data-room="${id}" aria-current="${id === room}">${name}${n[id] ? `<i class="${id === 'checkup' && loud || more.find(m => m.name === id)?.loud?.() ? 'loud' : ''}">${n[id]}</i>` : ''}</button>`).join('');
+  const html = all.map(([id, name]) => `<button data-room="${id}" aria-current="${id === (more.find(m => m.name === room)?.under ?? room)}">${name}${n[id] ? `<i class="${id === 'checkup' && loud || more.find(m => m.name === id)?.loud?.() ? 'loud' : ''}">${n[id]}</i>` : ''}</button>`).join('');
   $('rooms').hidden = !D.ready || !vs().length;
   if ($('rooms').dataset.is !== html) { $('rooms').dataset.is = html; $('rooms').innerHTML = html; }
   if (D.home && !$('brand').firstElementChild) {
@@ -78,7 +78,7 @@ function gather(list) {
   const twin = t => { const {of} = L.data.views[t.view]; return of !== undefined && t.note ? [...one.values()].find(o => o.kind === t.kind && o.note === t.note && when(o) === when(t) && o.views.includes(of) && !o.views.includes(t.view)) : null; };
   for (const t of list) { const k = `${t.text} ${when(t)}`, o = one.get(k) ?? twin(t); if (o) o.views.push(t.view); else one.set(k, {...t, views: [t.view]}); }
   for (const t of one.values()) { const k = `${t.views} ${t.kind} ${when(t)}`; groups.set(k, [...groups.get(k) ?? [], t]); }
-  const MANY = {hard: 'texts are hard to read', link: 'links lead to pages that do not exist', anchor: 'links lead to parts of the page that do not exist', picture: 'pictures do not load', cut: 'things are cut off at the edge of the screen', tiny: 'buttons are too small for a finger', mute: 'buttons have no name, so people who listen to the page cannot know what they do', file: 'files of the app are missing', heavy: 'pictures are so heavy that they take long on a phone', error: 'errors are reported by the page', same: 'texts are not translated'};
+  const MANY = {hard: 'texts are hard to read', link: 'links lead to pages that do not exist', anchor: 'links lead to parts of the page that do not exist', picture: 'pictures do not load', cut: 'things are cut off at the edge of the screen', tiny: 'buttons are too small for a finger', mute: 'buttons have no name, so people who listen to the page cannot know what they do', file: 'files of the app are missing', heavy: 'pictures are so heavy that they take long on a phone', error: 'errors are reported by the page', same: 'texts are not translated', dead: 'buttons do nothing when people press them', nowhere: 'links lead nowhere'};
   return [...groups.values()].flatMap(g => g.length > 3 && MANY[g[0].kind] ? [{...g[0], text: `${g.length} ${MANY[g[0].kind]}`, parts: g}] : g.map(t => ({...t, parts: [t]}))).sort((a, b) => b.loud - a.loud || new Date(b.began.date) - new Date(a.began.date));
 }
 /* "Home, on a computer and on a phone". Said only when there is more than one view. */
@@ -97,7 +97,7 @@ function checkup() {
   const torn = L.promises?.broken() ?? 0;
   put(`<h1>${now.length || torn ? `${count(sum + torn, 'thing is', 'things are')} not right today` : 'Everything Lookback can check is fine'}</h1><p class="lead">${now.length ? 'The app opens, but people will run into this. Lookback found when each one began.' : torn ? 'Something that you wanted to stay is not there. Everything else that Lookback can check is fine.' : 'Pictures load, links lead somewhere, and words can be read.'} It checks ${L.data.views.length > 1 ? 'the pages it follows' : 'the page it follows'}, not the whole app.</p>${L.promises?.html() ?? ''}${L.promises && now.length ? '<h2>What people run into</h2>' : ''}
     ${now.length ? `<ul class="rows">${now.map((t, n) => row(t, n, 'now')).join('')}</ul>` : ''}
-    ${old.length ? `<details><summary>${count(old.length, 'problem that is', 'problems that are')} solved</summary><ul class="rows">${old.map((t, n) => row(t, n, 'old')).join('')}</ul></details>` : ''}${L.heavy?.html() ?? ''}`, () => {
+    ${old.length ? `<details><summary>${count(old.length, 'problem that is', 'problems that are')} solved</summary><ul class="rows">${old.map((t, n) => row(t, n, 'old')).join('')}</ul></details>` : ''}${L.broke?.html() ?? ''}${L.heavy?.html() ?? ''}`, () => {
     L.heavy?.ready(); L.promises?.ready();
     for (const c of document.querySelectorAll('#room canvas[data-of]')) { const [list, n] = c.dataset.of.split(' '), t = lists[list][n], [v, box, sha] = t.parts.map(p => p.boxes.at(-1)).find(([v, b]) => seen(b, t.view, v)); void piece(c, sha, t.view, box, endOf(v, t.view)); }
   });

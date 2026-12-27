@@ -3,6 +3,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Desk } from './alerts.ts';
+import type { Desk as GuardDesk, Found, Hole, Told } from './guard.ts';
 import { MARK as WEEK, type Desk as LetterDesk } from './digest.ts';
 import { findApp, isSource } from './apps.ts';
 import type { Repo } from './repo.ts';
@@ -177,7 +178,7 @@ export async function readPull(repo: string, number: number): Promise<Pull & { o
 const ours = (c: { user: { type: string } | null; author_association: string }) => c.user?.type === 'Bot' || /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.author_association);
 
 /** Writes issues and drafts of releases, and keeps the pictures that belong to them. */
-export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk, OnlineDesk, SavedDesk, WallDesk, LetterDesk {
+export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk, OnlineDesk, SavedDesk, WallDesk, LetterDesk, GuardDesk {
   readonly #at: string; readonly #repo: string;
   constructor(repo: string) { this.#repo = repo; this.#at = `repos/${repo}/issues`; }
   async find(sha: string) { return (await api<{ number: number; body: string | null }[]>(`${this.#at}?state=all&per_page=100`)).find(i => i.body?.includes(sha) && i.body.includes('Written by [Lookback]') && !i.body.includes(`<!-- ${WEEK} `))?.number ?? null; }
@@ -278,6 +279,17 @@ export class GitHubDesk implements Desk, WishDesk, NewsDesk, PullDesk, OnlineDes
   }
   async again(run: number): Promise<void> { await send('POST', `repos/${this.#repo}/actions/runs/${run}/rerun-failed-jobs`, {}); }
 
+  async holes(): Promise<Told<Hole>> {
+    type Listed = { dependency: { package: { name: string }; scope: string | null }; security_advisory: { summary: string }; security_vulnerability: { severity: string; first_patched_version: { identifier: string } | null }; html_url: string; created_at: string };
+    const all = await warned<Listed>(`repos/${this.#repo}/dependabot/alerts?state=open&per_page=100`);
+    return { ...all, all: all.all.map(a => ({ name: a.dependency.package.name, level: a.security_vulnerability.severity, what: a.security_advisory.summary, fixed: a.security_vulnerability.first_patched_version?.identifier ?? null, url: a.html_url, making: a.dependency.scope === 'development', date: a.created_at })) };
+  }
+  async keys(): Promise<Told<Found>> {
+    // GitHub would send the keys themselves. Nobody needs them here.
+    const all = await warned<{ secret_type_display_name: string; html_url: string; created_at: string }>(`repos/${this.#repo}/secret-scanning/alerts?state=open&per_page=100&hide_secret=true`);
+    return { ...all, all: all.all.map(a => ({ name: a.secret_type_display_name, url: a.html_url, date: a.created_at })) };
+  }
+
   async releases(): Promise<Release[]> {
     const all = await api<{ tag_name: string; name: string | null; draft: boolean; published_at: string | null; html_url: string }[]>(`repos/${this.#repo}/releases?per_page=100`);
     return all.map(r => ({ tag: r.tag_name, name: r.name || r.tag_name, draft: r.draft, date: r.published_at, url: r.html_url }));
@@ -311,6 +323,16 @@ const ISSUES = `query($owner:String!,$name:String!,$after:String){repository(own
 /** For things a repository may not have. Anything else that goes wrong is no answer, and must not be taken
  * for one. */
 const maybe = <T>(path: string) => api<T>(path).catch((e: unknown) => { const why = `${(e as { stderr?: string }).stderr ?? ''} ${String(e)}`; if (/HTTP (404|403|409|410|451)/.test(why) && !/rate limit/i.test(why)) return null; throw e; });
+/** What GitHub warns about, or why it does not: because nobody turned it on, or because this person may not know. */
+async function warned<T>(path: string): Promise<Told<T>> {
+  try { return { state: 'on', all: await api<T[]>(path) }; }
+  catch (e) {
+    const why = `${(e as { stderr?: string }).stderr ?? ''} ${(e as { stdout?: string }).stdout ?? ''} ${String(e)}`;
+    if (/(is|are) disabled|not enabled/i.test(why)) return { state: 'off', all: [] };
+    if (/HTTP (40[134]|451)/.test(why) && !/rate limit/i.test(why)) return { state: 'closed', all: [] };
+    throw e;
+  }
+}
 /** For things a repository may not have, or that this session may not see. */
 const optional = <T>(path: string) => api<T>(path).catch(() => null);
 

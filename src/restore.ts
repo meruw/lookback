@@ -23,6 +23,7 @@ export type Done = { commit: Commit; sameAs: string };
 export type Draft = { commit: Commit; head: string; files: number; database: boolean };
 
 export { Refusal };
+type File = { path: string; data: Buffer };
 /** What belongs to a change and has to happen before anything else does, such as its picture. */
 type Then<T> = (made: T) => Promise<void> | void;
 
@@ -88,6 +89,20 @@ export class Restorer {
     const message = `Undo "${title}"\n\nTakes out what ${sha.slice(0, 7)} did and keeps everything that came later.\n\nMade with Lookback.`;
     const made = await this.#repo.commit(merged.tree, [head], message, me), changed = await this.#repo.changed(head, made);
     return { commit: { sha: made, date: new Date().toISOString(), message, author: me.name }, head, files: changed.length, database: touchesData(changed) };
+  }
+
+  /** Puts other files in the place of some. Several ways may be tried, and `fits` says which one is right. Nobody
+   * sees any of them yet. */
+  attempt(head: string, tries: File[][], message: string, fits: (made: Draft, turn: number) => Promise<boolean>): Promise<Draft | null> {
+    return this.#turn.take('preparing a preview', async () => {
+      if (head !== this.#newest || await this.#hub.head() !== head) throw new Refusal(MOVED);
+      const me = await this.#hub.me();
+      for (const [turn, files] of tries.entries()) {
+        const sha = await this.#repo.commit(await this.#repo.compose(head, files), [head], message, me), made: Draft = { commit: { sha, date: new Date().toISOString(), message, author: me.name }, head, files: files.length, database: touchesData(files.map(f => f.path)) };
+        if (await fits(made, turn)) return made;
+      }
+      return null;
+    });
   }
 
   /** Turns a merge that was shown in a preview into a commit that can be kept. */

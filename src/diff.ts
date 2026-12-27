@@ -1,6 +1,7 @@
 // Compares what a person could see on two versions of a page and says it in plain words.
 // It never looks at code: only at the visible things each page was made of, and at the pictures for
 // what has no words.
+import type { Card } from './card.ts';
 import type { Problem } from './checkup.ts';
 import type { Band, Differences, Region } from './pictures.ts';
 import type { Style } from './style.ts';
@@ -8,7 +9,11 @@ import type { Weight } from './weight.ts';
 
 export type Kind = 'button' | 'field' | 'heading' | 'link' | 'picture' | 'text';
 export type Box = [x: number, y: number, width: number, height: number];
-export type Item = { kind: Kind; name: string; box: Box; size: number; color: string; back: string; key: string; covered: boolean };
+export type Item = { kind: Kind; name: string; box: Box; size: number; color: string; back: string; key: string; covered: boolean;
+  /** Where a picture comes from, on the same website. */
+  src?: string; /** Whether sharper or smaller screens get another file. */ sets?: boolean;
+  /** The words that people see, where the name is another one that only those who listen to the page hear. */
+  shown?: string };
 export type Page = { items: Item[]; back: string; font: string; width: number; height: number; errors: number;
   /** Height of the first screen: what people see before they scroll. */
   fold: number;
@@ -27,7 +32,9 @@ export type Page = { items: Item[]; back: string; font: string; width: number; h
   /** What had to be loaded for the first screen. */
   weight?: Weight;
   /** The colors, letters and buttons it is made of. */
-  style?: Style };
+  style?: Style;
+  /** How it introduces itself in a tab, on Google and in a chat. */
+  card?: Card };
 export type Change = { type: 'gone' | 'new' | 'changed'; text: string; loud: boolean; boxes: Box[];
   /** Where the places of something that is gone would be now, when the page around them moved. */
   now?: Box[];
@@ -171,6 +178,8 @@ export function comparePages(before: Page, after: Page, look: Differences | null
       if (b.kind === 'text') reworded.push([a, b]);
       else changed(`${WORD[b.kind][0]} ${quote(a, before)} now says ${quoteChange(a.name, b.name)}`, [b.box]);
     }
+    // The words on it changed, and its name for those who listen to the page did not.
+    else if (b.kind !== 'picture' && (a.shown ?? a.name) !== (b.shown ?? b.name) && b.shown) changed(`${WORD[b.kind][0]} ${quote(b, after)} now shows ${quoteChange(a.shown ?? a.name, b.shown)}`, [b.box]);
     if (!sameColor(a.color, b.color) || !sameColor(a.back, b.back)) recolored++;
     const ratio = b.kind === 'picture' ? Math.sqrt((b.box[2] * b.box[3]) / Math.max(1, a.box[2] * a.box[3])) : b.size / Math.max(1, a.size);
     if (b.kind !== 'text' && ratio >= 1.2) bigger.push(b);

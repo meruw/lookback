@@ -35,6 +35,26 @@ export async function print(album: Album): Promise<string | null> {
   return hash.digest('hex').slice(0, 16);
 }
 
+/** A picture for chats: the first screen of a page in a window, on its own color. They want it twice as wide as
+ * high, and not heavy. */
+export async function banner(album: Album, camera: Camera, view = 0): Promise<Buffer> {
+  const { versions, views } = album.timeline, v = versions.findLast(v => v.looks[view]?.picture), { width = 1280, height = 800 } = views[view] ?? {};
+  if (!v) throw new Refusal('There is no picture of this page yet.');
+  const page = await camera.stage();
+  try {
+    await page.setViewportSize({ width: 1200, height: 630 });
+    await page.setContent(`<!doctype html><style>*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;overflow:hidden;display:grid;place-items:start center;padding-top:56px;background:#e9e9ec}div{width:1040px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 30px 80px #0004,0 0 0 1px #0002}i{display:block;height:34px;background:#f7f7f8;border-bottom:1px solid #0001}img{display:block;width:100%}</style><div><i></i><img></div>`);
+    await page.evaluate(async ({ data, ratio }) => {
+      const img = document.querySelector('img')!; img.src = data; await img.decode();
+      // The color that the edges of the app have, so that both belong together.
+      const c = new OffscreenCanvas(8, 1).getContext('2d')!; c.drawImage(img, 0, 0, img.naturalWidth, img.naturalWidth * ratio, 0, 0, 8, 1);
+      const [r, g, b] = c.getImageData(0, 0, 1, 1).data as unknown as [number, number, number], light = .299 * r + .587 * g + .114 * b, mix = (n: number) => Math.round(light > 200 ? n * .86 : n + (255 - n) * .16);
+      document.body.style.background = `rgb(${mix(r)},${mix(g)},${mix(b)})`;
+    }, { data: `data:image/png;base64,${(await album.picture(v.sha, view)).toString('base64')}`, ratio: height / width });
+    return await page.screenshot({ type: 'jpeg', quality: 86 });
+  } finally { await page.close(); }
+}
+
 /** Draws it. The space around it is see-through, so it fits a light and a dark README. */
 export async function portrait(album: Album, camera: Camera, type: 'image/webp' | 'image/png' = 'image/webp'): Promise<Buffer> {
   const now = newest(album); if (!now) throw new Refusal('There is no picture of this app yet.');

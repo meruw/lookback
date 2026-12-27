@@ -9,7 +9,8 @@ import { Site } from './site.ts';
 
 const page = ({ pay = 'es: "Pagar la cuenta"', dark = '#eee', more = '' } = {}) => `<!doctype html><html lang="en"><title>Table</title><style>body{margin:0;font:18px Arial;background:#fff;color:#222}p{color:var(--p,#333)}@media(prefers-color-scheme:dark){body{background:#111;color:#eee;--p:${dark}}}</style><main></main><script>
 const say = all => all[navigator.language.slice(0, 2)] ?? all.en;
-document.querySelector('main').innerHTML = '<h1>' + say({ en: 'Book a table', es: 'Reserva una mesa' }) + '</h1><p>' + say({ en: 'We are open every day.', es: 'Abrimos todos los días.' }) + '</p><button>' + say({ en: 'Pay the bill', ${pay} }) + '</button>${more}';</script>`;
+document.querySelector('main').innerHTML = '<h1>' + say({ en: 'Book a table', es: 'Reserva una mesa' }) + '</h1><p>' + say({ en: 'We are open every day.', es: 'Abrimos todos los días.' }) + '</p><button>' + say({ en: 'Pay the bill', ${pay} }) + '</button>${more}';
+for (const b of document.querySelectorAll('button')) b.onclick = () => { b.title = 'Done' };</script>`;
 let site: Site;
 before(async () => {
   site = await Site.make([

@@ -5,7 +5,7 @@ import type { Page as BrowserPage } from 'playwright-core';
 import { clip, place, WORD, type Box, type Item, type Page } from './diff.ts';
 import { legible, type Letters } from './pictures.ts';
 
-export type ProblemKind = 'picture' | 'link' | 'anchor' | 'file' | 'error' | 'wide' | 'desk' | 'cut' | 'hard' | 'tiny' | 'mute' | 'heavy' | 'same' | 'mono';
+export type ProblemKind = 'picture' | 'link' | 'anchor' | 'file' | 'error' | 'wide' | 'desk' | 'cut' | 'hard' | 'tiny' | 'mute' | 'heavy' | 'same' | 'mono' | 'dead' | 'nowhere' | 'form';
 /** `item` is the thing with the problem, by its number on the page. Some problems are of no single thing. */
 export type Problem = { kind: ProblemKind; item?: number; note?: string; box?: Box };
 
@@ -40,11 +40,16 @@ export function listen(): void {
   // Without service workers, asking for one has to end like it does elsewhere: with something to hold.
   const worker = Object.assign(new EventTarget(), { scope: '/', active: null, installing: null, waiting: null, onupdatefound: null, update: async () => worker, unregister: async () => true });
   try { if (navigator.serviceWorker) Object.defineProperty(navigator.serviceWorker, 'register', { value: async () => worker, configurable: true }); } catch { /* This page may not have them at all. */ }
-  const heard = { hash: false, click: new WeakSet<object>() }, add = EventTarget.prototype.addEventListener;
+  const heard = { hash: false, click: new WeakMap<object, unknown[]>(), press: new WeakMap<object, unknown[]>(), submit: new WeakMap<object, unknown[]>() }, add = EventTarget.prototype.addEventListener;
+  const note = (all: WeakMap<object, unknown[]>, on: object, who: unknown) => { const known = all.get(on); if (known) known.push(who); else all.set(on, [who]); };
   Object.defineProperty(window, Symbol.for('lookback heard'), { value: heard });
   EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, ...rest: [never, never]) {
+    const who = (rest[0] as { handleEvent?: unknown } | null)?.handleEvent ?? rest[0];
     if (/^(hashchange|popstate|navigate)$/.test(type)) heard.hash = true;
-    if (/^(click|mousedown|pointerdown|mouseup|pointerup)$/.test(type)) heard.click.add(this ?? window);
+    if (/^(click|mousedown|pointerdown|mouseup|pointerup)$/.test(type)) note(heard.click, this ?? window, who);
+    // Everything that people can do to a button, also with a finger or by resting the mouse on it.
+    if (/^(click|dblclick|mousedown|mouseup|pointerdown|pointerup|touchstart|touchend|dragstart|contextmenu|keydown|mouseenter|mouseover|pointerenter|focus)$/.test(type)) note(heard.press, this ?? window, who);
+    if (type === 'submit') note(heard.submit, this ?? window, who);
     return add.call(this ?? window, type, ...rest);
   } as typeof add;
 }
@@ -99,7 +104,7 @@ export function readLetters(): Letter[] {
 
 /** Runs inside the page, right after its list of things was made. */
 function inspect(missing: string[]): Raw {
-  const hidden = window as unknown as Record<symbol, unknown>, seen = hidden[Symbol.for('lookback seen')] as [HTMLElement, string, string][], heard = hidden[Symbol.for('lookback heard')] as { hash: boolean; click: WeakSet<object> } | undefined;
+  const hidden = window as unknown as Record<symbol, unknown>, seen = hidden[Symbol.for('lookback seen')] as [HTMLElement, string, string][], heard = hidden[Symbol.for('lookback heard')] as { hash: boolean; click: WeakMap<object, unknown[]> } | undefined;
   const round = (r: DOMRect): Box => [Math.round(r.left), Math.round(r.top + scrollY), Math.round(r.width), Math.round(r.height)];
   const up = (el: Element | null) => { const all: Element[] = []; for (let e = el; e; e = e.parentElement) all.push(e); return all; };
   /** A row that slides, or a design that hides its edges, is cut on purpose. */
@@ -210,7 +215,7 @@ export function untranslated(usual: Page, other: Page, language: { code: string;
   return all.length > 2 ? [{ kind: 'mono', note: language.name }] : [];
 }
 
-const LOUD = new Set<ProblemKind>(['picture', 'link', 'anchor', 'file', 'error', 'cut', 'desk', 'wide']);
+const LOUD = new Set<ProblemKind>(['picture', 'link', 'anchor', 'file', 'error', 'cut', 'desk', 'wide', 'dead', 'form']);
 export const isLoud = (kind: ProblemKind) => LOUD.has(kind);
 
 /** The problem in plain words. */
@@ -230,6 +235,9 @@ export function tell({ kind, item, note = '' }: Problem, page: Page): string {
     case 'mute': return `A button ${place(thing!.box, page)} has no name, so people who listen to the page cannot know what it does`;
     case 'same': return `${what} is not translated to ${note}`;
     case 'mono': return `This page says the same when a browser asks for ${note}, so it does not speak that`;
+    case 'dead': return `${what} does nothing when people press it`;
+    case 'nowhere': return `${what} leads nowhere`;
+    case 'form': return `What people write goes nowhere. ${what} only loads the page again`;
     case 'heavy': return thing?.name ? `${what} weighs ${note}, which takes long on a phone` : `A picture weighs ${note}, which takes long on a phone`;
   }
 }

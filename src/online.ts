@@ -128,6 +128,12 @@ export class Lookout {
     } finally { this.#camera = null; await camera.close().catch(() => {}); }
   }
 
+  /** Where visitors find the app: what the person wrote down, the About box, or GitHub Pages. */
+  async address(): Promise<string | null> {
+    const told = this.#file && await readFile(this.#file, 'utf8').catch(() => null);
+    return [told?.trim(), this.#project.homepage, this.#project.url, this.now.url].find(u => !!u && /^https?:\/\//.test(u)) ?? null;
+  }
+
   /** Remembers where the app is, on this computer only. Without an address it asks GitHub again. */
   async place(address: string): Promise<void> {
     const text = address.trim(), url = text && URL.canParse(text.includes('://') ? text : `https://${text}`) ? new URL(text.includes('://') ? text : `https://${text}`) : null;

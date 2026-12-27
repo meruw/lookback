@@ -7,12 +7,16 @@ import { raise } from './alerts.ts';
 import { Answers } from './answers.ts';
 import { Atlas } from './atlas.ts';
 import { Builder } from './build.ts';
+import { Editor } from './edit.ts';
+import { Guard } from './guard.ts';
+import { steps } from './steps.ts';
 import { Camera } from './capture.ts';
+import { claimed } from './card.ts';
 import { Ledger, week } from './digest.ts';
 import { GitHubDesk, GitHubHub, readProject, readPull, readPulls, type Project } from './github.ts';
 import { News } from './news.ts';
 import { Lookout } from './online.ts';
-import { hang, markdown, portrait, warning } from './portrait.ts';
+import { banner, hang, markdown, portrait, warning } from './portrait.ts';
 import { Promises, sentence } from './promises.ts';
 import { letter, report, unbuilt, words } from './pull.ts';
 import { Repo } from './repo.ts';
@@ -42,14 +46,14 @@ const FIRST = 4173;
 
 export class Session {
   readonly name: string; readonly settings: Settings; readonly project: Project; readonly album: Album; readonly camera: Camera; readonly host: Host; readonly answers: Answers | null;
-  readonly watcher: Watcher | null; readonly #tryouts: Tryouts; readonly #atlas: Atlas; readonly #lookout: Lookout; readonly promises: Promises; readonly #ledger: Ledger; readonly #builder: Builder; readonly #source: Source; readonly #studio: () => Promise<Camera>; readonly #say: (text: string) => void;
+  readonly watcher: Watcher | null; readonly #tryouts: Tryouts; readonly #atlas: Atlas; readonly #lookout: Lookout; readonly #guard: Guard; readonly promises: Promises; readonly #ledger: Ledger; readonly #builder: Builder; readonly #source: Source; readonly #studio: () => Promise<Camera>; readonly #say: (text: string) => void;
   /** Ends when every picture is taken. */
   readonly filled: Promise<Timeline>;
   #closed = false;
 
-  private constructor(name: string, settings: Settings, say: (text: string) => void, parts: { project: Project; album: Album; camera: Camera; host: Host; answers: Answers | null; watcher: Watcher | null; tryouts: Tryouts; atlas: Atlas; lookout: Lookout; promises: Promises; ledger: Ledger; builder: Builder; source: Source; studio: () => Promise<Camera> }) {
+  private constructor(name: string, settings: Settings, say: (text: string) => void, parts: { project: Project; album: Album; camera: Camera; host: Host; answers: Answers | null; watcher: Watcher | null; tryouts: Tryouts; atlas: Atlas; lookout: Lookout; guard: Guard; promises: Promises; ledger: Ledger; builder: Builder; source: Source; studio: () => Promise<Camera> }) {
     this.name = name; this.settings = settings; this.#say = say;
-    this.project = parts.project; this.album = parts.album; this.camera = parts.camera; this.host = parts.host; this.answers = parts.answers; this.watcher = parts.watcher; this.#tryouts = parts.tryouts; this.#atlas = parts.atlas; this.#lookout = parts.lookout; this.promises = parts.promises; this.#ledger = parts.ledger; this.#builder = parts.builder; this.#source = parts.source; this.#studio = parts.studio;
+    this.project = parts.project; this.album = parts.album; this.camera = parts.camera; this.host = parts.host; this.answers = parts.answers; this.watcher = parts.watcher; this.#tryouts = parts.tryouts; this.#atlas = parts.atlas; this.#lookout = parts.lookout; this.#guard = parts.guard; this.promises = parts.promises; this.#ledger = parts.ledger; this.#builder = parts.builder; this.#source = parts.source; this.#studio = parts.studio;
     this.filled = this.#fill();
   }
 
@@ -70,13 +74,15 @@ export class Session {
       const promises = new Promises({ project, repo, album, desk: new GitHubDesk(name) }), ledger = new Ledger({ project, album, file: join(cache, 'visit.json'), promises: () => promises.list(), pulls: () => readPulls(name) });
       const tryouts = new Tryouts({ vows: sha => promises.foresee(sha), project, repo, source, album, studio, turn, pulls: () => readPulls(name), tidy: () => builder.tidy() }), wishes = new Wishes(project, album, studio, new GitHubDesk(name), join(cache, 'wishes'));
       const lookout = new Lookout({ project, album, studio, desk: new GitHubDesk(name), file: join(cache, 'address.txt') });
+      const address = async () => await lookout.address() ?? claimed(album.timeline.views.map((_, i) => album.trail(i).findLast(s => !s.dark)?.page?.card));
+      const guard = new Guard({ project, repo, source, album, desk: new GitHubDesk(name), pulls: () => readPulls(name), address }), snap = async (view: number) => { const c = await studio(); try { return await banner(album, c, view); } finally { await c.close(); } };
       const news = new News({ project, repo, album, studio, desk: new GitHubDesk(name) });
       const atlas = new Atlas({ project, repo, source, studio, turn, dir: join(cache, 'map'), phone: settings.phone, tag, tidy: () => builder.tidy() });
-      const at = async (port: number, tries: number): Promise<Host> => serve(project, source, album, { port, restorer, studio, watcher, tryouts, wishes, atlas, news, lookout, promises, ledger, saved: new Saved({ project, repo, album, desk: new GitHubDesk(name) }), wall: { draw: async () => { const c = await studio(); try { return await portrait(album, c); } finally { await c.close(); } }, hang: async () => { const c = await studio(); try { return await hang(project, album, c, new GitHubDesk(name)); } finally { await c.close(); } }, markdown: markdown(project), warning: warning(project, answers !== null) }, home, post: idea => report({ project, album, idea, studio, desk: new GitHubDesk(name), pull: idea.pull! }) }).catch((e: NodeJS.ErrnoException) => {
+      const at = async (port: number, tries: number): Promise<Host> => serve(project, source, album, { port, restorer, studio, watcher, tryouts, wishes, atlas, news, lookout, promises, ledger, editor: new Editor({ project, repo, source, album }), address, banner: snap, steps: () => steps({ project, source, album }), guard, saved: new Saved({ project, repo, album, desk: new GitHubDesk(name) }), wall: { draw: async () => { const c = await studio(); try { return await portrait(album, c); } finally { await c.close(); } }, hang: async () => { const c = await studio(); try { return await hang(project, album, c, new GitHubDesk(name)); } finally { await c.close(); } }, markdown: markdown(project), warning: warning(project, answers !== null) }, home, post: idea => report({ project, album, idea, studio, desk: new GitHubDesk(name), pull: idea.pull! }) }).catch((e: NodeJS.ErrnoException) => {
         if (e.code === 'EADDRINUSE' && tries && settings.port === undefined) return at(port + 1, tries - 1);
         throw e;
       });
-      return new Session(name, settings, say, { project, album, camera, host: await at(settings.port ?? (home === null ? FIRST : home + 1), 30), answers, watcher, tryouts, atlas, lookout, promises, ledger, builder, source, studio });
+      return new Session(name, settings, say, { project, album, camera, host: await at(settings.port ?? (home === null ? FIRST : home + 1), 30), answers, watcher, tryouts, atlas, lookout, guard, promises, ledger, builder, source, studio });
     } catch (e) { await camera.close(); throw e; }
   }
 
@@ -148,11 +154,11 @@ export class Session {
     if (this.#closed) return;
     this.#closed = true;
     // Whoever still takes pictures needs the local address, so they have to hear it first.
-    const walk = this.#atlas.stop(), tries = this.#tryouts.stop(), look = this.#lookout.stop();
+    const walk = this.#atlas.stop(), tries = this.#tryouts.stop(), look = this.#lookout.stop(), watch = this.#guard.stop();
     this.watcher?.stop(); this.host.close(); this.album.stop();
     await Promise.all([this.#builder.stop(), this.rest()]);
     // The next one may use the same folders.
-    await Promise.all([this.filled.catch(() => {}), tries, walk, look]);
+    await Promise.all([this.filled.catch(() => {}), tries, walk, look, watch]);
   }
 }
 

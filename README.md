@@ -8,7 +8,7 @@
 
 ![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) [![Tests](https://img.shields.io/github/actions/workflow/status/meruw/lookback/test.yml?branch=main&label=tests&color=121212)](https://github.com/meruw/lookback/actions/workflows/test.yml) ![Windows, macOS and Linux](https://img.shields.io/badge/Windows-macOS%20%7C%20Linux-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
 
-**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Catching up](#catching-up) · [Online](#online) · [Map](#the-map) · [Try-outs](#try-outs) · [Pull requests](#pictures-on-every-pull-request) · [What must stay](#what-must-stay) · [Check-up](#check-up) · [Style](#style) · [Wishes](#wishes) · [What’s new](#whats-new) · [Going back](#going-back) · [Sharing](#sharing-a-history) · [Automatic](#a-history-that-updates-itself) · [Limits](#limits)
+**[See it live](https://meruw.dev/lookback/)** · [Quick start](#quick-start) · [What it works with](#what-it-works-with) · [How it works](#how-it-works) · [Catching up](#catching-up) · [Online](#online) · [Map](#the-map) · [Try-outs](#try-outs) · [Pull requests](#pictures-on-every-pull-request) · [What must stay](#what-must-stay) · [Check-up](#check-up) · [Style](#style) · [Wishes](#wishes) · [What’s new](#whats-new) · [Going back](#going-back) · [By hand](#changing-it-yourself) · [When it broke](#when-did-it-break) · [When shared](#when-somebody-shares-it) · [Safety](#safety) · [Sharing](#sharing-a-history) · [Automatic](#a-history-that-updates-itself) · [Limits](#limits)
 
 </div>
 
@@ -36,12 +36,16 @@ Lookback reads the history of a GitHub repository and shows it the way people sa
 
 - **Online.** See [what visitors get right now](#online), how far they are behind, and why publishing failed.
 - **A map of your app.** [Every screen at once](#the-map), how people get from one to the next, and which links lead nowhere.
-- **A check-up.** Learn which links, pictures and texts [are broken](#check-up), since when, and which commit made the app slow to load.
+- **A check-up.** Learn which links, pictures and texts [are broken](#check-up), which buttons do nothing, since when, and which commit made the app slow to load.
+- **First impressions.** See how your app looks [in a tab, on Google and in a chat](#when-somebody-shares-it), before anybody opens it.
+- **Keys that everybody can read.** Lookback finds [secret keys](#safety) in your website, your code and its history, and puts the warnings of GitHub in plain words.
 - **A style guide that writes itself.** [Every color, letter and button](#style) in use, which ones are almost the same, and since when.
 - **Eyes on your project.** Watch new versions arrive while you or your agents work, and get an issue on GitHub when a button is lost.
 
 **Decide what comes next**
 
+- **Your own hand.** Click on a text or a picture and [change it yourself](#changing-it-yourself), without code and without an agent.
+- **The change that broke it.** Try a few old versions, say whether it works there, and [find the one](#when-did-it-break) that did it.
 - **A way back.** [Return to any version](#going-back), or take out a single change and keep everything after it. You see a picture of the result first, nothing is deleted, and you can undo it.
 - **Try-outs side by side.** See your app [with each branch in it](#try-outs), and keep the one you like.
 - **Things that must stay.** Point at a button and say that nobody may take it away. GitHub [puts a red sign](#what-must-stay) on every pull request that would.
@@ -105,7 +109,7 @@ The same settings exist as options, for those who prefer to type:
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `--build` | Build the versions that need it | off |
-| `--restore` | Allow changes on GitHub: go back, undo one, keep a try-out, name a version, publish again, save a wish or a draft of a release. Needs write access to the repository | off |
+| `--restore` | Allow changes on GitHub: go back, undo one, change words and pictures, keep a try-out, name a version, publish again, save a wish or a draft of a release. Needs write access to the repository | off |
 | `--app` | Folder of the web app, such as `apps/web` | found automatically |
 | `--env` | A file with the public settings the app needs, used as `.env.local` while building | none |
 | `--page` | Page to follow, such as `about/`, or a [screen behind clicks](#screens-behind-clicks-and-forms). Repeat it to follow several | the home page |
@@ -199,6 +203,8 @@ The engine also finds a thing again in other pictures, for [its life](#the-life-
 | The picture for a README, only with `--readme`, in the action, or when you click for it | The branch `lookback`: `GET …/git/ref`, `POST …/git/blobs`, `trees` and `commits`, `PATCH …/git/refs` |
 | What must stay | `refs/lookback/promises`, written like the names of saved versions, and for the sign on a pull request `POST …/statuses/{sha}` |
 | The letter of the week, only with `--week` or in the action | `GET …/issues`, `POST …/issues` once, and then `POST …/issues/{number}/comments` and `PATCH …/issues/{number}`, with its pictures as for a wish |
+| Parts with known holes, and keys that GitHub found | `GET …/dependabot/alerts` and `GET …/secret-scanning/alerts`, without the keys themselves |
+| Changing something by hand, only with `--restore` | A push of one commit, without force |
 | Releases, on the film and for what is new | `GET …/releases`, and the tags in the copy of the repository |
 | Wishes | GraphQL, `repository.issues` |
 | Going back, only with `--restore` | `GET …/git/ref`, `POST …/git/commits`, `PATCH …/git/refs`, and a push without force |
@@ -380,10 +386,19 @@ An app can open and still be broken. For every version, Lookback looks for:
 - words that are hard to read, and buttons cut off at the edge of the screen
 - on phones, pages that are wider than the screen and buttons too small for a finger
 - errors that the page reports, and buttons without a name for people who listen to the page
+- buttons that do nothing, links that lead nowhere, and forms that nobody reads
 
 It tells **since when**, also when the commit that broke something changed nothing you could see on the page.
 
 Whether words can be read is measured in the picture, not in the styles. That works on photographs and drawings too, where tools that read styles have to give up, and down to the end of the page. Lookback only speaks up below a contrast of 2.5 to 1, or 1.8 to 1 for large letters. The recommendation of [WCAG](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), 4.5 and 3, is stricter, so this is no accessibility audit. It would rather miss something than raise a false alarm.
+
+### Buttons that do nothing
+
+![A list of four things that are not right today. A form that only loads the page again, a button “Get directions” that does nothing when people press it, and two links that lead nowhere. Each has a small picture with a red ring and the commit where it began.](docs/nothing.webp)
+
+An agent often draws a button before anybody decided what it does, and then nobody comes back to it. Lookback looks at who listens to every button, also in React, Vue, Svelte and others, and presses the ones where nobody does, or only code that is empty or writes to the console. If nothing happens then, nothing at all, it says so. What a button does may be invisible, such as copying a text or playing a sound, and that counts.
+
+It never presses anything on your real website, and nothing leaves your computer while it tries. When it is not sure, it says nothing: for example when a part of the app did not load, or when one piece of code listens to the whole page and could mean any button. A button that does something, but the wrong thing, is for you to find: [this is how](#when-did-it-break).
 
 ### How heavy it is
 
@@ -398,6 +413,28 @@ Apps get slow one commit at a time. At the end of the check-up, a bar for every 
 When an app is made one request at a time, it collects a second green, a fifth size of letters and a button with rounder corners. Nobody decided that, and people feel it. **Style** lists every color, letter and button of the pages you follow, finds pairs that are almost the same, and names the commit the second one came with. **Ask for a fix** turns a pair into [a wish](#wishes) that says which one to keep.
 
 Colors are compared [as eyes see them](https://bottosson.github.io/posts/oklab/), not by their numbers. Steps of gray are often meant, so those have to be much closer before Lookback says anything, and a color that only comes about because something shines through is never blamed. Colors inside of pictures do not count.
+
+## When somebody shares it
+
+![Four small pictures of the same app: in the tab of a browser, on Google, in a chat and on the screen of a phone. It is called “Vite App” everywhere. Below, a list says that this is the name of a tool, that the app does not say what it is, and that a link to it shows no picture. Each has a button to put it right.](docs/shared.webp)
+
+People meet your app before they open it: in a tab, on Google, in a chat, on the screen of a phone. Tools write their own name there, and nobody looks at it again. **When shared** shows all four, says what is not right, since when, and what the app was called before.
+
+- **Names that a tool wrote**, such as “Vite App” or “Create Next App”, and icons that belong to a tool.
+- **Pictures that chats cannot find**, because the address is not a full one, leads to somebody's own computer, or to nothing. WhatsApp also [leaves out](https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/) those of more than 600 KB.
+- **What only a script writes.** Chats read the page as it is sent and do not run it, so they may show another name than you see.
+
+With `--restore` you put it right there: write the name and the description, or let Lookback make a picture of your app for chats. It changes the page of your app and shows you the result first. Apps that put their pages together from code, as Next.js does, can get another name this way, but no new description or picture. For those, **Ask for a fix**.
+
+## Safety
+
+![A page says “Everybody can read 1 secret”. Below it is an OpenAI key, of which only the beginning and the end can be seen, with what somebody could do with it, the commit it came with, and what to do in three steps. A list follows with parts of the app that have known holes.](docs/safety.webp)
+
+A secret key in an app is like a key under the door mat: whoever looks finds it, and you pay the bill. **Safety** reads what your website sends to its visitors, the code of today on every branch, and everything that was ever in its history, where a key stays after somebody took it out. It says who can read it, what they could do with it, since when, and what to do now, in the right order.
+
+- It knows the keys of Anthropic, OpenAI, OpenRouter, Gemini, Groq, Hugging Face, Replicate, Stripe, GitHub, Amazon, Slack, SendGrid, Resend, Telegram and Supabase, private keys, addresses of databases with a password, and files with settings such as `.env`. Keys that are meant to be public are left out, and so are examples. This is no promise that nothing else is there.
+- **A key never leaves your computer.** You see its first and last letters, and what you copy for your agent has only those. Lookback writes no issue about it, because in a public project that would show everybody where to look.
+- **Parts with known holes** are the [Dependabot alerts](https://docs.github.com/en/code-security/dependabot/dependabot-alerts/about-dependabot-alerts) of GitHub in plain words. Each part is told once, with the version that puts all of it right. When Dependabot has a pull request for it, you can see [your app with the fix](#try-outs) before you keep it.
 
 ## Wishes
 
@@ -428,6 +465,27 @@ With `--restore`, every earlier version has a **Go back to this version** button
 - **Other people's work is safe.** If the project changed since you opened it, nothing happens and Lookback tells you.
 - **Undo is one click.** It adds another commit that brings the newer files back.
 - **Files go back, data does not.** All files of the repository return, not only the visible ones. If the database setup is different in that version, Lookback warns you first.
+
+## Changing it yourself
+
+![A dialog asks: Change “Your court, five minutes away” to “Your court, just around the corner”? Two pictures show the app now and afterwards, and a line below says which title changes.](docs/by-hand.webp)
+
+For another word or another photograph you need no agent. With `--restore`, click on it in the newest version and choose **Change the words** or **Change the picture**. Lookback finds the place in the code, changes only that, and takes a real picture of the result. When you like it, it becomes a commit, and **Undo** takes it back.
+
+- **It checks itself.** The same words may be written in several places. Lookback tries them one after the other, until the thing you clicked on says what you wrote. If it never does, nothing changes. You can also change all of them at once. When the code uses the same words to decide something, Lookback says so, because then more than a word may change.
+- **Only the words you changed are touched**, so what is bold or a link stays that way. What you write cannot become code.
+- **A picture gets the place of the old one**, in the same file. Photographs are made smaller first, because one from a phone would make the page slow.
+- Words that the app puts together, or gets from a server, are not in the code like that. Lookback says so, and you can [ask for the change](#wishes) instead.
+
+An app that has to be built is built once for every place that is tried, so there it takes longer.
+
+## When did it break?
+
+![An app of November 21 runs inside of Lookback. Next to it are four answers: It works, It is broken, It was not there yet, I cannot tell. A bar below shows how many versions are left.](docs/broke.webp)
+
+Some things break without looking different: a button that saves nothing, a price that is wrong. Lookback cannot know what is right, but you can. In the check-up, choose **Find when it broke**, and say what does not work. Your app opens as it was in the middle of its history. Try it, answer, and half of the versions are ruled out. A hundred commits take seven answers. Then you know which change did it, and can undo only that one or ask for a fix.
+
+Every commit that changed the app is in the search, also those that no picture shows. This is what programmers do with [`git bisect`](https://git-scm.com/docs/git-bisect).
 
 ## A picture for your README
 
@@ -511,9 +569,11 @@ Then open **Settings → Pages** once and choose **GitHub Actions** as the sourc
 
 - Lookback runs on your computer and only answers to your computer. It uploads nothing, except what you confirm: a commit when you change the project, a name for a version, what must stay, or pictures with an issue, a draft of a release, a comment on a pull request or for a README. As a GitHub Action it runs on GitHub instead, and publishes the page if you let it.
 - Without `--restore`, or the same setting on the start page, it cannot change your project, write a wish or save a draft. Without `--alert` it writes no alerts, and without `--pull`, `--week` or a click no comments.
+- To find buttons that do nothing, Lookback presses them in its own copy of a version, where nothing can be sent. It never presses anything on your website.
+- **Safety** reads your website as a visitor would, with the scripts it loads, and nothing else on the web, and never an address inside of your home. It never shows, keeps or sends a whole key.
 - The check-up and the map ask for the pages that the app links to, on the same website only, without signing in and without addresses that look like signing out or deleting.
 - **Online** opens your website as a visitor would. It reads, and never sends or clicks anything. What you recorded is not used there.
-- While it takes pictures, old versions may load fonts, scripts and images from the web, but their background requests to other sites are blocked. They get no connection that stays open either. Nothing is ever sent, not even to the app itself, so clicking through it and filling in its forms cannot change or delete anything. **Open version** runs the old page normally, without that block.
+- While it takes pictures, old versions may load fonts, scripts and images from the web, but their background requests to other sites are blocked. They get no connection that stays open either. Nothing is ever sent, not even to the app itself, so clicking through it and filling in its forms cannot change or delete anything. **Open version** and the search for [when it broke](#when-did-it-break) run the old page normally, without that block.
 - Builds get none of your tokens or settings, and install scripts are off. They are not isolated from your computer, though.
 - The interface loads its typeface from Google Fonts.
 
@@ -525,6 +585,7 @@ Lookback is an early prototype.
 - A drawing that is redrawn from scratch counts as another drawing.
 - Its pictures go down ten screens. Of several boxes that scroll next to each other, only the largest one is followed. A page that a phone has to shrink shows only its first screen. Animations are not followed.
 - Something that must stay is recognized by its words. When they changed since, a pull request may not be able to find it. Then the sign is green and says so. In the history, **Keep the new words** puts that right.
+- Changing words by hand works where they are written in the code. It knows HTML, Markdown, JavaScript and TypeScript with JSX, Vue, Svelte, Astro, and files with translations.
 - The timeline follows the main line of the default branch. Work on other branches is in [Try-outs](#try-outs) until it is merged.
 - The check-up looks at the pages you follow, and knows since when something is wrong. The map looks at every page it can reach, but only at today.
 - Many published copies ask for a sign-in or have been deleted. Those versions need `--build`.
@@ -574,6 +635,11 @@ The tests need Chrome or Edge and never touch a real repository. On GitHub they 
 | [`src/weight.ts`](src/weight.ts), [`web/weight.js`](web/weight.js) | How heavy every version is, and what made it so |
 | [`src/portrait.ts`](src/portrait.ts) | The picture for a README |
 | [`src/promises.ts`](src/promises.ts), [`web/promises.js`](web/promises.js) | What must stay, and the sign on pull requests |
+| [`src/edit.ts`](src/edit.ts), [`web/edit.js`](web/edit.js) | Changes words and pictures by hand |
+| [`src/press.ts`](src/press.ts) | Finds buttons that do nothing |
+| [`src/steps.ts`](src/steps.ts), [`web/broke.js`](web/broke.js) | The search for the change that broke something |
+| [`src/card.ts`](src/card.ts), [`web/card.js`](web/card.js) | How the app introduces itself |
+| [`src/guard.ts`](src/guard.ts), [`web/guard.js`](web/guard.js) | Keys that people can read, and parts with known holes |
 | [`src/style.ts`](src/style.ts), [`web/style.js`](web/style.js) | Colors, letters and buttons, and what is almost the same |
 | [`src/digest.ts`](src/digest.ts), [`web/since.js`](web/since.js) | What happened since the last visit, and the letter of the week |
 | [`src/atlas.ts`](src/atlas.ts), [`web/map.js`](web/map.js) | Walks through the app and draws the map |

@@ -188,9 +188,11 @@ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "tools" "fi
   <p id="suren"></p>
   <div id="pair"><figure><div class="two"><img id="suna" alt=""><img id="sunar" alt=""></div><figcaption>Now</figcaption></figure><figure><div class="two"><img id="sunb" alt=""><img id="sunbr" alt=""></div><figcaption>Afterwards</figcaption></figure></div>
   <ul id="surel"></ul>
-  <p class="warn" id="sured">This also takes out a change to the database setup. Files change, saved data does not, so check with whoever takes care of the data first.</p>
-  <p class="mute">Everything that came later stays. It is added as a new version on GitHub, and you can take it back.</p>
-  <form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Undo this change</button></form>
+  <div id="surei"></div>
+  <p class="warn" id="surew"></p>
+  <p class="warn" id="sured">This also changes the database setup. Files change, saved data does not, so check with whoever takes care of the data first.</p>
+  <p class="mute" id="surem"></p>
+  <form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main" id="surey"></button></form>
 </dialog>
 <div id="toast" role="status" hidden><span></span><button data-act="undo">Undo</button></div>
 <script>
@@ -381,8 +383,8 @@ function look() {
   lifeLook(a, i, two);
   const keep = document.activeElement?.id || document.activeElement?.dataset?.act;
   const canGoBack = D.restores && D.ready && a !== last();
-  const vow = rooms.vow?.(life, i);
-  $('acts').innerHTML = (life && !cmp ? `<button data-act="life">${hunt ? 'Back to what you looked for' : 'Back to the versions'}</button>` : '') + (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>` : '') + (cmp && a !== b ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
+  const vow = rooms.vow?.(life, i), hand = rooms.alter?.(life, i);
+  $('acts').innerHTML = (hand?.button ?? '') + (life && !cmp ? `<button data-act="life">${hunt ? 'Back to what you looked for' : 'Back to the versions'}</button>` : '') + (canGoBack ? `<button class="main" data-act="back"${busy ? ' disabled' : ''}>${busy ? 'Going back…' : 'Go back to this version'}</button>` : '') + (D.restores && D.ready && D.drafts && i > 0 && !cmp && !life ? `<button data-act="only"${busy ? ' disabled' : ''}>Undo only this change</button>` : '') + (cmp && a !== b ? `<label class="mute" for="to">Compare with</label><select id="to">${vs().filter(v => v !== a).map(v => `<option value="${v.sha}"${v === b ? ' selected' : ''}>${esc(when(v))}: ${esc(v.title.slice(0, 60))}</option>`).join('')}</select>` : '')
     + `<div class="set"><button data-act="cmp"${vs().length < 2 ? ' disabled' : ''}>${cmp ? 'Stop comparing' : 'Compare'}</button>${l?.open ? `<a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a>` : ''}</div>` + (more => more ? `<div class="set">${more}</div>` : '')((D.saves && D.restores && D.ready && !cmp && !life && !starOf(a) ? '<button data-act="star">Save this version</button>' : '') + (vow?.button ?? '') + (D.wishes && D.ready && !cmp && l?.picture ? '<button data-act="wish">Ask for a change</button>' : '')) + (vow?.note ?? '');
   if (keep === 'cmp') document.querySelector('[data-act=cmp]').focus(); else if (keep === 'to') $('to')?.focus();
   const found = hunt && !life && !two ? hunt.hits.filter(h => h.view === view && h.seen.has(i)).flatMap(h => h.t.seen.filter(s => s[0] === i).map(s => s.slice(1, 5))) : null;
@@ -549,7 +551,7 @@ async function seek([x, y]) {
 function lifeLook(a, i, two) {
   const on = !!life && !cmp;
   $('stage').classList.toggle('point', !cmp && D.ready && !!lk(a)?.picture); $('events').hidden = !on; $('chg').hidden = on; $('film').classList.toggle('life', on || !!hunt && !cmp);
-  $('tip').textContent = on ? life.note : !cmp && D.ready && vs().length > 1 ? 'Click on anything in the picture to see its whole life.' : '';
+  $('tip').textContent = on ? life.note : !cmp && D.ready && vs().length > 1 ? `Click on anything in the picture to see its whole life${D.edits && a === last() ? ', or to change it' : ''}.` : '';
   if (!on) return;
   $('when').textContent = 'The life of'; $('title').textContent = life.title; $('also').hidden = $('alone').hidden = true; $('unseen').textContent = '';
   const now = life.events.findLast(e => e.i <= i);
@@ -613,22 +615,29 @@ async function askBack() {
 }
 /* Undoing one change: first a real picture of how the app would look, then the question. */
 async function post(path, what) { return fetch(path, {method: 'POST', headers: {'content-type': 'application/json', 'x-lookback-key': D.key}, body: JSON.stringify(what)}).then(r => r.json()).catch(() => ({why: 'Lookback did not answer. Look at the project on GitHub before trying again.'})); }
-async function askOnly() {
+async function askOnly(a = at(sel) ?? last()) {
   if (busy) return; busy = true; look(); say('Preparing a picture of the app without this change…', false, true);
-  const a = at(sel) ?? last(), head = D.commits.at(-1), got = await post('/api/draft', {sha: a.sha, head});
+  const head = D.commits.at(-1), got = await post('/api/draft', {sha: a.sha, head});
   busy = false; look(); if (got.why) return say(got.why); $('toast').hidden = true;
+  offer(got, head, {title: `Undo “${a.title}”?`, yes: 'Undo this change', alt: 'The app without this change', note: 'Everything that came later stays. ', done: `“${a.title}” is undone. Everything after it is still there.`});
+}
+/* Shows what a change would do, with a real picture, and does it only after a yes. `instead` is shown when it
+   is about something that is not on the page. */
+function offer(got, head, {view: on = view, title, yes, alt, note = '', done, instead = ''}) {
+  if (on !== view) choose(on);
   const l = got.looks[view], label = {gone: 'Gone', new: 'New', changed: 'Changed'}, others = elsewhere(got.looks).map(n => [D.views[n], n]);
-  $('suret').textContent = `Undo “${a.title}”?`;
+  $('suret').textContent = title; $('surey').textContent = yes; $('surem').textContent = `${note}It is added as a new version on GitHub, and you can take it back. If the project publishes itself from GitHub, visitors will see it in a few minutes.`;
+  $('pair').hidden = !!instead; $('surei').innerHTML = instead; $('surel').hidden = !!instead && !l?.changes.length && !others.length;
   $('suren').textContent = `${count(got.files, 'file changes', 'files change')} in ${D.repo}.`;
-  $('suna').src = shot(last()); $('suna').alt = 'The app now'; $('sunb').src = l?.picture ? `/shots/${view}/${got.sha}.png` : ''; $('sunb').alt = 'The app without this change';
+  $('suna').src = shot(last()); $('suna').alt = 'The app now'; $('sunb').src = l?.picture ? `/shots/${view}/${got.sha}.png` : ''; $('sunb').alt = alt;
   for (const [id, src] of [['sunar', restOf(last())], ['sunbr', l?.tall ? `/shots/${view}/${got.sha}.rest.png` : null]]) { $(id).hidden = !src; if (src) $(id).src = src; }
   $('surel').innerHTML = (l?.changes ?? []).map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`).join('') + others.map(([w]) => `<li><b>Also</b><span>${esc(viewName(w))} changes too</span></li>`).join('') || '<li>Nothing you can see changes on this page.</li>';
-  $('sured').hidden = !got.database;
+  $('sured').hidden = !got.database; $('surew').hidden = !got.warnings?.length; $('surew').textContent = (got.warnings ?? []).map(w => /[.!?]$/.test(w) ? w : `${w}.`).join(' ');
   $('sure').returnValue = 'no'; $('sure').showModal();
   /* Both sides begin where the first change is. */
   const V = D.views[view], first = (l?.changes ?? []).flatMap(c => spots(c, 1e6)).sort((a, b) => a[1] - b[1])[0];
   for (const box of document.querySelectorAll('#pair .two')) { box.style.aspectRatio = V.width / V.height; box.scrollTop = first && first[1] + first[3] > V.height ? (first[1] - V.height * .2) / V.width * box.clientWidth : 0; }
-  $('sure').onclose = () => { if ($('sure').returnValue === 'yes') change({draft: got.sha, head}, `“${a.title}” is undone. Everything after it is still there.`); };
+  $('sure').onclose = () => { if ($('sure').returnValue === 'yes') change({draft: got.sha, head}, done); };
 }
 async function change(what, text = 'Undone. Your app is as it was before.') {
   if (busy) return; busy = true; $('toast').hidden = true; look();
@@ -697,14 +706,14 @@ const rooms = window.lookback = {
   flags: new Map(), film,
   $, esc, post, say, count, change, ring, viewName, when, day, moved, elsewhere, repeats, load, paint, spots, rest: restOf, tall: tallOf,
   get data() { return D; }, get view() { return view; }, get last() { return last(); }, get shown() { return at(sel) ?? last(); },
-  history: () => look(), compares: () => cmp,
+  history: () => look(), compares: () => cmp, offer, undo: v => askOnly(v),
   shot, go(i, v, boxes) { if (i !== view) choose(i); cmp = false; life = null; drawn = ''; pick(v.sha); pinned = boxes?.length ? {sha: v.sha, view: i, boxes} : null; film(); look(); }
 };
 if (saved) refresh();
 else {
   document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/rooms.css">');
   const next = ([name, ...more]) => { if (!name) return refresh(); const s = document.createElement('script'); s.src = `/${name}.js`; s.onload = s.onerror = () => next(more); document.head.append(s); };
-  next(['rooms', 'since', 'weight', 'promises', 'style', 'map', 'news', 'online']);
+  next(['rooms', 'since', 'weight', 'promises', 'edit', 'broke', 'style', 'card', 'guard', 'map', 'news', 'online']);
 }
 }
 </script>

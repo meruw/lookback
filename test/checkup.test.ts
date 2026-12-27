@@ -20,7 +20,8 @@ import { Source } from '../src/source.ts';
 import { Album, troubles } from '../src/timeline.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'lb-')), work = join(dir, 'work');
-const page = (body: string, style = '', head = '<meta name="viewport" content="width=device-width">') => `<!doctype html><html lang="en">${head}<title>Courts</title><style>body{font:18px Arial;margin:20px}${style}</style>${body}`;
+/** All buttons do something, because that is another test. */
+const page = (body: string, style = '', head = '<meta name="viewport" content="width=device-width">') => `<!doctype html><html lang="en">${head}<title>Courts</title><style>body{font:18px Arial;margin:20px}${style}</style>${body}<script>for (const b of document.querySelectorAll("button")) b.onclick = () => { b.title = "Done" }</script>`;
 /** A bright photograph, more or less. */
 const photo = (() => { const p = new PNG({ width: 600, height: 200 }); for (let i = 0; i < p.data.length; i += 4) { const v = 205 + (i * 7919 >> 5) % 46; p.data.set([v, v - 6, v - 14, 255], i); } return PNG.sync.write(p); })();
 const pages: Record<string, string> = {

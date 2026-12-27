@@ -14,7 +14,7 @@ import { Tryouts } from '../src/tryouts.ts';
 import { Refusal, Turn } from '../src/turn.ts';
 import { Site } from './site.ts';
 
-const page = (button: string, above = 0, more = '') => `<!doctype html>\n<html lang="en"><meta name="viewport" content="width=device-width"><title>Courts</title><style>body{font:18px Arial;margin:40px}@media(max-width:600px){.wide{display:none}}</style>\n<h1>Courts</h1>\n<div style="height:${above}px"></div>\n${button}\n<p>Four courts by the river.</p>\n${more}\n<div style="height:900px"></div>\n<h2>Where we are</h2>\n`;
+const page = (button: string, above = 0, more = '') => `<!doctype html>\n<html lang="en"><meta name="viewport" content="width=device-width"><title>Courts</title><style>body{font:18px Arial;margin:40px}@media(max-width:600px){.wide{display:none}}</style>\n<h1>Courts</h1>\n<div style="height:${above}px"></div>\n${button}\n<p>Four courts by the river.</p>\n${more}\n<div style="height:900px"></div>\n<h2>Where we are</h2>\n<script>for (const b of document.querySelectorAll('button')) b.onclick = () => { b.title = 'Done' }</script>\n`;
 const book = '<button>Book a court</button>', now = '<button>Book your court</button>';
 let site: Site, promises: Promises, tryouts: Tryouts, ids: Record<string, string>;
 before(async () => {

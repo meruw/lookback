@@ -8,8 +8,10 @@ import type { Atlas } from './atlas.ts';
 import type { Camera } from './capture.ts';
 import type { Box } from './diff.ts';
 import type { Ledger, Period } from './digest.ts';
+import type { Editor } from './edit.ts';
 import { film } from './film.ts';
 import type { Project } from './github.ts';
+import type { Guard } from './guard.ts';
 import type { Promises } from './promises.ts';
 import type { News, Told } from './news.ts';
 import type { Lookout } from './online.ts';
@@ -46,6 +48,14 @@ export type Extras = { port?: number;
   saved?: Saved | null;
   promises?: Promises | null;
   ledger?: Ledger | null;
+  /** Changes words and pictures by hand. */
+  editor?: Editor | null;
+  /** Where visitors find the app, and the picture that chats could show. */
+  address?: (() => Promise<string | null>) | null; banner?: ((view: number) => Promise<Buffer>) | null;
+  /** Every commit that people could try, to find the one that broke something. */
+  steps?: (() => Promise<object[]>) | null;
+  /** What strangers could read. */
+  guard?: Guard | null;
   /** The picture for the README: draws it, puts it on GitHub, and says what to write. */
   wall?: { draw: () => Promise<Buffer>; hang: () => Promise<boolean>; markdown: string; warning: string } | null;
   /** Puts the pictures of a try-out on its pull request. */
@@ -53,7 +63,7 @@ export type Extras = { port?: number;
   /** Port of the start page, when there is one to go back to. */
   home?: number | null };
 
-export async function serve(project: Project, source: Source, album: Album, { port = 0, restorer = null, studio = null, watcher = null, tryouts = null, wishes = null, atlas = null, news = null, lookout = null, saved = null, promises = null, ledger = null, wall = null, post = null, home = null }: Extras = {}): Promise<Host> {
+export async function serve(project: Project, source: Source, album: Album, { port = 0, restorer = null, studio = null, watcher = null, tryouts = null, wishes = null, atlas = null, news = null, lookout = null, saved = null, promises = null, ledger = null, editor = null, address = null, banner = null, steps = null, guard = null, wall = null, post = null, home = null }: Extras = {}): Promise<Host> {
   const server: Server = createServer((request, response) => {
     answer(request, response).catch(() => { if (!response.headersSent) response.writeHead(500); response.end(); });
   });
@@ -69,10 +79,11 @@ export async function serve(project: Project, source: Source, album: Album, { po
     const app = host === 'localhost' || host === '127.0.0.1';
     const reply = (status: number, body: object) => send(status, 'application/json', JSON.stringify(body));
     if (request.method === 'POST' && app) {
-      const wish = url.pathname === '/api/wish' && wishes, tell = url.pathname === '/api/news' && news, retry = url.pathname === '/api/online' && lookout, name = url.pathname === '/api/saved' && saved, vow = url.pathname === '/api/promises' && promises, picture = url.pathname === '/api/portrait' && wall, changes = /^\/api\/(restore|draft)$/.test(url.pathname) && restorer;
+      const wish = url.pathname === '/api/wish' && wishes, tell = url.pathname === '/api/news' && news, retry = url.pathname === '/api/online' && lookout, name = url.pathname === '/api/saved' && saved, vow = url.pathname === '/api/promises' && promises, picture = url.pathname === '/api/portrait' && wall, changes = /^\/api\/(restore|draft|edit)$/.test(url.pathname) && restorer, by = url.pathname === '/api/edit' ? editor : null;
       if (wish || tell || retry || name || vow || picture || changes) {
-        const asked = await hear(request, reply, tell ? 60_000 : 12_000);
+        const asked = await hear(request, reply, by ? 16_000_000 : tell ? 60_000 : 12_000);
         if (!asked) return;
+        if (url.pathname === '/api/edit') return by ? alter(by, asked, reply) : reply(409, { why: 'Lookback cannot change this project by hand.' });
         if (tell) return announce(tell, asked, reply);
         if (picture) return attempt(reply, 'Something went wrong. Look at the branches of the project on GitHub before trying again.', async () => { if (!restorer) throw new Refusal('Changes are off, so nothing is written on GitHub.'); return { fresh: await picture.hang() }; });
         if (name) return attempt(reply, 'Something went wrong. Look at the saved versions before trying again.', async () => {
@@ -103,13 +114,13 @@ export async function serve(project: Project, source: Source, album: Album, { po
     if (!app || stranger(request)) return send(403, 'text/plain', app ? 'Only Lookback itself can ask for this.' : 'Unknown address.');
 
     if (url.pathname === '/' || url.pathname === '/film') return send(200, 'text/html; charset=utf-8', await readFile(new URL(url.pathname === '/' ? '../web/index.html' : '../web/film.html', import.meta.url)), {
-      'content-security-policy': "default-src 'none'; img-src 'self' data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'" });
-    if (url.pathname === '/api/timeline') return send(200, 'application/json', JSON.stringify({ repo: project.repo, branch: project.branch, url: project.url, live: project.live, commits: project.commits.map(c => c.sha), ...album.timeline, ...(home && { home }), ...(tryouts && { tryouts: true }), ...(tryouts && post && { posts: true }), ...(wishes && { wishes: true }), ...(atlas && { map: true }), ...(news && { news: true }), ...(lookout && { online: true }), ...(saved && { saves: true }), ...(promises && { promises: true }), ...(ledger && { ledger: true }), ...(wall && { portrait: wall.markdown, warning: wall.warning }), hidden: project.hidden, ...(watcher && { watching: !watcher.stopped, stopped: watcher.stopped }), ...(studio && { films: true }), ...((restorer || studio) && { key }), ...(restorer && { restores: true, undo: restorer.canUndo, drafts: studio !== null }) }));
+      'content-security-policy': "default-src 'none'; img-src 'self' data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; frame-src http://*.localhost:*; frame-ancestors 'none'" });
+    if (url.pathname === '/api/timeline') return send(200, 'application/json', JSON.stringify({ repo: project.repo, branch: project.branch, url: project.url, live: project.live, commits: project.commits.map(c => c.sha), ...album.timeline, ...(home && { home }), ...(tryouts && { tryouts: true }), ...(tryouts && post && { posts: true }), ...(wishes && { wishes: true }), ...(atlas && { map: true }), ...(news && { news: true }), ...(lookout && { online: true }), ...(saved && { saves: true }), ...(promises && { promises: true }), ...(ledger && { ledger: true }), ...(editor && restorer && studio && { edits: true }), ...(address && { cards: true }), ...(steps && { steps: true }), ...(guard && { guard: true }), ...(wall && { portrait: wall.markdown, warning: wall.warning }), hidden: project.hidden, ...(watcher && { watching: !watcher.stopped, stopped: watcher.stopped }), ...(studio && { films: true }), ...((restorer || studio) && { key }), ...(restorer && { restores: true, undo: restorer.canUndo, drafts: studio !== null }) }));
     if (url.pathname === '/api/plan' && restorer) {
       try { return send(200, 'application/json', JSON.stringify(await restorer.plan(url.searchParams.get('sha') ?? '', url.searchParams.get('head') ?? ''))); }
       catch (e) { if (!(e instanceof Refusal)) throw e; return send(409, 'application/json', JSON.stringify({ why: e.message })); }
     }
-    const part = /^\/(rooms\.(?:css|js)|(?:map|news|online|promises|since|style|weight)\.js)$/.exec(url.pathname);
+    const part = /^\/(rooms\.(?:css|js)|(?:broke|card|edit|guard|map|news|online|promises|since|style|weight)\.js)$/.exec(url.pathname);
     if (part) return send(200, `text/${part[1]!.endsWith('js') ? 'javascript' : 'css'}; charset=utf-8`, await readFile(new URL(`../web/${part[1]}`, import.meta.url)));
     if (url.pathname === '/engine.wasm') return send(200, 'application/wasm', await readFile(new URL('../src/engine.wasm', import.meta.url)));
     if (url.pathname === '/api/film' && studio) {
@@ -173,6 +184,24 @@ export async function serve(project: Project, source: Source, album: Album, { po
     if (url.pathname === '/api/wishes' && wishes) {
       try { return reply(200, { wishes: await wishes.list() }); } catch { return reply(502, { why: 'GitHub did not answer. Try again in a moment.' }); }
     }
+    if (url.pathname === '/api/cards' && address) {
+      if (!album.timeline.ready) return reply(409, { why: 'Wait until all pictures are taken.' });
+      const at = await address().catch(() => null), seen = async (sha: string, path: string | null | undefined) => { const file = path ? path.startsWith('data:') ? path : await source.read(sha, path, false).catch(() => null) : null; return typeof file === 'string' ? file : file && /^image\//.test(file.type) && file.body.length < 4_000_000 ? `data:${file.type};base64,${file.body.toString('base64')}` : null; };
+      return reply(200, { address: at, cards: await Promise.all(album.cards(at).map(async c => ({ ...c, images: { icon: await seen(c.sha, c.card.icon?.here), touch: await seen(c.sha, c.card.touch?.here), picture: await seen(c.sha, c.card.share.picture?.here) } }))) });
+    }
+    if (url.pathname === '/api/banner.jpg' && banner) {
+      if (request.headers['x-lookback-key'] !== key || !album.timeline.ready) return send(409, 'text/plain', 'Wait until all pictures are taken.');
+      return send(200, 'image/jpeg', await banner(Number(url.searchParams.get('view') ?? 0)), { 'cache-control': 'no-store' });
+    }
+    if (url.pathname === '/api/steps' && steps) {
+      if (request.headers['x-lookback-key'] !== key || !album.timeline.ready) return reply(409, { why: 'Wait until all pictures are taken.' });
+      return reply(200, { steps: await steps() });
+    }
+    if (url.pathname === '/api/guard' && guard) {
+      if (request.headers['x-lookback-key'] !== key || !album.timeline.ready) return reply(409, { why: 'Wait until all pictures are taken.' });
+      if (!guard.busy && (!guard.read || guard.head !== project.commits.at(-1)?.sha || url.searchParams.has('again'))) void guard.look();
+      return reply(200, { ...guard.now, busy: guard.busy, read: guard.read, problem: guard.problem });
+    }
     if (url.pathname === '/api/style') return reply(200, album.taste());
     if (url.pathname === '/api/weight') return reply(200, album.scales(Number(url.searchParams.get('view') ?? 0)));
     if (url.pathname === '/api/checkup') return send(200, 'application/json', JSON.stringify(album.checkup(Number(url.searchParams.get('view') ?? 0))));
@@ -189,7 +218,7 @@ export async function serve(project: Project, source: Source, album: Album, { po
   }
 
   type Reply = (status: number, body: object) => void;
-  type Said = { sha?: unknown; head?: unknown; undo?: unknown; draft?: unknown; keep?: unknown; post?: unknown; how?: unknown; again?: unknown; shot?: unknown; text?: unknown; view?: unknown; box?: unknown; kind?: unknown; name?: unknown; forget?: unknown; address?: unknown; tag?: unknown; told?: unknown; top?: unknown; words?: unknown; instead?: unknown };
+  type Said = { ask?: unknown; what?: unknown; data?: unknown; all?: unknown; sha?: unknown; head?: unknown; undo?: unknown; draft?: unknown; keep?: unknown; post?: unknown; how?: unknown; again?: unknown; shot?: unknown; text?: unknown; view?: unknown; box?: unknown; kind?: unknown; name?: unknown; forget?: unknown; address?: unknown; tag?: unknown; told?: unknown; top?: unknown; words?: unknown; instead?: unknown };
   /** What the page asks for, when it really is the page of Lookback. */
   async function hear(request: IncomingMessage, reply: Reply, most: number): Promise<Said | null> {
     const origin = request.headers.origin, own = [`http://localhost:${request.socket.localPort}`, `http://127.0.0.1:${request.socket.localPort}`];
@@ -227,13 +256,44 @@ export async function serve(project: Project, source: Source, album: Album, { po
 
   /** The last thing that was offered to a person. Only that can be made real. */
   let draft: Draft | null = null;
+  /** Puts away what was offered before, with its pictures. */
+  const shelve = async () => { const old = draft?.commit.sha; draft = null; if (old) { drafts.delete(old); await album.drop(old); } };
+  /** Changes something by hand, and shows how it would look. The first way that gives what was asked for wins. */
+  async function alter(editor: Editor, asked: Said, reply: Reply) {
+    const { ready } = album.timeline, head = String(asked.head), view = Number(asked.view), box = (Array.isArray(asked.box) ? asked.box.map(Number) : []) as unknown as Box;
+    try {
+      if (!ready) throw new Refusal('Wait until all pictures are taken.');
+      if (asked.ask === true) return reply(200, await editor.ask(view, box));
+      if (!studio || !restorer) throw new Refusal('Lookback cannot take pictures now.');
+      const data = typeof asked.data === 'string' ? Buffer.from(asked.data.replace(/^data:[^,]*,/, ''), 'base64') : null, card = asked.what === 'title' || asked.what === 'about' || asked.what === 'picture' ? asked.what : null;
+      const plan = card ? await editor.card(view, card, card === 'picture' ? data?.length ? data : await banner!(view) : String(asked.text ?? ''), await address?.().catch(() => null) ?? null) : data ? await editor.picture(view, box, data) : await editor.words(view, box, String(asked.text ?? ''), asked.all === true);
+      await shelve();
+      let looks: Version['looks'] = [], broke: string | null = null;
+      const camera = await studio();
+      try {
+        const made = await restorer.attempt(head, plan.tries.map(t => t.files), plan.message, async (made, turn) => {
+          const { sha } = made.commit; broke = null;
+          drafts.add(sha); editor.looking(sha);
+          try { looks = await album.sketch({ ...made.commit, date: album.day }, camera, source); } catch (e) { broke = e instanceof Error ? e.message.split('\n')[0]! : String(e); }
+          if (broke === null && await plan.tries[turn]!.right(view)) return true;
+          drafts.delete(sha); await album.drop(sha);
+          return false;
+        });
+        if (/--build\b/.test(broke ?? '')) throw new Refusal('This app has to be built to see the result, and building is off. Allow it if you trust the project.');
+        if (!made) throw new Refusal(broke && plan.tries.length === 1 ? `With this, the app can no longer be shown, so nothing was changed. ${broke}` : plan.otherwise);
+        draft = made;
+        const { sha } = made.commit, lost = album.lost(sha).map(o => `${album.timeline.views[o.view]!.name} could not be shown with it: ${o.why}`), wrong = album.verdict(sha).filter(o => !o.fixed && o.loud).map(o => `Not right with it: ${o.text}`);
+        return reply(200, { sha, title: made.commit.message.split('\n')[0], files: made.files, database: made.database, looks, warnings: [...(plan.careful ? [plan.careful] : []), ...lost, ...wrong] });
+      } finally { await camera.close(); }
+    } catch (e) { return reply(e instanceof Refusal ? 409 : 500, { why: e instanceof Refusal ? e.message : 'Something went wrong. Nothing was changed.' }); }
+  }
   async function change(restorer: Restorer, sketch: boolean, asked: Said, reply: Reply) {
     const { versions, ready } = album.timeline, head = String(asked.head), looked = versions.at(-1)?.sha;
     try {
       if (!ready || !looked) throw new Refusal('Wait until all pictures are taken.');
       if (sketch) {
         if (!studio) throw new Refusal('Lookback cannot take pictures now.');
-        draft = null;
+        await shelve();
         let looks: Version['looks'] = [];
         const made = await restorer.draft(String(asked.sha), head, async made => {
           drafts.add(made.commit.sha);

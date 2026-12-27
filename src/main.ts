@@ -19,7 +19,7 @@ const HELP = `Lookback shows what an app looked like at every commit.
   npx github:meruw/lookback <owner>/<repo> [options]
 
   --build            Build the versions that need it. Only for repositories you trust
-  --restore          Allow changes on GitHub: go back, undo, keep a try-out, save a wish
+  --restore          Allow changes on GitHub: go back, undo, change words, keep a try-out, save a wish
   --record <url>     Show your app once, signed in, so that old versions have data
   --answers <file>   Keep what was recorded in this file
   --forget           Delete what was recorded

@@ -4,9 +4,11 @@ import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import { chromium, type Browser, type LaunchOptions, type Page as BrowserPage, type Request } from 'playwright-core';
 import type { Answers } from './answers.ts';
+import { readCard } from './card.ts';
 import { checkup, listen, ownErrors, readLetters, type Facts, type Letter } from './checkup.ts';
 import type { Box, Item, Kind, Page } from './diff.ts';
 import { join } from './pictures.ts';
+import { press } from './press.ts';
 import { readStyle } from './style.ts';
 import { weigh } from './weight.ts';
 
@@ -91,7 +93,7 @@ export class Camera {
     const { host: home, origin } = new URL(url), answers = this.answers, { width, height, scale } = SCREENS[screen], phone = screen === 'phone', language = as.language ?? this.#language;
     const context = await this.#browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', colorScheme: as.dark ? 'dark' : 'light', serviceWorkers: 'block', acceptDownloads: false, ...(language && { locale: language }) });
     const facts: Facts = { missing: new Map(), sizes: new Map(), errors: [], phone, blocked: false };
-    let missing = 0;
+    let missing = 0, pressing = false, partial = false;
     /** What was written in fields, as it could look in an address. */
     const typed: string[] = [], carries = (url: string) => { const text = (() => { try { return decodeURIComponent(url.replace(/\+/g, ' ')); } catch { return url; } })(); return typed.some(t => text.includes(t) || url.includes(t)); };
     try {
@@ -102,12 +104,16 @@ export class Camera {
         const request = route.request(), host = new URL(request.url()).host, type = request.resourceType(), data = type === 'fetch' || type === 'xhr';
         // Newsletters and the like send what people write as the address of a script or a picture.
         if (typed.length && host !== home && (carries(request.url()) || type === 'script' && request.url().includes('?'))) return route.abort('failed');
+        // Whoever presses buttons may press “Like”. Nobody outside of this computer hears about it.
+        if (pressing && host !== home) return route.abort('failed');
         const said = data && !TRACKERS.test(host) ? answers?.find(request.method(), request.url(), request.postData() ?? '', origin) : null;
         if (said) return route.fulfill({ status: said.status, contentType: said.type, body: Buffer.from(said.base64, 'base64'), headers: { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' } });
         // Clicking through an app must never change anything, neither on a server nor in a database.
         const reads = /^(GET|HEAD)$/.test(request.method()), fine = reads && (host === home || live && data && !TRACKERS.test(host)) || (request.method() === 'GET' && ['stylesheet', 'font', 'script', 'image', 'media'].includes(type) && !TRACKERS.test(host));
         if (!fine && data && !TRACKERS.test(host)) missing++;
         if (!fine && type === 'script') facts.blocked = true;
+        // Some of those bring buttons to life that others drew.
+        if (!fine && type === 'script' && /googletagmanager|segment/.test(host)) partial = true;
         // "aborted" keeps the page where it is. Any other reason would show an error page instead.
         return fine ? route.continue() : route.abort(type === 'document' ? 'aborted' : 'failed');
       });
@@ -135,10 +141,12 @@ export class Camera {
       const loads: Promise<{ url: string; type: string; bytes: number }>[] = [];
       page.on('requestfinished', r => { if (/^http/.test(r.url())) loads.push(bytesOf(r).then(bytes => ({ url: r.url(), type: r.resourceType(), bytes }))); });
       page.on('response', r => { if (r.status() >= 400 && /^(fetch|xhr)$/.test(r.request().resourceType()) && !answers?.find(r.request().method(), r.url(), r.request().postData() ?? '', origin)) missing++; });
+      page.on('requestfailed', r => { if (/^(script|stylesheet)$/.test(r.resourceType()) && !TRACKERS.test(new URL(r.url()).host)) partial = true; });
       page.on('dialog', dialog => { dialog.dismiss().catch(() => {}); });
       const answer = await page.goto(url, { waitUntil: 'load', timeout: 20_000 }).catch((e: unknown) => { throw /Timeout .* exceeded/.test(String(e)) ? new Error('It took too long to open.', { cause: e }) : e; });
       if (answer?.status() === 404) throw new NoPage('This page is not in this version.');
       if (!answer?.ok()) throw new Error(`This version has no page here (${answer?.status() ?? 'no answer'}).`);
+      const sent = steps.length || live || as.dark || as.language ? null : await answer.text().catch(() => '');
       await page.evaluate(() => document.fonts.ready.then(() => true));
       // Let the page start, then finish what it asked for, then show it.
       await page.clock.runFor(1_500);
@@ -186,13 +194,17 @@ export class Camera {
       if (unanswered) facts.errors = [];
       const ways = await calm(page, () => page.evaluate(waysOut)), text = await calm(page, () => page.evaluate(most => (document.body?.innerText ?? '').replace(/\s+/g, ' ').trim().slice(0, most), WORDS));
       const problems = await calm(page, () => checkup(page, png, facts, seen.width, rest && { png: rest, letters, from: height }));
-      const style = await calm(page, () => page.evaluate(readStyle));
+      const style = await calm(page, () => page.evaluate(readStyle)), card = sent === null ? null : await page.evaluate(readCard, sent).catch(() => null);
+      // Last of all, because it may change the page. Those who see it in another way press the same buttons,
+      // and on a website that people use nothing is ever pressed.
+      // A copy that is published somewhere is a website too.
+      if (!live && !as.dark && !as.language && !blocked && /^(127\.0\.0\.1|localhost|.*\.localhost)(:|$)/.test(home) && !problems.some(p => p.kind === 'desk')) { pressing = true; problems.push(...await press(page, picture, !partial && !unanswered && !errors && !problems.some(p => p.kind === 'file' || p.kind === 'error'))); }
       // Phones draw a page that was not made for them on a wider sheet, and shrink it to fit.
       if (shrunk !== 1) {
         for (const i of [...seen.items, ...problems]) if (i.box) i.box = i.box.map(n => Math.round(n * shrunk)) as typeof i.box;
         seen.width = width; seen.height = Math.round(seen.height * shrunk);
       }
-      return { png, rest, page: { ...seen, fold: height, tall, ...(rest && { rest: createHash('sha256').update(rest).digest('hex').slice(0, 16) }), errors, missing: unanswered, problems, weight, text, style, ...(blocked && { blocked }) }, ways };
+      return { png, rest, page: { ...seen, fold: height, tall, ...(rest && { rest: createHash('sha256').update(rest).digest('hex').slice(0, 16) }), errors, missing: unanswered, problems, weight, text, style, ...(card && { card }), ...(blocked && { blocked }) }, ways };
     } finally { await context.close(); }
   }
 }
@@ -468,7 +480,7 @@ function waysOut(): Ways {
 
 /** Runs inside the page. Lists what people can see on it, or only what begins between two heights and was
  * not in the list yet. */
-function look(between: [from: number, to: number] | null): Omit<Page, 'fold' | 'tall' | 'errors' | 'missing' | 'blocked' | 'problems' | 'weight' | 'text' | 'style'> {
+function look(between: [from: number, to: number] | null): Omit<Page, 'fold' | 'tall' | 'errors' | 'missing' | 'blocked' | 'problems' | 'weight' | 'text' | 'style' | 'card'> {
   const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
   /** Kept for what else has to be asked about the same things. */
   const own = window as unknown as Record<symbol, unknown>, kept = (between ? own[Symbol.for('lookback seen')] : []) as [HTMLElement, Kind, string][], tops = (between ? own[Symbol.for('lookback tops')] : []) as number[], before = new Set(kept.map(k => k[0]));
@@ -509,12 +521,14 @@ function look(between: [from: number, to: number] | null): Omit<Page, 'fold' | '
     // Paragraphs and titles are as wide as their column: measure the words instead.
     let area = r;
     if (kind === 'text' || kind === 'heading') { const words = document.createRange(); words.selectNodeContents(el); const w = words.getBoundingClientRect(); if (w.width > 0 && w.height > 0) area = w; }
+    // A name for those who listen to the page may be another one than the words on it.
+    const seen = kind === 'picture' ? name : press && tag === 'input' ? clean((el as HTMLInputElement).value) : kind === 'field' ? label || clean(el.getAttribute('placeholder')) : clean(el.innerText);
     const href = tag === 'a' ? (el as HTMLAnchorElement).getAttribute('href') ?? '' : '';
     const top = Math.round(area.top + down);
     if (between && (top < between[0] || top >= between[1])) continue;
     kept.push([el, kind, name]); tops.push(top);
     items.push({ kind, name: name.slice(0, 300), box: [Math.round(area.left), top, Math.round(area.width), Math.round(area.height)],
-      size: parseFloat(css.fontSize), color: css.color, back: solid(css.backgroundColor) ? css.backgroundColor : '', key: el.id || href, covered });
+      size: parseFloat(css.fontSize), color: css.color, back: solid(css.backgroundColor) ? css.backgroundColor : '', key: el.id || href, covered, ...(tag === 'img' && (el as HTMLImageElement).currentSrc.startsWith(`${location.origin}/`) && { src: new URL((el as HTMLImageElement).currentSrc).pathname, ...(((el as HTMLImageElement).srcset || el.parentElement?.localName === 'picture') && { sets: true }) }), ...(seen !== name && { shown: seen.slice(0, 300) }) });
     if (kept.length >= 600) break;
   }
   const body = getComputedStyle(document.body), root = getComputedStyle(document.documentElement);
