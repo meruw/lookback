@@ -259,7 +259,8 @@ type Shot = Seen | null | Error;
 const taken = (s: Shot | undefined): s is Seen => !!s && !(s instanceof Error);
 /** Nothing at all when nobody knows what the page was like. */
 const tallOf = (page: Page) => (page.rest ? { tall: page.tall } : {});
-const pageOf = (s: Shot): Page | null | undefined => (s instanceof Error ? undefined : (s?.page ?? null));
+const pageOf = (s: Shot | undefined): Page | null | undefined =>
+  s === undefined || s instanceof Error ? undefined : (s?.page ?? null);
 
 /** What one commit left behind on a page, and the version that was on screen by then. */
 export type Step = {
@@ -321,7 +322,7 @@ export function troubles(trail: Step[]): Trouble[] {
 }
 
 /** Says on pages in another language what is not translated. That takes both, so no picture knows it alone. */
-function translated(views: View[], shots: Shot[], asked: string): Shot[] {
+function translated<T extends Shot | undefined>(views: View[], shots: T[], asked: string): T[] {
   for (const [i, { as, of }] of views.entries()) {
     const shot = shots[i],
       usual = of === undefined ? undefined : shots[of];
@@ -465,18 +466,19 @@ export class Album {
     });
   }
 
-  /** Takes the pictures of a commit that is not on the timeline yet, and says what would change. */
-  readonly #drafts = new Map<string, { shots: Shot[]; looks: (Look | null)[]; day: string }>();
-  async sketch(commit: Commit, camera: Camera, source: Source): Promise<(Look | null)[]> {
+  /** Takes the pictures of a commit that is not on the timeline yet, and says what would change. With `only`, the other
+   * views are left out, which is enough for a first look. */
+  readonly #drafts = new Map<string, { shots: (Shot | undefined)[]; looks: (Look | null)[]; day: string }>();
+  async sketch(commit: Commit, camera: Camera, source: Source, only?: number[]): Promise<(Look | null)[]> {
     const { versions, views } = this.timeline,
       last = versions.at(-1),
-      shots = await this.#capture(commit, camera, source, 0, []);
+      shots = await this.#capture(commit, camera, source, 0, [], only);
     if (!shots.some(taken)) throw shots.find(s => s instanceof Error) ?? new Error('The result has no web page.');
     const looks = await Promise.all(
       shots.map(async (shot, i): Promise<Look | null> => {
         const known = this.#latest[i],
           before = known && this.#pages.get(`${known} ${i}`);
-        if (shot instanceof Error || (!shot && !before)) return null;
+        if (shot === undefined || shot instanceof Error || (!shot && !before)) return null;
         if (!shot) return { picture: false, changes: [whole('gone')], differs: 1, alone: false, open: null };
         const found = !before
           ? { changes: last ? [whole('new')] : [], differs: 1 }
@@ -494,6 +496,21 @@ export class Album {
     );
     this.#drafts.set(commit.sha, { shots, looks, day: commit.date });
     return looks;
+  }
+
+  /** What was found to change in a sketched commit. */
+  sketched(sha: string): (Look | null)[] {
+    return this.#drafts.get(sha)?.looks ?? [];
+  }
+  /** What is different on a page from one sketched commit to another. */
+  async apart(a: string, b: string, view: number): Promise<Change[]> {
+    const [x, y] = [a, b].map(sha => this.#drafts.get(sha)?.shots[view]);
+    return taken(x) && taken(y) ? (await between(x, y)).changes : taken(x) === taken(y) ? [] : [whole('gone')];
+  }
+  /** What is on a page in its newest picture. */
+  newestPage(view: number): Page | null {
+    const known = this.#latest[view];
+    return known ? (this.#pages.get(`${known} ${view}`) ?? null) : null;
   }
 
   /** How a picture taken somewhere else differs from the newest version. Nothing without a picture of that. */
@@ -597,7 +614,7 @@ export class Album {
       return null;
     }
     for (const [i, shot] of draft.shots.entries()) {
-      if (shot instanceof Error) continue;
+      if (shot === undefined || shot instanceof Error) continue;
       this.#latest[i] = shot && commit.sha;
       if (shot) this.#pages.set(`${commit.sha} ${i}`, shot.page);
     }
@@ -764,7 +781,14 @@ export class Album {
   }
 
   /** The pictures of one commit, from the album when they are there. */
-  async #capture(commit: Commit, camera: Camera, source: Source, worker: number, twins: string[]): Promise<Shot[]> {
+  async #capture(
+    commit: Commit,
+    camera: Camera,
+    source: Source,
+    worker: number,
+    twins: string[],
+    only?: number[]
+  ): Promise<(Shot | undefined)[]> {
     const { views } = this.timeline,
       read = (view: number, ending: string) => readFile(this.#file(commit.sha, view, ending), 'utf8').catch(() => null);
     const shots = await Promise.all(
@@ -779,11 +803,12 @@ export class Album {
         }
       })
     );
-    if (!shots.includes(undefined)) return translated(views, shots as Shot[], camera.language);
+    const wanted = (view: number) => shots[view] === undefined && (!only || only.includes(view));
+    if (!views.some((_, i) => wanted(i))) return translated(views, shots, camera.language);
     const place = await source.place(commit.sha, worker, twins);
     try {
       for (const [i, v] of views.entries()) {
-        if (shots[i] !== undefined) continue;
+        if (!wanted(i)) continue;
         try {
           const shoot = () => camera.shoot(place.at(v.page), commit.date, v);
           // A busy computer or a slow server is no reason to leave a version out. Pages that never open are.
@@ -805,7 +830,7 @@ export class Album {
     } finally {
       await place.stop?.();
     }
-    return translated(views, shots as Shot[], camera.language);
+    return translated(views, shots, camera.language);
   }
 
   /** How many pictures may be tried twice. */
@@ -839,8 +864,9 @@ export class Album {
         open.get(c.sha)!(
           this.#stopped
             ? new Error('Lookback was closed.')
-            : await this.#capture(c, camera, source, worker, twins.get(c.sha)!).catch((e: unknown) =>
-                e instanceof Error ? e : new Error(String(e))
+            : await this.#capture(c, camera, source, worker, twins.get(c.sha)!).then(
+                all => all as Shot[],
+                (e: unknown) => (e instanceof Error ? e : new Error(String(e)))
               )
         );
         t.done++;

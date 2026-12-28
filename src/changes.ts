@@ -7,7 +7,8 @@ import type { Project } from './github.ts';
 import type { News, Told } from './news.ts';
 import type { Lookout } from './online.ts';
 import type { Promises } from './promises.ts';
-import { Refusal, type Done, type Draft, type Restorer } from './restore.ts';
+import { Parting, type Choice } from './part.ts';
+import { Clash, Refusal, type Done, type Draft, type Restorer } from './restore.ts';
 import type { Saved } from './saved.ts';
 import type { Source } from './source.ts';
 import type { Album, Version } from './timeline.ts';
@@ -58,12 +59,16 @@ export class Changes {
   readonly drafts = new Set<string>();
   /** The last thing that was offered to a person. Only that can be made real. */
   #draft: Draft | null = null;
+  /** The commit that somebody wants to undo, all that this would change, and the search for a part of it. */
+  #whole: { sha: string; draft: Draft; choices: Choice[] } | null = null;
+  readonly #parting: Parting;
   #posting = false;
   readonly #jobs: Map<string, Job>;
 
   constructor(parts: Parts) {
     this.#parts = parts;
     const { wishes, news, lookout, saved, promises, wall, restorer } = parts;
+    this.#parting = new Parting(parts.album, parts.source);
     const look = (where: string) => `Something went wrong. Check ${where} before you try again.`;
     const job = (there: unknown, path: string, otherwise: string, run: Job['run'], most = 12_000) =>
       there ? [[path, { most, otherwise, run }] as const] : [];
@@ -78,6 +83,7 @@ export class Changes {
         return { fresh: await wall!.hang() };
       }),
       ...job(restorer, '/api/draft', 'Something went wrong. Nothing was changed.', s => this.#undoing(s)),
+      ...job(restorer, '/api/part', 'Something went wrong. Nothing was changed.', s => this.#part(s)),
       ...job(restorer, '/api/edit', 'Something went wrong. Nothing was changed.', s => this.#edit(s), 16_000_000),
       ...job(restorer, '/api/restore', look('the repo on GitHub'), s => this.#restore(s))
     ]);
@@ -178,33 +184,103 @@ export class Changes {
   }
 
   /** Puts away what was offered before, with its pictures. */
-  async #shelve(): Promise<void> {
-    const old = this.#draft?.commit.sha;
+  async #shelve(but?: string): Promise<void> {
+    const old = [this.#draft, this.#whole?.draft].flatMap(d => d?.commit.sha ?? []).filter(sha => sha !== but);
     this.#draft = null;
-    if (!old) return;
-    this.drafts.delete(old);
-    await this.#parts.album.drop(old);
+    if (but !== this.#whole?.draft.commit.sha) this.#whole = null;
+    for (const sha of old) {
+      this.drafts.delete(sha);
+      await this.#parts.album.drop(sha);
+    }
   }
 
   /** Takes one change out, and shows how the app would look without it. */
   async #undoing(said: Said): Promise<object> {
     const { album, source } = this.#parts;
     const restorer = this.#allowed();
+    const [undone, head] = [text(said.sha), text(said.head)];
     const camera = await this.#camera();
     let looks: Version['looks'] = [];
+    const look = async ({ commit }: Draft) => {
+      this.drafts.add(commit.sha);
+      // On the day of the picture it is compared with, so that a page with a date does not look changed.
+      try {
+        looks = await album.sketch({ ...commit, date: album.day }, camera, source);
+      } catch (e) {
+        throw new Refusal(`The app can’t be opened without this change. ${reason(e)}`);
+      }
+    };
     try {
       await this.#shelve();
-      const made = await restorer.draft(text(said.sha), text(said.head), async ({ commit }) => {
-        this.drafts.add(commit.sha);
-        // On the day of the picture it is compared with, so that a page with a date does not look changed.
-        try {
-          looks = await album.sketch({ ...commit, date: album.day }, camera, source);
-        } catch (e) {
-          throw new Refusal(`The app can’t be opened without this change. ${reason(e)}`);
+      let rest = false;
+      const made = await restorer.draft(undone, head, look).catch(async (e: unknown) => {
+        if (!(e instanceof Clash)) throw e;
+        // What later commits left alone can still be undone.
+        const left = await restorer.part(undone, head, async bench => {
+          const some = await bench.make(bench.pieces);
+          if (some) await look(some);
+          return some;
+        });
+        if (left && looks.some(l => l?.changes.length)) {
+          rest = true;
+          return left;
         }
+        if (left) await album.drop(left.commit.sha);
+        throw e;
       });
+      const { sha } = made.commit;
+      const choices = album.timeline.versions.length ? this.#parting.choices(sha) : [];
       this.#draft = made;
-      return { sha: made.commit.sha, files: made.files, database: made.database, looks };
+      this.#whole = { sha: undone, draft: made, choices };
+      const divides = choices.filter(c => !c.fixed).length > 1 && (await restorer.divides(undone));
+      return {
+        ...{ sha, files: made.files, database: made.database, looks, rest },
+        ...(divides && { choices })
+      };
+    } finally {
+      await camera.close();
+    }
+  }
+
+  /** How far the search for a part is. */
+  get tries(): number | null {
+    return this.#parting.tries;
+  }
+  /** Undoes only some of what was offered as a whole, and shows how the app would look. */
+  async #part(said: Said): Promise<object> {
+    if (said.stop === true) {
+      this.#parting.stop();
+      return {};
+    }
+    const { album, source } = this.#parts;
+    const restorer = this.#allowed();
+    const whole = this.#whole;
+    if (!whole || whole.draft.commit.sha !== said.draft)
+      throw new Refusal('This preview is out of date. Please try again.');
+    const picked = new Set((Array.isArray(said.want) ? said.want : []).map(Number));
+    const wanted = whole.choices.filter((c, n) => !c.fixed && picked.has(n));
+    if (!wanted.length) throw new Refusal('Select at least one change.');
+    this.#parting.start();
+    const camera = await this.#camera();
+    try {
+      await this.#shelve(whole.draft.commit.sha);
+      const { draft, extra } = await restorer.part(whole.sha, whole.draft.head, async bench => {
+        const found = await this.#parting.take(bench, whole.draft.commit.sha, wanted, camera, (sha, on) => {
+          if (on) this.drafts.add(sha);
+          else this.drafts.delete(sha);
+        });
+        // The search only opened the pages that it needed.
+        await album.sketch({ ...found.draft.commit, date: album.day }, camera, source);
+        return found;
+      });
+      const { sha } = draft.commit;
+      this.#draft = draft;
+      return {
+        ...{ sha, files: draft.files, database: draft.database, looks: album.sketched(sha) },
+        extra: extra.map(c => c.text),
+        // What was wrong before the commit comes back with it, and is no news.
+        warnings: this.#warnings(sha).filter(w => !this.#warnings(whole.draft.commit.sha).includes(w))
+      };
     } finally {
       await camera.close();
     }
@@ -248,7 +324,7 @@ export class Changes {
         files: made.files,
         database: made.database,
         looks,
-        warnings: this.#warnings(made.commit.sha, plan)
+        warnings: this.#warnings(made.commit.sha, plan.careful)
       };
     } finally {
       await camera.close();
@@ -268,11 +344,11 @@ export class Changes {
     return data ? editor.picture(view, box, data) : editor.words(view, box, text(said.text), said.all === true);
   }
   /** What people should know before they say yes. */
-  #warnings(sha: string, plan: Plan): string[] {
+  #warnings(sha: string, careful?: string | null): string[] {
     const { album } = this.#parts;
     const lost = album.lost(sha).map(o => `${album.timeline.views[o.view]!.name} couldn’t be opened: ${o.why}`);
     const wrong = album.verdict(sha).filter(o => !o.fixed && o.loud);
-    return [...(plan.careful ? [plan.careful] : []), ...lost, ...wrong.map(o => `New problem: ${o.text}`)];
+    return [...(careful ? [careful] : []), ...lost, ...wrong.map(o => `New problem: ${o.text}`)];
   }
 
   /** Makes something real: what was offered, a try-out, or a way back. */
@@ -300,8 +376,8 @@ export class Changes {
     return { sha: commit.sha, note };
   }
   async #keepDraft(sha: string, looked: string): Promise<object> {
-    const draft = this.#draft;
-    if (!draft || draft.commit.sha !== sha) throw new Refusal('This preview is out of date. Please try again.');
+    const draft = [this.#draft, this.#whole?.draft].find(d => d?.commit.sha === sha);
+    if (!draft) throw new Refusal('This preview is out of date. Please try again.');
     // The project has changed by then. Whatever happens to the picture is no failure of that.
     let note: string | undefined;
     const commit = await this.#allowed().keep(draft, looked, kept => {
@@ -311,7 +387,8 @@ export class Changes {
         note = LATER;
       }
     });
-    this.#draft = null;
+    await this.#shelve(sha);
+    this.#whole = null;
     return { sha: commit.sha, note };
   }
   async #keepIdea(tryouts: Tryouts, made: string, head: string, looked: string): Promise<object> {

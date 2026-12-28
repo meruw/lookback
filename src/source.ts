@@ -155,6 +155,13 @@ export class Source {
       : { kind: 'built', at: page => this.local(sha, page) };
   }
 
+  /** Forgets a commit that was only tried. */
+  async drop(sha: string): Promise<void> {
+    this.#ways.delete(sha);
+    this.#sent.delete(sha);
+    await this.#builder.drop(sha);
+  }
+
   /** Where a person can open this version later, if anywhere. */
   async open(sha: string, page: string, twins: string[] = []): Promise<string | null> {
     const way = await this.#way(sha);

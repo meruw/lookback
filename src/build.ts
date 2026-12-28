@@ -121,6 +121,12 @@ export class Builder {
     return existsSync(join(this.site(sha), 'index.html'));
   }
 
+  /** Forgets a commit that nobody will look at again. */
+  async drop(sha: string): Promise<void> {
+    for (const path of [this.site(sha), `${this.site(sha)}.txt`])
+      await rm(path, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
+  }
+
   /** What a build gets to see: enough to run, and none of this computer's tokens or settings. */
   #env(folders: string[], more: Record<string, string> = {}): NodeJS.ProcessEnv {
     const home = join(this.#dir, 'home'),

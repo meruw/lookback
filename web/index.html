@@ -1228,6 +1228,31 @@
         font-weight: 600;
         color: var(--mute);
       }
+      #surel label {
+        display: flex;
+        gap: 10px;
+        flex: 1;
+        cursor: pointer;
+      }
+      #surel input {
+        width: 18px;
+        height: 18px;
+        margin: 1px 0 0;
+        flex: none;
+        accent-color: var(--ink);
+      }
+      #surel li:has(input:not(:checked)) label {
+        color: var(--mute);
+      }
+      #surel li:has(input:not(:checked)) label > span {
+        text-decoration: line-through;
+      }
+      #surep {
+        margin-bottom: 4px;
+      }
+      #sures:empty {
+        display: none;
+      }
       #surel .loud,
       #surel .loud b {
         color: var(--red);
@@ -1546,8 +1571,10 @@
           <figcaption>After</figcaption>
         </figure>
       </div>
+      <p class="mute" id="surep">Uncheck what you don’t want to undo.</p>
       <ul id="surel"></ul>
       <div id="surei"></div>
+      <p id="sures" role="status"></p>
       <p class="warn" id="surew"></p>
       <p class="warn" id="sured">
         This also changes the database schema. Only files are changed, not data, so check that your database still works
@@ -1555,7 +1582,8 @@
       </p>
       <p class="mute" id="surem"></p>
       <form method="dialog">
-        <button value="no" autofocus>Cancel</button><button value="yes" class="main" id="surey"></button>
+        <button value="no" autofocus>Cancel</button><button type="button" id="sureb">Choose again</button
+        ><button value="yes" class="main" id="surey"></button>
       </form>
     </dialog>
     <div id="toast" role="status" hidden><span></span><button data-act="undo">Undo</button></div>
@@ -3187,17 +3215,70 @@
           look();
           if (got.why) return say(got.why);
           $('toast').hidden = true;
+          offerUndo(a, got, head);
+        }
+        function offerUndo(a, got, head) {
           offer(got, head, {
             title: `Undo “${a.title}”?`,
             yes: 'Undo this change',
             alt: 'The app without this change',
-            note: 'Later changes are kept. ',
-            done: `Undid “${a.title}”.`
+            note: got.rest
+              ? 'Later commits changed some of the same lines, so those parts stay. '
+              : 'Later changes are kept. ',
+            done: `Undid “${a.title}”.`,
+            choices: got.choices,
+            part: want => part(a, got, head, want)
+          });
+        }
+        /* Undoing only some of it takes a search: which lines are behind what somebody chose. */
+        async function part(a, whole, head, want) {
+          busy = true;
+          let open = true;
+          const answer = $('sure').onclose,
+            buttons = [...$('sure').querySelectorAll('#surel input,#surey')],
+            tell = n =>
+              ($('sures').textContent =
+                `Finding the code for this…${n ? ` ${count(n, 'attempt', 'attempts')} so far.` : ''}`);
+          for (const b of buttons) b.disabled = true;
+          tell(0);
+          const ask = setInterval(async () => {
+            const got = await fetch('/api/part')
+              .then(r => r.json())
+              .catch(() => null);
+            if (open && got?.tries) tell(got.tries);
+          }, 1200);
+          $('sure').onclose = () => {
+            open = false;
+            void post('/api/part', { stop: true });
+          };
+          const got = await post('/api/part', { draft: whole.sha, want });
+          clearInterval(ask);
+          busy = false;
+          if (!open) return;
+          open = false;
+          for (const b of buttons) b.disabled = false;
+          $('sures').textContent = got.why ?? '';
+          if (got.why) {
+            $('sure').onclose = answer;
+            return;
+          }
+          offer(got, head, {
+            title: `Undo part of “${a.title}”?`,
+            yes: 'Undo this part',
+            alt: 'The app without this part of the change',
+            note: 'The rest of the change is kept. ',
+            done: `Undid part of “${a.title}”.`,
+            extra: got.extra,
+            back: () => offerUndo(a, whole, head)
           });
         }
         /* Shows what a change would do, with a real picture, and does it only after a yes. `instead` is shown when it
    is about something that is not on the page. */
-        function offer(got, head, { view: on = view, title, yes, alt, note = '', done, instead = '' }) {
+        function offer(
+          got,
+          head,
+          { view: on = view, title, yes, alt, note = '', done, instead = '', choices, part, extra = [], back }
+        ) {
           if (on !== view) choose(on);
           const l = got.looks[view],
             label = { gone: 'Removed', new: 'Added', changed: 'Changed' },
@@ -3221,17 +3302,53 @@
             $(id).hidden = !src;
             if (src) $(id).src = src;
           }
-          $('surel').innerHTML =
-            (l?.changes ?? [])
-              .map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`)
-              .join('') +
-              others.map(([w]) => `<li><b>Also</b><span>${esc(viewName(w))} changes too</span></li>`).join('') ||
-            '<li>No visible changes on this page.</li>';
+          $('surep').hidden = !choices;
+          $('sures').textContent = '';
+          $('sureb').hidden = !back;
+          $('sureb').onclick = back ?? null;
+          /* What can be chosen is everything that changes, wherever it is. */
+          if (choices)
+            $('surel').innerHTML = choices
+              .map((c, n) => {
+                const [at] = c.at.find(([v]) => v === view) ?? c.at[0],
+                  text = `<b>${label[c.type]}</b><span>${esc(c.text)}${at === view ? '' : ` <span class="mute">(${esc(viewName(D.views[at]))})</span>`}</span>`;
+                return `<li class="${c.loud ? 'loud' : ''}">${c.fixed ? text : `<label><input type="checkbox" data-c="${n}" checked>${text}</label>`}</li>`;
+              })
+              .join('');
+          else
+            $('surel').innerHTML =
+              (l?.changes ?? [])
+                .map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`)
+                .join('') +
+                others.map(([w]) => `<li><b>Also</b><span>${esc(viewName(w))} changes too</span></li>`).join('') ||
+              '<li>No visible changes on this page.</li>';
           $('sured').hidden = !got.database;
-          $('surew').hidden = !got.warnings?.length;
-          $('surew').textContent = (got.warnings ?? []).map(w => (/[.!?]$/.test(w) ? w : `${w}.`)).join(' ');
+          const warnings = [
+            ...(extra.length
+              ? [
+                  `${extra.length === 1 ? 'This is in the same code, so it’s undone too' : 'These are in the same code, so they’re undone too'}: ${extra.join('; ')}.`
+                ]
+              : []),
+            ...(got.warnings ?? [])
+          ];
+          $('surew').hidden = !warnings.length;
+          $('surew').textContent = warnings.map(w => (/[.!?]$/.test(w) ? w : `${w}.`)).join(' ');
+          const picks = [...$('surel').querySelectorAll('input')],
+            some = () => picks.filter(p => p.checked);
+          $('surey').disabled = false;
+          $('surel').onchange = () => {
+            const n = some().length;
+            $('sures').textContent = '';
+            $('surey').disabled = !n;
+            $('surey').textContent = n === picks.length ? yes : 'Preview';
+          };
+          $('surey').onclick = e => {
+            if (!choices || some().length === picks.length) return;
+            e.preventDefault();
+            void part(some().map(p => +p.dataset.c));
+          };
           $('sure').returnValue = 'no';
-          $('sure').showModal();
+          if (!$('sure').open) $('sure').showModal();
           /* Both sides begin where the first change is. */
           const V = D.views[view],
             first = (l?.changes ?? []).flatMap(c => spots(c, 1e6)).sort((a, b) => a[1] - b[1])[0];

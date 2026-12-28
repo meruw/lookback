@@ -71,6 +71,10 @@ export type Change = {
   was?: Box[];
   /** What was lost, as "kind name", so that it can be recognized when it comes back. */
   who?: string[];
+  /** What it is about: of one thing, or of the page as a whole when it has no place. */
+  about?:
+    | ('kind' | 'covered' | 'words' | 'loads' | 'size')
+    | ('back' | 'colors' | 'font' | 'fold' | 'look' | 'moved' | 'error' | 'screen');
 };
 /** What the pictures below the first screen say. "bands" are the parts of both pages that are not the same. */
 export type Below = { bands: Band[]; regions: Region[] };
@@ -117,7 +121,7 @@ function quoteChange(before: string, after: string): string {
 }
 
 /** Whether an eye could tell two colors apart. */
-function sameColor(a: string, b: string): boolean {
+export function sameColor(a: string, b: string): boolean {
   if (a === b) return true;
   const [x, y] = [a, b].map(c => c.match(/[\d.]+/g)?.map(Number) ?? []);
   return x!.length === y!.length && x!.length >= 3 && x!.every((n, i) => Math.abs(n - y![i]!) <= (i < 3 ? 6 : 0.05));
@@ -273,7 +277,9 @@ function onlySeen(
   const whole = after.width * after.fold,
     first = look?.regions ?? [];
   if (first.some(r => area(r.box) > whole * 0.6))
-    return few ? [{ type: 'changed', text: 'Most of the page looks different', loud: false, boxes: [] }] : [];
+    return few
+      ? [{ type: 'changed', text: 'Most of the page looks different', loud: false, boxes: [], about: 'look' }]
+      : [];
   // A new part of the page is told by the words in it. Its background says nothing more.
   const deep = (below?.regions ?? []).filter(r => !told.some(b => shared(r.box, b) >= area(b) * 0.8));
   // Below the first screen, what moved together with the page around it is in its place.
@@ -345,26 +351,28 @@ export function comparePages(
             type: 'changed',
             text: `This screen can’t be reached: “${clip(after.blocked)}” is missing`,
             loud: true,
-            boxes: []
+            boxes: [],
+            about: 'screen'
           }
         : {
             type: 'changed',
             text: `This screen can be reached again: “${clip(before.blocked!)}” is back`,
             loud: false,
-            boxes: []
+            boxes: [],
+            about: 'screen'
           }
     ];
   const { pairs, gone: away, fresh: came } = pair(before.items, after.items),
     gone = away.filter(i => !broken(i, after)),
     fresh = came.filter(i => !broken(i, before)),
     out: Change[] = [];
-  const changed = (text: string, boxes: Box[] = [], loud = false, was?: Box[]) =>
-    out.push({ type: 'changed', text, loud, boxes, ...(was && { was }) });
+  const changed = (about: NonNullable<Change['about']>, text: string, boxes: Box[] = [], loud = false, was?: Box[]) =>
+    out.push({ type: 'changed', text, loud, boxes, about, ...(was && { was }) });
 
   // Its place may have closed when it did not arrive. Then it is not on the page, but nobody took it out either.
   for (const i of away)
-    if (!gone.includes(i)) changed(`Image ${quote(i, before)} doesn’t load anymore`, [i.box], true, [i.box]);
-  for (const i of came) if (!fresh.includes(i)) changed(`Image ${quote(i, after)} loads again`, [i.box]);
+    if (!gone.includes(i)) changed('loads', `Image ${quote(i, before)} doesn’t load anymore`, [i.box], true, [i.box]);
+  for (const i of came) if (!fresh.includes(i)) changed('loads', `Image ${quote(i, after)} loads again`, [i.box]);
   let recolored = 0;
   /** Places of what comes from somewhere else, and was there only once. */
   const unsure: Box[] = [];
@@ -373,32 +381,48 @@ export function comparePages(
     reworded: [Item, Item][] = [];
   for (const [a, b] of pairs) {
     if (a.kind !== b.kind)
-      changed(`${WORD[a.kind][0]} ${quote(b, after)} is now a ${WORD[b.kind][0].toLowerCase()}`, [b.box], false, [
-        a.box
-      ]);
+      changed(
+        'kind',
+        `${WORD[a.kind][0]} ${quote(b, after)} is now a ${WORD[b.kind][0].toLowerCase()}`,
+        [b.box],
+        false,
+        [a.box]
+      );
     if (b.covered && !a.covered)
-      changed(`${WORD[b.kind][0]} ${quote(b, after)} is covered by something else`, [b.box], true, [a.box]);
+      changed('covered', `${WORD[b.kind][0]} ${quote(b, after)} is covered by something else`, [b.box], true, [a.box]);
     // The name of a picture is a description for screen readers: nobody sees it change.
     // Nobody sees another name for those who listen to the page either.
     if (a.name !== b.name && b.kind !== 'picture' && words(a) !== words(b)) {
       if (b.kind === 'text') reworded.push([a, b]);
       else
-        changed(`${WORD[b.kind][0]} ${quote(a, before)} now says ${quoteChange(a.name, b.name)}`, [b.box], false, [
-          a.box
-        ]);
+        changed(
+          'words',
+          `${WORD[b.kind][0]} ${quote(a, before)} now says ${quoteChange(a.name, b.name)}`,
+          [b.box],
+          false,
+          [a.box]
+        );
     }
     // The words on it changed, and its name for those who listen to the page did not.
     else if (b.kind !== 'picture' && words(a) !== words(b) && b.shown)
-      changed(`${WORD[b.kind][0]} ${quote(b, after)} now shows ${quoteChange(words(a), b.shown)}`, [b.box], false, [
-        a.box
-      ]);
+      changed(
+        'words',
+        `${WORD[b.kind][0]} ${quote(b, after)} now shows ${quoteChange(words(a), b.shown)}`,
+        [b.box],
+        false,
+        [a.box]
+      );
     // A picture that did not arrive is smaller, but that is not what happened to it. When it comes from somewhere
     // else, it is not the project that changed.
     if (!!a.lacks !== !!b.lacks) {
       if (b.src ?? a.src)
-        changed(`Image ${quote(b, after)} ${b.lacks ? 'doesn’t load anymore' : 'loads again'}`, [b.box], !!b.lacks, [
-          a.box
-        ]);
+        changed(
+          'loads',
+          `Image ${quote(b, after)} ${b.lacks ? 'doesn’t load anymore' : 'loads again'}`,
+          [b.box],
+          !!b.lacks,
+          [a.box]
+        );
       else unsure.push(a.box, b.box);
       continue;
     }
@@ -415,18 +439,21 @@ export function comparePages(
   const sized = (items: [Item, Item][], word: string) => {
     if (items.length > 3)
       changed(
+        'size',
         `${items.length} elements are ${word}`,
         items.map(([, b]) => b.box),
         false,
         items.map(([a]) => a.box)
       );
     else
-      for (const [a, b] of items) changed(`${WORD[b.kind][0]} ${quote(b, after)} is ${word}`, [b.box], false, [a.box]);
+      for (const [a, b] of items)
+        changed('size', `${WORD[b.kind][0]} ${quote(b, after)} is ${word}`, [b.box], false, [a.box]);
   };
   sized(bigger, 'bigger');
   sized(smaller, 'smaller');
   if (reworded.length)
     changed(
+      'words',
       reworded.length === 1
         ? `Text now reads ${quoteChange(reworded[0]![0].name, reworded[0]![1].name)}`
         : `${reworded.length} paragraphs changed`,
@@ -435,20 +462,20 @@ export function comparePages(
       reworded.map(([a]) => a.box)
     );
   const small = out.length;
-  if (!sameColor(before.back, after.back)) changed('New background color');
-  else if (pairs.length && recolored / pairs.length > 0.4) changed('New colors');
-  if (before.font !== after.font) changed('New font');
+  if (!sameColor(before.back, after.back)) changed('back', 'New background color');
+  else if (pairs.length && recolored / pairs.length > 0.4) changed('colors', 'New colors');
+  if (before.font !== after.font) changed('font', 'New font');
   // Small moves are normal. Losing the first screen is not, even when nothing is missing.
   const top = (i: Item) => i.box[1] + i.box[3] / 2 < after.fold && i.box[1] + i.box[3] > 0;
   const was = pairs.filter(([a]) => top(a)),
     is = pairs.filter(([, b]) => top(b));
   if (was.length >= 3 && was.filter(([, b]) => !top(b)).length > was.length / 2)
-    changed('Most of the first screen moved out of view', [], true);
+    changed('fold', 'Most of the first screen moved out of view', [], true);
   else if (is.length >= 3 && is.filter(([a]) => !top(a)).length > is.length / 2)
-    changed('Most of the first screen came into view');
+    changed('fold', 'Most of the first screen came into view');
   const everywhere = out.length > small;
   // Without its data, nobody knows whether the page before was fine.
-  if (after.errors && !before.errors && !before.missing) changed('New JavaScript error', [], true);
+  if (after.errors && !before.errors && !before.missing) changed('error', 'New JavaScript error', [], true);
 
   const all = [...group('gone', gone, before), ...group('new', fresh, after), ...out];
   // When the whole page looks new, pointing at every place says nothing.
@@ -481,7 +508,8 @@ export function comparePages(
         type: 'changed',
         text: `Part of the page moved ${y ? (y > 0 ? 'down' : 'up') : x > 0 ? 'right' : 'left'}${far < 24 ? ' a little' : ''}`,
         loud: false,
-        boxes: []
+        boxes: [],
+        about: 'moved'
       });
   }
   if (below?.bands.length) {

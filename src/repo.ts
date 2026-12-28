@@ -21,7 +21,17 @@ const SESSION = [
 const BROKEN =
   /not a git repository|bad object|corrupt|unable to read|missing (blob|tree|commit|object)|cannot lock ref|index file|loose object|did not send all necessary objects|unresolved deltas/i;
 
+/** Files that have no names in them that anything else could use. */
+const NO_CODE =
+  /\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot|mp[34]|m4a|wav|ogg|mov|webm|pdf|zip|gz|wasm|map|lock|lockb|docx|xlsx|pptx)$|(^|\/)(package-lock|npm-shrinkwrap)\.json$|(^|\/)pnpm-lock\.yaml$|\.min\.\w+$/i;
+export const NAME = /[A-Za-z_$][\w$-]{2,}/g;
+
 export type Served = { body: Buffer; type: string };
+/** What Git keeps under a name. Only a `file` has content of its own: a link and a project inside of the project do not. */
+export type Blob = { mode: string; id: string; file: boolean };
+/** A file to put into a commit: with this content, or as Git has it already. Without a mode it goes. */
+export type Entry =
+  { path: string; data: Buffer } | { path: string; mode: string; id: string } | { path: string; mode: null };
 
 export const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -208,6 +218,57 @@ export class Repo {
   async changed(from: string, to: string): Promise<string[]> {
     return (await this.git('diff', '--name-only', '-z', '--no-renames', from, to)).stdout.split('\0').filter(Boolean);
   }
+  /** Every file that is another one in `to`, as it was and as it is. */
+  async moves(from: string, to: string): Promise<{ path: string; was: Blob | null; now: Blob | null }[]> {
+    const { stdout } = await this.git('diff', '--raw', '-z', '--no-renames', '--no-abbrev', from, to),
+      parts = stdout.split('\0').filter(Boolean),
+      blob = (mode: string, id: string) => (/^0+$/.test(mode) ? null : { mode, id, file: mode.startsWith('100') });
+    return Array.from({ length: parts.length / 2 }, (_, i) => {
+      const [a, b, x, y] = parts[2 * i]!.slice(1).split(' ') as [string, string, string, string];
+      return { path: parts[2 * i + 1]!, was: blob(a, x), now: blob(b, y) };
+    });
+  }
+  /** The lines that differ between two texts: where in the first one and how many, and the same in the second one. */
+  async hunks(was: string, now: string): Promise<[number, number, number, number][]> {
+    const { stdout } = await this.git(
+      'diff',
+      '-U0',
+      '--histogram',
+      '--no-color',
+      '--no-ext-diff',
+      '--no-textconv',
+      was,
+      now
+    );
+    return [...stdout.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)].map(([, x, n = '1', y, m = '1']) => {
+      // Where there is no line, Git names the one before.
+      const at = (line: string, many: string) => Number(line) - (many === '0' ? 0 : 1);
+      return [at(x!, n), Number(n), at(y!, m), Number(m)];
+    });
+  }
+  /** Every name in the code of a commit, such as "openCart" or "buy-button". */
+  names(sha: string): Promise<Set<string>> {
+    let all = this.#names.get(sha);
+    if (!all) this.#names.set(sha, (all = this.#readNames(sha)));
+    return all;
+  }
+  readonly #names = new Map<string, Promise<Set<string>>>();
+  async #readNames(sha: string): Promise<Set<string>> {
+    const ids = new Set<string>();
+    for (const [path, id] of await this.files(sha))
+      if (!NO_CODE.test(path) && !path.includes('node_modules/')) ids.add(id);
+    const names = new Set<string>();
+    if (!ids.size) return names;
+    const job = run('git', ['-C', this.dir, 'cat-file', '--batch', '--buffer'], {
+      encoding: 'latin1',
+      timeout: 120_000,
+      maxBuffer: 256 * 1024 * 1024
+    });
+    job.child.stdin!.on('error', () => {});
+    job.child.stdin!.end([...ids].map(id => `${id}\n`).join(''));
+    for (const [name] of (await job).stdout.matchAll(NAME)) names.add(name);
+    return names;
+  }
   gitIn(dir: string, ...args: string[]) {
     return run('git', ['-C', dir, ...args], { timeout: 120_000, maxBuffer: 16 * 1024 * 1024 });
   }
@@ -268,7 +329,7 @@ export class Repo {
   async bytes(sha: string, path: string): Promise<Buffer> {
     const id = (await this.files(sha)).get(path);
     if (!id) throw new Error(`${path} doesn’t exist in this version.`);
-    return this.#blob(id);
+    return this.blob(id);
   }
   async text(sha: string, path: string): Promise<string> {
     return (await this.bytes(sha, path)).toString('utf8');
@@ -299,13 +360,30 @@ export class Repo {
 
   /** The files of a commit with other ones in some places. Nobody sees them until there is a commit with them. */
   async compose(sha: string, files: { path: string; data: Buffer }[]): Promise<string> {
+    for (const { path } of files)
+      // Large files may live somewhere else, and only a note about them is in the project.
+      if (
+        /: filter: lfs$/m.test(
+          await this.git('check-attr', '--source', sha, 'filter', '--', path).then(
+            r => r.stdout,
+            () => ''
+          )
+        )
+      )
+        throw new Refusal(
+          'This repo stores images with Git LFS, which isn’t supported. You can request the change instead.'
+        );
+    return this.put(sha, files);
+  }
+  /** The same for any kind of file, also for those that come or go. */
+  async put(sha: string, files: Entry[]): Promise<string> {
     const index = join(this.dir, `lookback-${randomBytes(6).toString('hex')}`),
-      git = (args: string[], input?: Buffer) => {
+      git = (args: string[], input?: Buffer | string) => {
         const job = run('git', ['-C', this.dir, ...args], {
           timeout: 120_000,
           env: { ...process.env, GIT_INDEX_FILE: index }
         });
-        if (input) {
+        if (input !== undefined) {
           job.child.stdin!.on('error', () => {});
           job.child.stdin!.end(input);
         }
@@ -313,29 +391,27 @@ export class Repo {
       };
     try {
       await git(['read-tree', sha]);
-      for (const { path, data } of files) {
-        const [mode = '100644'] = (await git(['ls-tree', sha, '--', path])).split(' ').filter(Boolean);
-        // Large files may live somewhere else, and only a note about them is in the project.
-        if (/: filter: lfs$/m.test(await git(['check-attr', '--source', sha, 'filter', '--', path]).catch(() => '')))
-          throw new Refusal(
-            'This repo stores images with Git LFS, which isn’t supported. You can request the change instead.'
+      const lines: string[] = [];
+      for (const file of files) {
+        if ('mode' in file) {
+          lines.push(
+            file.mode === null ? `0 ${'0'.repeat(sha.length)}\t${file.path}` : `${file.mode} ${file.id}\t${file.path}`
           );
+          continue;
+        }
+        const [mode = '100644'] = (await git(['ls-tree', sha, '--', file.path])).split(' ').filter(Boolean);
         // A link to another file, or a project inside of the project, is not a file of its own.
-        if (!mode.startsWith('100')) throw new Error(`${path} is no file.`);
-        await git([
-          'update-index',
-          '--add',
-          '--cacheinfo',
-          `${mode},${await git(['hash-object', '-w', '--stdin'], data)},${path}`
-        ]);
+        if (!mode.startsWith('100')) throw new Error(`${file.path} is no file.`);
+        lines.push(`${mode} ${await git(['hash-object', '-w', '--stdin'], file.data)}\t${file.path}`);
       }
+      await git(['update-index', '-z', '--add', '--index-info'], lines.map(l => `${l}\0`).join(''));
       return await git(['write-tree']);
     } finally {
       await rm(index, { force: true });
     }
   }
 
-  #blob(id: string): Promise<Buffer> {
+  blob(id: string): Promise<Buffer> {
     let body = this.#blobs.get(id);
     if (!body) {
       body = run('git', ['-C', this.dir, 'cat-file', 'blob', id], {

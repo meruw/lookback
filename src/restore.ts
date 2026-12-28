@@ -1,6 +1,7 @@
 // Going back to an earlier version. The old files return in a new commit on top of the branch:
 // history only grows, nothing is rewritten, and going back can itself be undone.
 import type { Commit, Project } from './github.ts';
+import { namesAround, piecesOf, sinceThen, split, takeBack, type Names, type Piece } from './pieces.ts';
 import type { Repo } from './repo.ts';
 import { Refusal, Turn } from './turn.ts';
 
@@ -22,7 +23,20 @@ export type Done = { commit: Commit; sameAs: string };
 /** What undoing one change would do. The commit exists only here until it is published. */
 export type Draft = { commit: Commit; head: string; files: number; database: boolean };
 
+/** What it takes to undo only a part of a commit. */
+export type Bench = {
+  /** What can still be undone. Where later commits changed the same lines, it can't. */
+  pieces: Piece[];
+  /** The newest version without some of them. The same files always give the same draft, and it is nothing when there is
+   * nothing to do, or when later commits changed the same lines. */
+  make: (some: Piece[]) => Promise<Draft | null>;
+  /** All names in the code before the commit, and since then. */
+  names: Names;
+};
+
 export { Refusal };
+/** Later commits changed the same lines. A part of it may still be undone. */
+export class Clash extends Refusal {}
 type File = { path: string; data: Buffer };
 /** What belongs to a change and has to happen before anything else does, such as its picture. */
 type Then<T> = (made: T) => Promise<void> | void;
@@ -117,17 +131,13 @@ export class Restorer {
   async #draft(sha: string, head: string): Promise<Draft> {
     const target = this.#known(sha);
     if (head !== this.#newest || (await this.#hub.head()) !== head) throw new Refusal(MOVED);
-    const parent = await this.#repo.git('rev-parse', '--verify', '--quiet', `${sha}^1`).then(
-      r => r.stdout.trim(),
-      () => null
-    );
-    if (!parent) throw new Refusal('This is the first commit, so it can’t be undone.');
+    const parent = await this.#before(sha);
     const me = await this.#hub.me();
     // The newest files, minus what this change did: a merge with a commit that only takes it back.
     // Nobody ever sees that commit.
     const merged = await this.#repo.merge(head, await this.#repo.commit(`${parent}^{tree}`, [sha], 'back', me));
     if ('clash' in merged)
-      throw new Refusal(
+      throw new Clash(
         `Later commits changed the same lines, so this one can’t be undone on its own. Conflicts: ${some(merged.clash)}.`
       );
     if (merged.tree === (await this.#repo.tree(head))) throw new Refusal('This change was already undone.');
@@ -141,6 +151,60 @@ export class Restorer {
       files: changed.length,
       database: touchesData(changed)
     };
+  }
+
+  async #before(sha: string): Promise<string> {
+    const parent = await this.#repo.git('rev-parse', '--verify', '--quiet', `${sha}^1`).then(
+      r => r.stdout.trim(),
+      () => null
+    );
+    if (!parent) throw new Refusal('This is the first commit, so it can’t be undone.');
+    return parent;
+  }
+
+  /** Whether a commit did more than one thing, as far as its lines tell. */
+  async divides(sha: string): Promise<boolean> {
+    const pieces = await piecesOf(this.#repo, await this.#before(sha), sha);
+    return pieces.length > 1 || (pieces[0]?.reduce((n, e) => n + e.was.length + e.now.length, 0) ?? 0) > 80;
+  }
+  /** Takes back only some of what a commit did. `job` tries which, and answers with the right one. Nobody sees any of
+   * them yet. */
+  part<T>(sha: string, head: string, job: (bench: Bench) => Promise<T>): Promise<T> {
+    return this.#turn.take('creating a preview', async () => {
+      const target = this.#known(sha);
+      if (head !== this.#newest || (await this.#hub.head()) !== head) throw new Refusal(MOVED);
+      const [me, parent, tree] = [await this.#hub.me(), await this.#before(sha), await this.#repo.tree(head)],
+        message = `Undo part of "${quiet(target.message.split('\n')[0]!.trim())}"\n\nReverts some of the changes in ${sha.slice(0, 7)} and keeps the rest.\n\nMade with Lookback.`,
+        known = new Map<string, Draft | null>([[tree, null]]),
+        all = await piecesOf(this.#repo, parent, sha),
+        later = await sinceThen(this.#repo, sha, head, all),
+        free = async (some: Piece[]) => {
+          const files = await Promise.all(some.map(p => takeBack(this.#repo, sha, [p], later)));
+          return some.filter((_, i) => files[i]);
+        },
+        whole = await free(all),
+        pieces = later.size ? [...whole, ...(await free(split(all.filter(p => !whole.includes(p)))))] : all;
+      return job({
+        pieces,
+        names: await namesAround(this.#repo, parent, sha, pieces),
+        make: async some => {
+          const files = await takeBack(this.#repo, sha, some, later);
+          if (!files) return null;
+          const next = await this.#repo.put(head, files);
+          if (!known.has(next)) {
+            const made = await this.#repo.commit(next, [head], message, me),
+              changed = await this.#repo.changed(head, made);
+            known.set(next, {
+              commit: { sha: made, date: new Date().toISOString(), message, author: me.name },
+              head,
+              files: changed.length,
+              database: touchesData(changed)
+            });
+          }
+          return known.get(next)!;
+        }
+      });
+    });
   }
 
   /** Puts other files in the place of some. Several ways may be tried, and `fits` says which one is right. Nobody

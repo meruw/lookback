@@ -217,6 +217,7 @@ export async function serve(project: Project, source: Source, album: Album, extr
       c.json({ why: e.message }, 409);
     }
   });
+  add(restorer, '/api/part', () => c => c.json({ tries: changes.tries }));
   add(news, '/api/news', () => asked(() => news!.list()));
   add(saved, '/api/saved', () => asked(async () => ({ points: await saved!.list() })));
   add(promises, '/api/promises', () => asked(async () => ({ promises: await promises!.list() })));
