@@ -12,6 +12,7 @@ import { Clash, Refusal, type Done, type Draft, type Restorer } from './restore.
 import type { Saved } from './saved.ts';
 import type { Source } from './source.ts';
 import type { Album, Version } from './timeline.ts';
+import type { Tracer } from './trace.ts';
 import type { Idea, Tryouts } from './tryouts.ts';
 import type { Asked, Wishes } from './wishes.ts';
 
@@ -44,6 +45,7 @@ export type Parts = {
   banner: ((view: number) => Promise<Buffer>) | null;
   wall: { hang: () => Promise<boolean> } | null;
   post: ((idea: Idea) => Promise<string | null>) | null;
+  tracer: Tracer | null;
 };
 type Job = {
   /** The longest that a request for this may be. */
@@ -67,7 +69,7 @@ export class Changes {
 
   constructor(parts: Parts) {
     this.#parts = parts;
-    const { wishes, news, lookout, saved, promises, wall, restorer } = parts;
+    const { wishes, news, lookout, saved, promises, wall, restorer, tracer } = parts;
     this.#parting = new Parting(parts.album, parts.source);
     const look = (where: string) => `Something went wrong. Check ${where} before you try again.`;
     const job = (there: unknown, path: string, otherwise: string, run: Job['run'], most = 12_000) =>
@@ -81,6 +83,10 @@ export class Changes {
       ...job(wall, '/api/portrait', look('the repo’s branches'), async () => {
         this.#allowed();
         return { fresh: await wall!.hang() };
+      }),
+      ...job(tracer, '/api/trace', 'The window couldn’t be opened.', async () => {
+        if (!parts.album.timeline.ready) throw new Refusal(WAIT);
+        return { found: await tracer!.take() };
       }),
       ...job(restorer, '/api/draft', 'Something went wrong. Nothing was changed.', s => this.#undoing(s)),
       ...job(restorer, '/api/part', 'Something went wrong. Nothing was changed.', s => this.#part(s)),

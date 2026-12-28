@@ -1175,6 +1175,25 @@
           14px ui-monospace,
           monospace;
       }
+      #way {
+        width: min(620px, calc(100vw - 32px));
+        max-height: calc(100vh - 32px);
+        overflow: auto;
+      }
+      #wayi {
+        display: block;
+        width: 100%;
+        border-radius: 4px;
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      #wayl {
+        margin: 14px 0 12px;
+        padding-left: 24px;
+        list-style: decimal;
+      }
+      #wayl li {
+        padding: 2px 0;
+      }
       #sure {
         width: min(860px, calc(100vw - 32px));
       }
@@ -1520,6 +1539,14 @@
         ><button type="button" class="main" id="wallg">Save to GitHub</button>
       </form>
     </dialog>
+    <dialog id="way" aria-labelledby="wayt">
+      <h2 id="wayt">Follow this screen?</h2>
+      <img id="wayi" alt="The screen at the end of your steps" />
+      <ol id="wayl"></ol>
+      <p class="warn" id="wayw"></p>
+      <p id="wayn"></p>
+      <form method="dialog"><button value="no">Close</button><a class="btn main" id="wayg">Add to timeline</a></form>
+    </dialog>
     <dialog id="old" aria-labelledby="oldt">
       <h2 id="oldt"></h2>
       <p id="oldn"></p>
@@ -1701,14 +1728,15 @@
           const v = D.views[view],
             names = kinds('name'),
             screens = kinds('screen');
-          $('views').hidden = D.views.length < 2;
+          $('views').hidden = D.views.length < 2 && !D.traces;
           $('views').innerHTML =
             (names.length > 1
               ? `<select id="pg" aria-label="Page">${names.map(n => `<option${n === v.name ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`
               : '') +
             (screens.length > 1
               ? `<div class="seg" role="group" aria-label="Screen">${screens.map(s => `<button data-screen="${s}" aria-pressed="${s === v.screen}">${s === 'phone' ? 'Phone' : 'Computer'}</button>`).join('')}</div>`
-              : '');
+              : '') +
+            (D.traces ? '<button class="link" data-act="trace">Add a screen</button>' : '');
         }
         const count = (n, one, more) => `${n} ${n === 1 ? one : more}`;
         /* The version visitors see: the last visible one at or before the deployed commit. */
@@ -3064,6 +3092,7 @@
             return choose(D.views.findIndex(v => v.name === D.views[view].name && v.screen === b.dataset.screen));
           if (b.dataset.v) pick(b.dataset.v);
           else if (b.dataset.act === 'back') askBack();
+          else if (b.dataset.act === 'trace') void trace();
           else if (b.dataset.act === 'only') askOnly(cmp ? couple()[1] : undefined);
           else if (b.dataset.act === 'wish')
             rooms.wish?.({
@@ -3396,6 +3425,46 @@
             document.title = `${lost.length ? '⚠ ' : '● '}${D.repo.split('/')[1]}`;
             if (window.Notification?.permission === 'granted') new Notification('Lookback', { body: text });
           }
+        }
+        /* A screen behind clicks: people go there in a window, and Lookback writes down the way. */
+        async function trace() {
+          if (busy) return;
+          if (!D.ready) return say('Please wait until all screenshots are ready.');
+          busy = true;
+          say(
+            'A window is open. Go to the screen you want and choose “Follow this screen” at the bottom.',
+            false,
+            true
+          );
+          const got = await post('/api/trace', {});
+          busy = false;
+          $('toast').hidden = true;
+          if (got.why) return say(got.why);
+          if (!got.found) return;
+          const { page, told, picture, same, notes } = got.found,
+            there = D.views.some(
+              v =>
+                v.name ===
+                [
+                  page.split(' > ')[0] === '/' ? 'Home' : `/${page.split(' > ')[0].replace(/^\/|\/$/g, '')}`,
+                  ...page.split(' > ').slice(1)
+                ].join(' > ')
+            );
+          $('wayi').src = picture;
+          $('wayl').innerHTML = told.map(t => `<li>${esc(t)}</li>`).join('');
+          $('wayw').hidden = same && !notes.length;
+          $('wayw').textContent = [
+            ...notes,
+            ...(same ? [] : ['Lookback ended up on a different screen when it repeated your steps.'])
+          ].join(' ');
+          $('wayn').hidden = !there && !!D.home;
+          $('wayn').innerHTML = there
+            ? 'You already follow this screen.'
+            : `To follow it, start Lookback with <code>--page "${esc(page.replace(/(["\\$`])/g, '\\$1'))}"</code>.`;
+          $('wayg').hidden = there || !D.home;
+          if (D.home)
+            $('wayg').href = `${D.home}#settings=${encodeURIComponent(D.repo)}&page=${encodeURIComponent(page)}`;
+          $('way').showModal();
         }
         document.addEventListener('visibilitychange', () => {
           if (!document.hidden && !saved) document.title = 'Lookback';

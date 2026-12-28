@@ -186,3 +186,23 @@ test('people see the whole app at once', () =>
       /^http:\/\/v[0-9a-f]{40}\.localhost:\d+\/courts\/indoor\.html$/
     );
   }));
+test('a page of the map joins the timeline from the start page', async () => {
+  const { project, source, album } = site,
+    host = await serve(project, source, album, { atlas, studio: () => Camera.open(), home: 'http://localhost:4321/' });
+  try {
+    await site.visit(
+      async at => {
+        await at.locator('[data-room=map]').click();
+        await at.locator('.spot', { hasText: 'Inside' }).click();
+        assert.equal(
+          await at.locator('#sdo a', { hasText: 'Add to timeline' }).getAttribute('href'),
+          `http://localhost:4321/#settings=test%2Fapp&page=${encodeURIComponent('courts/indoor.html')}`
+        );
+      },
+      undefined,
+      `http://localhost:${host.port}`
+    );
+  } finally {
+    host.close();
+  }
+});

@@ -18,7 +18,7 @@ export async function walk(
     for (; next < steps.length && !spot && !wrote; next++) {
       const step = steps[next]!,
         { field, value } = entry(step),
-        find = (exact: boolean) => calm(page, () => page.evaluate(spotOf, [step, exact] as [string, boolean]));
+        find = (exact: boolean) => spotOf(page, step, exact);
       // A button may have a colon in its name, or be called "Enter". Then it is that button.
       if (field !== null || PRESS.test(step)) spot = await find(true);
       if (field !== null && !spot) {
@@ -29,7 +29,12 @@ export async function walk(
       } else if (!spot && PRESS.test(step)) {
         await page.keyboard.press('Enter');
         wrote = true;
-      } else spot ??= await find(false);
+      } else {
+        // "Open #2" is the second one that is called "Open".
+        const [, name, n] = /^(.+?) #(\d{1,2})$/.exec(step) ?? [];
+        if (n) spot ??= (await find(true)) ?? (await spotOf(page, name!, true, Number(n)));
+        spot ??= await find(false);
+      }
     }
     if (!spot && !wrote) return entry(steps[i]!).field ?? steps[i]!;
     if (spot) await page.mouse.click(spot.x, spot.y);
@@ -51,6 +56,31 @@ export async function walk(
 
 const PRESS = /^enter$/i;
 
+/** Where to click for something with this name. It comes into view first. */
+async function spotOf(
+  page: BrowserPage,
+  name: string,
+  exact: boolean,
+  n = 0
+): Promise<{ x: number; y: number } | null> {
+  const found = (
+    await calm(page, () => page.evaluateHandle(thingOf, [name, exact, n] as [string, boolean, number]))
+  ).asElement();
+  if (!found) return null;
+  try {
+    return await found.evaluate(el => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+  } catch {
+    // It went away in the meantime.
+    return null;
+  } finally {
+    await found.dispose().catch(() => {});
+  }
+}
+
 /** "Your name: Ana" is something to write. Everything else is something to click on. */
 export const entry = (step: string): { field: string; value: string } | { field: null; value: null } => {
   const [, field, value] = /^(.+?)\s*:\s+(.*)$/s.exec(step) ?? [];
@@ -66,7 +96,7 @@ export const told = (steps: string[], say = (s: string) => s) =>
         ? `write “${say(value)}” in “${say(field)}”`
         : PRESS.test(s)
           ? 'press Enter'
-          : `click “${say(s)}”`;
+          : `click “${say(s)}”`.replace(/ #(\d+)”$/, (_, n: string) => `” number ${n}`);
     })
     .join(', then ');
 
@@ -97,7 +127,7 @@ async function write(page: BrowserPage, name: string, value: string): Promise<bo
 }
 
 /** Runs inside the page. The field that people would call like this. */
-function fieldOf(name: string): HTMLElement | null {
+export function fieldOf(name: string): HTMLElement | null {
   const plain = (s: unknown) =>
       String(s ?? '')
         .toLowerCase()
@@ -138,8 +168,9 @@ function fieldOf(name: string): HTMLElement | null {
   return best;
 }
 
-/** Runs inside the page. Where to click for something with this name, or one that is almost the same. */
-function spotOf([name, exact]: [string, boolean]): { x: number; y: number } | null {
+/** Runs inside the page. The thing to click that has this name, or one that is almost the same. With a number, it is that
+ * one of all that have exactly this name. */
+export function thingOf([name, exact, nth = 0]: [name: string, exact: boolean, nth?: number]): Element | null {
   // Some buttons are only a sign, such as × or ☰.
   const plain = (s: unknown) => {
       const text = String(s ?? '')
@@ -156,6 +187,7 @@ function spotOf([name, exact]: [string, boolean]): { x: number; y: number } | nu
   };
   let best: Element | null = null,
     score = exact ? 2 : 0.6;
+  const all: Element[] = [];
   for (const el of document.querySelectorAll<HTMLElement>(
     'button,a,summary,label,input,select,[role],[onclick],[tabindex],li,div,span,img'
   )) {
@@ -178,14 +210,11 @@ function spotOf([name, exact]: [string, boolean]): { x: number; y: number } | nu
     // Between equals the innermost one wins, because it comes last.
     for (const n of names) {
       const s = n === wanted ? 2 : like(n, wanted);
-      if (s >= score) {
-        score = s;
-        best = el;
-      }
+      if (s < score) continue;
+      score = s;
+      best = el;
+      if (all.at(-1) !== el) all.push(el);
     }
   }
-  if (!best) return null;
-  best.scrollIntoView({ block: 'center', behavior: 'instant' });
-  const r = best.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  return nth ? (all.filter(a => !all.some(b => a !== b && a.contains(b)))[nth - 1] ?? null) : best;
 }

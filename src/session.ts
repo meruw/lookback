@@ -27,6 +27,7 @@ import { serve, type Host } from './server.ts';
 import { Source } from './source.ts';
 import { Album, repeats, viewsOf, type Timeline, type Version } from './timeline.ts';
 import { explain } from './trouble.ts';
+import { Tracer } from './trace.ts';
 import { Tryouts, type Idea } from './tryouts.ts';
 import { Turn } from './turn.ts';
 import { Watcher } from './watch.ts';
@@ -250,6 +251,7 @@ export class Session {
       address: () => this.#address(),
       banner: (view: number) => this.#with(c => banner(album, c, view)),
       steps: () => steps({ project, source, album }),
+      tracer: new Tracer({ project, source, album, studio, answers, language: settings.language }),
       wall: {
         draw: () => this.#with(c => portrait(album, c)),
         hang: () => this.#with(c => hang(album, c, desk)),

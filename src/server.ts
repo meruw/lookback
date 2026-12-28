@@ -109,9 +109,10 @@ export async function serve(project: Project, source: Source, album: Album, extr
   const { restorer = null, studio = null, watcher = null, tryouts = null, wishes = null, atlas = null } = extras;
   const { news = null, lookout = null, saved = null, promises = null, ledger = null, editor = null } = extras;
   const { address = null, banner = null, steps = null, guard = null, wall = null, post = null, door = null } = extras;
+  const { tracer = null } = extras;
   const changes = new Changes({
     ...{ project, source, album, restorer, studio, tryouts, wishes, news, lookout, saved, promises },
-    ...{ editor, address, banner, wall, post }
+    ...{ editor, address, banner, wall, post, tracer }
   });
   /** Commits that people may see: those of the project, and those that were offered to them. */
   const knows = (sha: string) =>
@@ -174,6 +175,7 @@ export async function serve(project: Project, source: Source, album: Album, extr
     steps: !!steps || undefined,
     guard: !!guard || undefined,
     films: !!studio || undefined,
+    traces: !!tracer || undefined,
     ...(wall && { portrait: wall.markdown, warning: wall.warning }),
     ...(watcher && { watching: !watcher.stopped, stopped: watcher.stopped }),
     ...((restorer || studio) && { key }),
