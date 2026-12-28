@@ -2246,6 +2246,7 @@
             (pair && (!next || second !== last())
               ? `<div class="set">${next ? '' : '<button data-act="step">Only the last commit</button>'}${second === last() ? '' : '<button data-act="today">Compare with today</button>'}</div>`
               : '') +
+            (pair && between && rooms.shares ? `<div class="set">${rooms.shares()}</div>` : '') +
             (l?.open && !pair
               ? `<div class="set"><a class="btn${canGoBack ? '' : ' main'}" target="_blank" rel="noopener" href="${esc(l.open)}">Open version</a></div>`
               : '') +
@@ -3645,6 +3646,17 @@
           },
           history: () => look(),
           compares: () => cmp,
+          /* The two versions next to each other, and what is different between them. */
+          get compared() {
+            const [first, second] = couple();
+            return cmp && first !== second
+              ? { first, second, list: between, next: vs().indexOf(second) - vs().indexOf(first) === 1 }
+              : null;
+          },
+          lookOf: v => lk(v),
+          sides,
+          loop,
+          engine: wasm,
           offer,
           undo: v => askOnly(v),
           shot,
@@ -3675,6 +3687,7 @@
             'weight',
             'promises',
             'edit',
+            'shot',
             'broke',
             'style',
             'card',

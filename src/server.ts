@@ -51,7 +51,7 @@ export type Extras = Partial<Omit<Parts, 'project' | 'source' | 'album' | 'wall'
   door?: Door | null;
 };
 
-const PARTS = /^\/(rooms\.(?:css|js)|(?:broke|card|edit|guard|map|news|online|promises|since|style|weight)\.js)$/;
+const PARTS = /^\/(rooms\.(?:css|js)|(?:broke|card|edit|guard|map|news|online|promises|shot|since|style|weight)\.js)$/;
 const POLICY = [
   "default-src 'none'",
   "img-src 'self' data:",

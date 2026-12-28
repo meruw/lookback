@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { Camera } from '../src/capture.ts';
 import { Atlas } from '../src/atlas.ts';
+import { serve } from '../src/server.ts';
 import { Turn } from '../src/turn.ts';
 import { Site } from './site.ts';
 
