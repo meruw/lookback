@@ -37,7 +37,7 @@
         <nav class="tabs" aria-label="Guide"><a href="../guide/" aria-current="page">Guide</a><a href="../guide/action/">GitHub Action</a><a href="../guide/options/">Options</a></nav>
         <details class="toc" open>
           <summary>On this page</summary>
-          <nav aria-label="On this page"><ul><li><a href="#getting-started">Getting started</a></li></ul><h2>History</h2><ul><li><a href="#timeline">Timeline</a></li><li><a href="#before-and-after">Before and after</a></li><li><a href="#follow-one-element">Follow one element</a></li><li><a href="#search-and-saved-versions">Search and saved versions</a></li><li><a href="#since-your-last-visit">Since your last visit</a></li></ul><h2>Checks</h2><ul><li><a href="#check-up">Check-up</a></li><li><a href="#buttons-that-do-nothing">Buttons that do nothing</a></li><li><a href="#page-weight">Page weight</a></li><li><a href="#live-site">Live site</a></li><li><a href="#site-map">Site map</a></li><li><a href="#colors-and-fonts">Colors and fonts</a></li><li><a href="#link-previews">Link previews</a></li><li><a href="#leaked-keys">Leaked keys</a></li></ul><h2>Changes</h2><ul><li><a href="#going-back">Going back</a></li><li><a href="#branches-and-pull-requests">Branches and pull requests</a></li><li><a href="#required-elements">Required elements</a></li><li><a href="#edit-text-and-images">Edit text and images</a></li><li><a href="#find-when-something-broke">Find when something broke</a></li><li><a href="#change-requests">Change requests</a></li><li><a href="#release-notes">Release notes</a></li></ul><h2>Setup</h2><ul><li><a href="#pages-behind-clicks-and-forms">Pages behind clicks and forms</a></li><li><a href="#dark-mode-and-other-languages">Dark mode and other languages</a></li><li><a href="#apps-with-a-backend-or-a-login">Apps with a backend or a login</a></li></ul></nav>
+          <nav aria-label="On this page"><ul><li><a href="#getting-started">Getting started</a></li></ul><h2>History</h2><ul><li><a href="#timeline">Timeline</a></li><li><a href="#before-and-after">Before and after</a></li><li><a href="#share-before-and-after">Share before and after</a></li><li><a href="#follow-one-element">Follow one element</a></li><li><a href="#search-and-saved-versions">Search and saved versions</a></li><li><a href="#since-your-last-visit">Since your last visit</a></li></ul><h2>Checks</h2><ul><li><a href="#check-up">Check-up</a></li><li><a href="#buttons-that-do-nothing">Buttons that do nothing</a></li><li><a href="#page-weight">Page weight</a></li><li><a href="#live-site">Live site</a></li><li><a href="#site-map">Site map</a></li><li><a href="#colors-and-fonts">Colors and fonts</a></li><li><a href="#link-previews">Link previews</a></li><li><a href="#leaked-keys">Leaked keys</a></li></ul><h2>Changes</h2><ul><li><a href="#going-back">Going back</a></li><li><a href="#undo-part-of-a-commit">Undo part of a commit</a></li><li><a href="#branches-and-pull-requests">Branches and pull requests</a></li><li><a href="#required-elements">Required elements</a></li><li><a href="#edit-text-and-images">Edit text and images</a></li><li><a href="#find-when-something-broke">Find when something broke</a></li><li><a href="#change-requests">Change requests</a></li><li><a href="#release-notes">Release notes</a></li></ul><h2>Setup</h2><ul><li><a href="#pages-behind-clicks-and-forms">Pages behind clicks and forms</a></li><li><a href="#dark-mode-and-other-languages">Dark mode and other languages</a></li><li><a href="#apps-with-a-backend-or-a-login">Apps with a backend or a login</a></li></ul></nav>
         </details>
       </aside>
       <main>
@@ -59,6 +59,9 @@
 <p>Click <strong>Before and after</strong> to compare a version with the previous one. Each change has the same number in both screenshots and in the list.</p>
 <ul><li>Red means removed, green means added, blue means changed.</li><li>Click a change to highlight it. Both pages scroll to it.</li><li><strong>Slider</strong> puts one screenshot on top of the other.</li></ul>
 <p>Use the two menus to compare any other versions. The list then also shows which commit made each change.</p>
+<h3 id="share-before-and-after">Share before and after</h3>
+<figure><img src="../guide/img/share.webp" width="1920" height="1290" loading="lazy" alt="A dialog with a preview of an image. It shows two versions of a page side by side" /></figure>
+<p><strong>Share before and after</strong> makes an image of both versions, or a short GIF that goes from one to the other. You choose the title, and whether the changes are circled. The image is made on your computer.</p>
 <h2 id="follow-one-element">Follow one element</h2>
 <p>Click a button, a heading or an image in a screenshot to see when it was added, changed and removed.</p>
 <h2 id="search-and-saved-versions">Search and saved versions</h2>
@@ -100,6 +103,10 @@
 <h2 id="going-back">Going back</h2>
 <p><strong>Go back to this version</strong> adds a commit with the files from that version. <strong>Undo only this change</strong> removes one commit and keeps the later ones. You see a screenshot before you confirm.</p>
 <p>Lookback never force-pushes, and you can undo both. Only files go back, not your database.</p>
+<h3 id="undo-part-of-a-commit">Undo part of a commit</h3>
+<figure><img src="../guide/img/part.webp" width="1920" height="1290" loading="lazy" alt="A dialog with a list of three changes. Only the first one is checked" /></figure>
+<p>If a commit did several things, uncheck the ones you want to keep. Lookback finds the lines behind the others, for example a button with its style and its code, and shows you the result.</p>
+<p>It tries different lines and opens the app each time. That takes a few seconds for plain HTML, and up to about four minutes for apps with a build step. If two changes are in the same line of code, they’re undone together and Lookback tells you.</p>
 <h2 id="branches-and-pull-requests">Branches and pull requests</h2>
 <figure><img src="../guide/img/try-outs.webp" width="1920" height="978" loading="lazy" alt="The current app next to three branches, each with a list of changes" /></figure>
 <p><strong>Branches</strong> shows your current app with each open branch merged in. <strong>Open</strong> runs the branch in your browser, and <strong>Merge this branch</strong> merges it.</p>
@@ -122,11 +129,13 @@
 <figure><img src="../guide/img/whats-new.webp" width="1920" height="1290" loading="lazy" alt="Three changes since version 1.3.0, each with a screenshot and a sentence" /></figure>
 <p><strong>Release notes</strong> lists the visible changes since your last release. Pick the ones you want to mention and save them as a draft release on GitHub.</p>
 <h2 id="pages-behind-clicks-and-forms">Pages behind clicks and forms</h2>
-<p>For screens without their own URL, write the path to them:</p>
+<figure><img src="../guide/img/steps.webp" width="1920" height="1290" loading="lazy" alt="A screenshot of a screen, with the four steps that lead to it" /></figure>
+<p>For screens without their own URL, choose <strong>Add a screen</strong> at the top. A window with your app opens. Go to the screen you want and choose <strong>Follow this screen</strong>. Lookback writes down your clicks and repeats them in every version. If a commit breaks the way there, you see which step is missing.</p>
+<p>You can also write the path yourself:</p>
 <div class="code"><pre><code>npx github:meruw/lookback you/your-app --page &quot;/ &gt; Start the demo &gt; Settings&quot;
 npx github:meruw/lookback you/your-app --page &quot;/ &gt; Your name: Ana &gt; Size: Large &gt; Next&quot;</code></pre><button type="button">Copy</button></div>
-<p>Each step is the text of a button or link. <code>Field: value</code> fills in a field or picks an option, and <code>Enter</code> presses the key.</p>
-<p>Forms are never sent, so a form only works if the app handles it in the browser or if you <a href="#apps-with-a-backend-or-a-login">recorded the response</a>. Don’t put passwords in the path, because it’s shown as the page’s name.</p>
+<p>Each step is the text of a button or link. <code>Open #2</code> is the second one called “Open”. <code>Field: value</code> fills in a field or picks an option, and <code>Enter</code> presses the key.</p>
+<p>Forms are never sent, so a form only works if the app handles it in the browser or if you <a href="#apps-with-a-backend-or-a-login">recorded the response</a>. Don’t put passwords in the path, because it’s shown as the page’s name. <strong>Add a screen</strong> leaves them out.</p>
 <h2 id="dark-mode-and-other-languages">Dark mode and other languages</h2>
 <figure><img src="../guide/img/dark.webp" width="1920" height="1290" loading="lazy" alt="The history of an app in dark mode. The page notes that a line of text is hard to read there" /></figure>
 <p><code>--dark</code> adds screenshots in dark mode, and <code>--also es</code> adds them in Spanish. The check-up then also finds unreadable text in dark mode and text that wasn’t translated.</p>
