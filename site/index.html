@@ -10,7 +10,7 @@
     />
     <link rel="canonical" href="https://lookback.meruw.dev/" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#100f0e" />
+    <meta name="theme-color" content="#141415" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Lookback: screenshots of your app at every commit" />
     <meta property="og:description" content="Find the commit that broke something and undo it." />
@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap"
     />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="page.js"></script>
@@ -38,7 +38,7 @@
       <!-- The history of one app in four steps, each as large as the screen. Without WebGL every step has its own picture. -->
       <section class="story" id="story">
         <div class="hero">
-          <p class="word"><span>lookback</span></p>
+          <p class="word"><span>Lookback</span></p>
           <div class="pitch">
             <h1>See what your app looked like at every commit</h1>
             <p>Lookback takes screenshots of your GitHub history, so you can find what broke and undo it.</p>
@@ -49,6 +49,19 @@
               <a href="demo/">Open the demo</a>
             </div>
           </div>
+          <button class="film" type="button" data-film="film/lookback.mp4" aria-label="Watch the video, 38 seconds">
+            <img
+              src="film.webp"
+              width="1280"
+              height="720"
+              alt="Screenshots of a web page, one behind the other: it takes a picture after every change"
+            />
+            <span
+              ><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg>Watch the video<i
+                >0:38</i
+              ></span
+            >
+          </button>
           <a class="cue" href="#commits">
             <svg viewBox="0 0 44 44" aria-hidden="true">
               <circle cx="22" cy="22" r="20.5" pathLength="1" />
@@ -60,14 +73,15 @@
         </div>
 
         <div class="stage">
-          <canvas id="film" aria-hidden="true"></canvas>
-          <svg class="ring" id="ring" aria-hidden="true"><path pathLength="1" /></svg>
+          <canvas aria-hidden="true"></canvas>
+          <div class="lost" aria-hidden="true"><i></i><i></i><b>Gone</b></div>
+          <div class="day" aria-hidden="true">Nov 1</div>
         </div>
 
         <div class="steps">
           <div class="say" id="commits">
             <h2><a href="https://flowers.meruw.dev">flowers4u</a> has 247 commits</h2>
-            <div class="plain squares" role="img" aria-label="247 squares, one for each commit"></div>
+            <div class="plain marks" role="img" aria-label="247 marks, one for each commit"></div>
           </div>
           <div class="say" id="versions">
             <h2>29 of them changed how it looks</h2>
@@ -85,8 +99,8 @@
             <img
               class="plain"
               src="frames/24-large.webp"
-              width="1280"
-              height="800"
+              width="1440"
+              height="900"
               loading="lazy"
               alt="The broken version: an almost empty sky"
             />
@@ -96,8 +110,8 @@
             <img
               class="plain"
               src="frames/23-large.webp"
-              width="1280"
-              height="800"
+              width="1440"
+              height="900"
               loading="lazy"
               alt="The version before it: a handwritten note next to a record in an envelope"
             />
@@ -105,7 +119,7 @@
         </div>
       </section>
 
-      <section class="roll">
+      <section class="more">
         <h2>What else it does</h2>
         <ol>
           <li>
@@ -206,8 +220,12 @@
         <p>Made by <a href="https://github.com/meruw">meruw</a></p>
       </div>
       <a class="mark" href="#top" aria-label="Back to top"
-        ><span aria-hidden="true">l<b>o</b><b>o</b>kback</span></a
+        ><span aria-hidden="true">L<b>o</b><b>o</b>kback</span></a
       >
     </footer>
+    <dialog class="cinema" aria-label="The video">
+      <video controls playsinline preload="none" poster="film.webp"></video>
+      <form method="dialog"><button aria-label="Close the video">Close</button></form>
+    </dialog>
   </body>
 </html>

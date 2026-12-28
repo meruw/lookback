@@ -1,12 +1,19 @@
-/* A dark room for the film, and the night outside of it at the end. */
+/* Quiet greys and one light button, as in the app. The color is in the screenshots, and in red, green and blue for
+   what was removed, added or changed. */
 :root {
   color-scheme: dark;
-  --room: #100f0e;
-  --ink: #f3efe4;
-  --soft: #a39e93;
-  --line: #34312d;
-  --red: #ff4a31;
+  --deep: #0e0e0f;
+  --room: #141415;
+  --card: #1b1b1d;
+  --ink: #ededed;
+  --soft: #a8a8ad;
+  --line: #ededed1f;
+  --lit: #ffffff1c;
+  --gone: #f2666d;
+  --mono: 'Geist Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
   --side: clamp(20px, 4.4vw, 72px);
+  /* With this size, the eight letters of the name are as wide as the page. */
+  --name: 24.4cqw;
 }
 * {
   box-sizing: border-box;
@@ -21,7 +28,7 @@ body {
   overflow-x: clip;
   color: var(--ink);
   font:
-    400 17px/1.5 Archivo,
+    400 17px/1.5 Geist,
     system-ui,
     sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -29,39 +36,39 @@ body {
 h1,
 h2,
 h3 {
-  font-weight: 640;
-  font-stretch: 100%;
-  letter-spacing: -0.022em;
-  line-height: 1.04;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
   text-wrap: balance;
 }
 h1 {
   max-width: 19ch;
-  font-size: clamp(31px, 3.5vw, 60px);
+  font-size: clamp(31px, 3.4vw, 58px);
 }
 h2 {
   font-size: clamp(36px, 4.6vw, 80px);
 }
 h3 {
-  font-size: 21px;
-  line-height: 1.2;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
 }
 p {
   text-wrap: pretty;
 }
 a {
   color: inherit;
-  text-decoration-color: var(--soft);
+  text-decoration-color: #ededed4d;
   text-underline-offset: 0.2em;
   text-decoration-thickness: 1px;
 }
 a:hover {
-  text-decoration-color: var(--red);
+  text-decoration-color: currentColor;
 }
 :focus-visible {
-  outline: 3px solid var(--red);
+  outline: 2px solid var(--ink);
   outline-offset: 4px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 ul,
 ol {
@@ -74,12 +81,6 @@ ol {
   inset: 0 0 auto;
   z-index: 3;
   padding: 24px var(--side);
-}
-.brand {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-decoration: none;
 }
 nav {
   display: flex;
@@ -104,36 +105,184 @@ nav a {
 /* The name is as wide as the page, whatever the page is. */
 .word {
   container-type: inline-size;
-  /* Until its letters arrive, others that are wider take their place. */
   overflow-x: clip;
-  color: var(--red);
-  font-weight: 700;
-  font-stretch: 125%;
-  line-height: 0.8;
+  font-weight: 500;
+  line-height: 0.86;
   white-space: nowrap;
   user-select: none;
 }
 .word span {
   display: block;
-  margin-left: -0.06em;
-  font-size: 18.5cqw;
+  margin-left: -0.078em;
+  font-size: var(--name);
+  letter-spacing: -0.055em;
 }
 .pitch {
-  margin-top: clamp(26px, 5.2vh, 64px);
+  width: fit-content;
+  max-width: 100%;
+  margin-top: clamp(22px, 4.4vh, 56px);
 }
 .pitch > p {
   text-wrap: balance;
 }
 .pitch > p,
 .say p {
-  max-width: 46ch;
+  max-width: 44ch;
   margin-top: 16px;
   color: var(--soft);
-  font-size: clamp(17px, 1.3vw, 23px);
+  font-size: clamp(17px, 1.25vw, 22px);
 }
-.say p a {
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin-top: 28px;
+}
+.command {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 9px 9px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #171719;
+  font: inherit;
+  cursor: pointer;
+}
+.command code {
+  font: 500 15px/1.4 var(--mono);
+}
+.command span {
+  min-width: 4.6em;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #17171714;
+  font-size: 14px;
+  font-weight: 500;
+}
+.command:hover span {
+  background: #17171726;
+}
+.command.done span {
+  background: #171719;
   color: var(--ink);
 }
+
+/* ---- The film, which is also the first of the stack ---- */
+.film {
+  position: relative;
+  display: block;
+  width: min(100%, 760px);
+  aspect-ratio: 16 / 9;
+  margin-top: 40px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow:
+    0 -1px 0 #ffffff40,
+    0 0 0 1px var(--line),
+    0 40px 100px #0009;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.film.missing {
+  display: none;
+}
+.film :is(img, video) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.film video {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.film video.on {
+  opacity: 1;
+}
+.film span {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px 10px 13px;
+  border-radius: 12px;
+  background: #2c2c2ff5;
+  font-size: 16px;
+  font-weight: 500;
+  box-shadow:
+    inset 0 1px 0 var(--lit),
+    0 8px 24px #0000004d;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.film:hover span {
+  background: var(--ink);
+  color: #171719;
+}
+.film svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+.film i {
+  font: 14px/1 var(--mono);
+  opacity: 0.65;
+}
+.cinema {
+  width: min(94vw, calc(90vh * 16 / 9), 1600px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+.cinema::backdrop {
+  background: #0a0a0bf2;
+}
+.cinema video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  background: #000;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 60px 160px #000;
+}
+.cinema form {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+}
+.cinema button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.cinema button:hover {
+  background: #ffffff1f;
+}
+
+/* ---- The one sign that there is more ---- */
 .cue {
   display: inline-flex;
   align-items: center;
@@ -146,15 +295,15 @@ nav a {
   flex: none;
   width: 44px;
   fill: none;
-  stroke: #150b08;
-  stroke-width: 2.4;
+  stroke: #171719;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .cue circle {
-  fill: var(--red);
-  stroke: var(--red);
-  stroke-width: 2;
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1.5;
   transition: fill 0.4s;
 }
 .cue .far {
@@ -170,47 +319,8 @@ nav a {
 }
 .cue:hover span {
   text-decoration: underline;
-  text-decoration-color: var(--red);
 }
-.start {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 26px;
-  margin-top: 30px;
-}
-.command {
-  display: inline-flex;
-  align-items: center;
-  gap: 18px;
-  padding: 13px 14px 13px 18px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--ink);
-  color: #151312;
-  font: inherit;
-  cursor: pointer;
-}
-.command code {
-  font:
-    500 15px/1.4 ui-monospace,
-    'Cascadia Mono',
-    Menlo,
-    monospace;
-}
-.command span {
-  min-width: 4.6em;
-  padding: 3px 9px;
-  border-radius: 5px;
-  background: #15131214;
-  font-size: 14px;
-  font-weight: 600;
-}
-.command:hover span,
-.command.done span {
-  background: var(--red);
-  color: #150b08;
-}
+
 .say {
   padding: 60px var(--side);
 }
@@ -219,18 +329,16 @@ nav a {
   width: min(100%, 900px);
   height: auto;
   margin-top: 28px;
-  border-radius: 4px;
+  border-radius: 12px;
 }
-.squares {
-  aspect-ratio: 19 / 13;
-  max-width: 620px;
+.marks {
+  height: 60px;
   border-radius: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Crect x='4' y='4' width='42' height='42' rx='4' fill='%23332f2a'/%3E%3C/svg%3E")
-    0 0 / calc(100% / 19) calc(100% / 13);
+  background: repeating-linear-gradient(90deg, #ededed4d 0 1px, #0000 1px 5px);
 }
 
-/* With WebGL, the story is a room as large as the screen. People stay in it while they scroll, and one gesture brings
-   them to the next step. The arrow is always in the same place and says what comes next. */
+/* With the script, the story is a room as large as the screen. People stay in it while they scroll, and one gesture
+   brings them to the next step. The arrow is always in the same place. */
 .live .story {
   position: relative;
   height: 530vh;
@@ -249,11 +357,6 @@ nav a {
   inset: 0;
   width: 100%;
   height: 100%;
-  touch-action: pan-y;
-  cursor: grab;
-}
-.live .stage canvas.held {
-  cursor: grabbing;
 }
 .live .hero {
   position: absolute;
@@ -265,9 +368,100 @@ nav a {
 .live :is(.hero, .say) :is(a, button) {
   pointer-events: auto;
 }
+.version,
+.live .film {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  will-change: transform;
+}
+.live .film {
+  z-index: 70;
+}
+.version {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow:
+    0 -1px 0 #ffffff38,
+    0 0 0 1px var(--line),
+    0 30px 80px #00000080;
+  pointer-events: none;
+}
+.version img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.version i {
+  position: absolute;
+  inset: 0;
+  background: var(--room);
+}
+.lost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+.lost i {
+  position: absolute;
+  left: 14.8%;
+  top: 21%;
+  width: 39.5%;
+  height: 43.5%;
+  border: 2.5px dashed #d93b42;
+  border-radius: 14px;
+}
+.lost i + i {
+  left: 61.5%;
+  top: 20.5%;
+  width: 22%;
+  height: 43%;
+}
+.lost b {
+  position: absolute;
+  left: 14.8%;
+  top: 21%;
+  translate: 0 calc(-100% - 8px);
+  padding: 2px 10px;
+  border-radius: 7px;
+  background: #d93b42;
+  font-size: 15px;
+  font-weight: 500;
+}
+.day {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+.day {
+  color: transparent;
+  font: 500 13px/24px var(--mono);
+  white-space: nowrap;
+  width: 1px;
+  height: 52px;
+  background: linear-gradient(#ededed 70%, #ededed00);
+}
+.day::before {
+  content: 'Nov 1';
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -100%;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #171719;
+}
 .live .say {
   position: absolute;
   inset: 0 0 auto;
+  z-index: 75;
   height: 100vh;
   height: 100svh;
   padding: clamp(64px, 11vh, 130px) var(--side) 0;
@@ -285,6 +479,7 @@ nav a {
 .tall .say:is(#broke, #back) {
   justify-content: flex-start;
   width: 100%;
+  padding-top: clamp(64px, 11vh, 130px);
 }
 .live .plain {
   display: none;
@@ -294,17 +489,11 @@ nav a {
   left: var(--side);
   bottom: 26px;
   bottom: calc(100lvh - 100svh + 26px);
-  z-index: 2;
+  z-index: 76;
   margin: 0;
 }
 .live .cue path {
   animation: nod 2.4s ease-in-out infinite;
-}
-.live .on {
-  color: var(--soft);
-}
-.live .on:hover {
-  color: var(--ink);
 }
 .on circle {
   fill: var(--room);
@@ -312,7 +501,7 @@ nav a {
 }
 .on .far {
   fill: none;
-  stroke: var(--red);
+  stroke: var(--ink);
 }
 .on path {
   stroke: var(--ink);
@@ -327,64 +516,47 @@ nav a {
     transform: translateY(4px);
   }
 }
-.ring {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-.ring path {
-  fill: none;
-  stroke: var(--red);
-  stroke-width: 9px;
-  stroke-linecap: round;
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 1;
-}
 
-/* ---- The contact sheet ---- */
-.roll {
+/* ---- What else it does ---- */
+.more {
   position: relative;
   padding: 150px var(--side) 60px;
 }
-.roll ol {
+.more ol {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  margin: 64px calc(var(--side) * -1) 0;
+  gap: 48px clamp(20px, 2.2vw, 36px);
+  margin-top: 56px;
 }
-.roll li {
-  padding: 46px 14px 44px;
-  background:
-    repeating-linear-gradient(90deg, #0000 0 9px, var(--room) 9px 21px, #0000 21px 30px) 0 14px / 100% 15px no-repeat,
-    #1f1c19;
-}
-.roll li > a {
+.more li > a {
   display: block;
   color: inherit;
   text-decoration: none;
 }
-.roll img {
+.more img {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 8 / 5;
   object-fit: cover;
   object-position: 0 0;
-  border-radius: 3px;
-  filter: brightness(0.93);
-  transition: filter 0.25s;
+  border-radius: 14px;
+  box-shadow:
+    0 -1px 0 #ffffff2e,
+    0 0 0 1px var(--line),
+    0 24px 60px #00000066;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.roll a:hover img {
-  filter: none;
+.more a:hover img {
+  transform: translateY(-5px);
 }
-.roll h3 {
-  margin: 18px 6px 0;
+.more h3 {
+  margin-top: 18px;
 }
-.roll a:hover h3 {
+.more a:hover h3 {
   text-decoration: underline;
-  text-decoration-color: var(--red);
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
 }
 
 /* ---- How to begin, and the end ---- */
@@ -401,10 +573,15 @@ nav a {
 }
 .begin .large {
   margin-top: 36px;
-  padding: 18px 18px 18px 24px;
+  padding: 13px 13px 13px 24px;
+  border-radius: 16px;
 }
 .large code {
   font-size: clamp(15px, 1.7vw, 22px);
+}
+.large span {
+  padding: 9px 12px;
+  border-radius: 10px;
 }
 footer {
   margin-top: 40px;
@@ -424,19 +601,19 @@ footer {
 .mark {
   container-type: inline-size;
   display: block;
-  margin: 0 var(--side) -1.1vw;
-  color: var(--red);
-  font-weight: 700;
-  font-stretch: 125%;
-  line-height: 0.8;
+  margin: 0 var(--side) -1.4vw;
+  color: #29292c;
+  font-weight: 500;
+  line-height: 0.86;
   text-decoration: none;
   white-space: nowrap;
   user-select: none;
 }
 .mark span {
   display: block;
-  margin-left: -0.06em;
-  font-size: 18.5cqw;
+  margin-left: -0.078em;
+  font-size: var(--name);
+  letter-spacing: -0.055em;
 }
 .mark b {
   position: relative;
@@ -445,13 +622,13 @@ footer {
 .mark b::after {
   content: '';
   position: absolute;
-  left: calc(50% - 0.075em);
-  bottom: 0.4em;
-  width: 0.15em;
-  height: 0.15em;
+  left: calc(50% - 0.07em);
+  bottom: 0.33em;
+  width: 0.12em;
+  height: 0.12em;
   border-radius: 50%;
   background: var(--ink);
-  translate: calc(var(--x, 0) * 0.075em) calc(var(--y, -1) * 0.065em);
+  translate: calc(var(--x, 0) * 0.062em) calc(var(--y, -1) * 0.062em);
   transition: translate 0.18s ease-out;
   animation: blink 6s infinite;
 }
@@ -470,14 +647,12 @@ footer {
   .hero {
     padding-top: 68px;
   }
-  .ring path {
-    stroke-width: 6px;
-  }
-  .roll {
+  .more {
     padding-top: 100px;
   }
-  .roll ol {
+  .more ol {
     grid-template-columns: 1fr;
+    gap: 40px;
   }
   .begin {
     padding: 100px var(--side) 80px;
@@ -488,31 +663,43 @@ footer {
   .command code {
     font-size: 14px;
   }
+  .film {
+    border-radius: 12px;
+  }
+  .film span {
+    left: 10px;
+    bottom: 10px;
+    padding: 8px 12px 8px 10px;
+    font-size: 14px;
+  }
+  .lost i {
+    border-width: 2px;
+    border-radius: 8px;
+  }
+  .lost b {
+    font-size: 13px;
+  }
 }
 /* In a low window, the first screen still has to fit. */
 @media (min-width: 900px) and (max-height: 780px) {
   h1 {
-    max-width: none;
-    font-size: clamp(31px, 5.6vh, 44px);
-  }
-  .pitch > p {
-    max-width: 68ch;
+    font-size: clamp(29px, 5.2vh, 42px);
   }
   .pitch {
-    margin-top: 24px;
+    margin-top: 18px;
   }
   .pitch > p {
     margin-top: 10px;
   }
   .start {
-    margin-top: 20px;
+    margin-top: 18px;
   }
   .live .cue {
     bottom: 14px;
   }
 }
 @media (min-width: 761px) and (max-width: 1100px) {
-  .roll ol {
+  .more ol {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -523,7 +710,8 @@ footer {
   html {
     scroll-behavior: auto;
   }
-  .roll img {
+  .more img,
+  .film video {
     transition: none;
   }
 }

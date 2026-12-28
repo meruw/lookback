@@ -1,5 +1,5 @@
 // Builds the website: copies the files of this folder and turns docs/*.md into the guide.
-// Usage: node site/build.ts <folder> [folder with a shared history for the demo]
+// Usage: node site/build.ts <folder> [folder with a shared history for the demo] [folder with the film]
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -148,7 +148,7 @@ const fill = (page: string, values: Record<string, string>) =>
     return values[name];
   });
 
-export async function build(folder: string, history?: string): Promise<void> {
+export async function build(folder: string, history?: string, film?: string): Promise<void> {
   await mkdir(folder, { recursive: true });
   await cp(SITE, folder, {
     recursive: true,
@@ -196,12 +196,14 @@ export async function build(folder: string, history?: string): Promise<void> {
   await mkdir(join(folder, 'demo'), { recursive: true });
   await writeFile(join(folder, 'demo', 'index.html'), fill(demo, { up: '../' }));
   if (history) await cp(history, join(folder, 'demo', 'history'), { recursive: true });
+  // The film is too large for the repo, which everybody downloads who runs Lookback.
+  if (film) await cp(film, join(folder, 'film'), { recursive: true });
   await writeFile(join(folder, '.nojekyll'), '');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [folder, history] = process.argv.slice(2);
-  if (!folder) throw new Error('Usage: node site/build.ts <folder> [history]');
-  await build(folder, history);
+  const [folder, history, film] = process.argv.slice(2);
+  if (!folder) throw new Error('Usage: node site/build.ts <folder> [history] [film]');
+  await build(folder, history, film);
   console.log(`The website is in ${resolve(folder)}.`);
 }
