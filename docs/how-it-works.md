@@ -2,7 +2,7 @@
 
 <!-- contents -->
 
-- [Taking screenshots](#taking-screenshots) · [Finding changes](#finding-changes) · [Image comparison](#image-comparison) · [GitHub API usage](#github-api-usage) · [What leaves your computer](#what-leaves-your-computer) · [Limits](#limits) · [Technical choices](#technical-choices) · [Development](#development)
+- [Taking screenshots](#taking-screenshots) · [Finding changes](#finding-changes) · [Image comparison](#image-comparison) · [Undoing part of a commit](#undoing-part-of-a-commit) · [GitHub API usage](#github-api-usage) · [What leaves your computer](#what-leaves-your-computer) · [Limits](#limits) · [Technical choices](#technical-choices) · [Development](#development)
 
 <!-- /contents -->
 
@@ -46,6 +46,19 @@ A plain pixel comparison marks everything below a new banner as changed. The Rus
 It has no dependencies and compiles to a 190 KB WebAssembly file, so you don't need Rust to use Lookback. The same code [follows drawings](guide.md#follow-one-element) through versions, measures contrast and encodes GIFs.
 
 In a test with 133 pairs of screenshots it took 24 ms per pair. The JavaScript libraries it replaced took 64 ms and only did step 2.
+
+## Undoing part of a commit
+
+A commit that removes a button often changes three or four files, and other things with them. To [bring back only the button](guide.md#undo-part-of-a-commit), Lookback has to know which lines belong to it:
+
+1. It splits the commit into small pieces: single edits, cut where a new element, rule or function starts. An opening tag stays with its closing tag.
+2. It groups pieces that need each other. If a name such as `openCart` or `.buy-button` no longer exists anywhere after the commit, all lines that had it come back together.
+3. It starts with the group that contains the text of the button, puts it back on top of your latest version and takes a screenshot. If the button isn't there, it tries larger parts of the commit and halves them until nothing can be left out.
+4. The result counts only if the button is back, looks the same as before and causes no new error.
+
+This works in any language, because it only looks at names and brackets. The page itself tells if the result is right. In tests with public repos, it found the right line among 81 edits after opening the page 12 times.
+
+Changes that nobody can see, for example on a server, aren't in the list and stay as they are.
 
 ## GitHub API usage
 
@@ -144,6 +157,9 @@ The tests need Chrome or Edge and don't use real repositories. They run on Windo
 | [`src/diff.ts`](../src/diff.ts) | Compares two versions and describes the changes |
 | [`src/timeline.ts`](../src/timeline.ts) | Builds the timeline from commits |
 | [`src/restore.ts`](../src/restore.ts) | Going back and undoing commits |
+| [`src/part.ts`](../src/part.ts), [`src/pieces.ts`](../src/pieces.ts) | Undoing part of a commit |
+| [`src/trace.ts`](../src/trace.ts), [`src/walk.ts`](../src/walk.ts) | Recording and repeating the way to a screen |
+| [`web/shot.js`](../web/shot.js) | Before and after image and GIF |
 | [`src/answers.ts`](../src/answers.ts) | Records and replays server responses |
 | [`src/share.ts`](../src/share.ts) | Exports a history as a web page |
 | [`action.yml`](../action.yml), [`action/start.ts`](../action/start.ts) | GitHub Action |

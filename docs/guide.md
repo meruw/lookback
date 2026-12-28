@@ -3,9 +3,9 @@
 <!-- contents -->
 
 - [Getting started](#getting-started)
-- **History:** [Timeline](#timeline) · [Before and after](#before-and-after) · [Follow one element](#follow-one-element) · [Search and saved versions](#search-and-saved-versions) · [Since your last visit](#since-your-last-visit)
+- **History:** [Timeline](#timeline) · [Before and after](#before-and-after) · [Share before and after](#share-before-and-after) · [Follow one element](#follow-one-element) · [Search and saved versions](#search-and-saved-versions) · [Since your last visit](#since-your-last-visit)
 - **Checks:** [Check-up](#check-up) · [Buttons that do nothing](#buttons-that-do-nothing) · [Page weight](#page-weight) · [Live site](#live-site) · [Site map](#site-map) · [Colors and fonts](#colors-and-fonts) · [Link previews](#link-previews) · [Leaked keys](#leaked-keys)
-- **Changes:** [Going back](#going-back) · [Branches and pull requests](#branches-and-pull-requests) · [Required elements](#required-elements) · [Edit text and images](#edit-text-and-images) · [Find when something broke](#find-when-something-broke) · [Change requests](#change-requests) · [Release notes](#release-notes)
+- **Changes:** [Going back](#going-back) · [Undo part of a commit](#undo-part-of-a-commit) · [Branches and pull requests](#branches-and-pull-requests) · [Required elements](#required-elements) · [Edit text and images](#edit-text-and-images) · [Find when something broke](#find-when-something-broke) · [Change requests](#change-requests) · [Release notes](#release-notes)
 - **Setup:** [Pages behind clicks and forms](#pages-behind-clicks-and-forms) · [Dark mode and other languages](#dark-mode-and-other-languages) · [Apps with a backend or a login](#apps-with-a-backend-or-a-login)
 
 <!-- /contents -->
@@ -52,6 +52,12 @@ Click **Before and after** to compare a version with the previous one. Each chan
 - **Slider** puts one screenshot on top of the other.
 
 Use the two menus to compare any other versions. The list then also shows which commit made each change.
+
+### Share before and after
+
+![A dialog with a preview of an image. It shows two versions of a page side by side](share.webp)
+
+**Share before and after** makes an image of both versions, or a short GIF that goes from one to the other. You choose the title, and whether the changes are circled. The image is made on your computer.
 
 ## Follow one element
 
@@ -139,6 +145,14 @@ It knows the keys of about 15 services, including OpenAI, Anthropic, Stripe, AWS
 
 Lookback never force-pushes, and you can undo both. Only files go back, not your database.
 
+### Undo part of a commit
+
+![A dialog with a list of three changes. Only the first one is checked](part.webp)
+
+If a commit did several things, uncheck the ones you want to keep. Lookback finds the lines behind the others, for example a button with its style and its code, and shows you the result.
+
+It tries different lines and opens the app each time. That takes a few seconds for plain HTML, and up to about four minutes for apps with a build step. If two changes are in the same line of code, they're undone together and Lookback tells you.
+
 ## Branches and pull requests
 
 ![The current app next to three branches, each with a list of changes](try-outs.webp)
@@ -183,16 +197,20 @@ Click **Request a change**, select an element and describe what you want. **Save
 
 ## Pages behind clicks and forms
 
-For screens without their own URL, write the path to them:
+![A screenshot of a screen, with the four steps that lead to it](steps.webp)
+
+For screens without their own URL, choose **Add a screen** at the top. A window with your app opens. Go to the screen you want and choose **Follow this screen**. Lookback writes down your clicks and repeats them in every version. If a commit breaks the way there, you see which step is missing.
+
+You can also write the path yourself:
 
 ```sh
 npx github:meruw/lookback you/your-app --page "/ > Start the demo > Settings"
 npx github:meruw/lookback you/your-app --page "/ > Your name: Ana > Size: Large > Next"
 ```
 
-Each step is the text of a button or link. `Field: value` fills in a field or picks an option, and `Enter` presses the key.
+Each step is the text of a button or link. `Open #2` is the second one called “Open”. `Field: value` fills in a field or picks an option, and `Enter` presses the key.
 
-Forms are never sent, so a form only works if the app handles it in the browser or if you [recorded the response](#apps-with-a-backend-or-a-login). Don't put passwords in the path, because it's shown as the page's name.
+Forms are never sent, so a form only works if the app handles it in the browser or if you [recorded the response](#apps-with-a-backend-or-a-login). Don't put passwords in the path, because it's shown as the page's name. **Add a screen** leaves them out.
 
 ## Dark mode and other languages
 

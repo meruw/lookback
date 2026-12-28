@@ -43,9 +43,10 @@ Jekyll, Hugo, Rails, Django and WordPress sites aren't supported.
 
 ![Two versions of a page side by side. Each change has the same number in both screenshots and in the list.](docs/compare.webp)
 
-- [Compare any two versions](docs/guide.md#before-and-after) side by side
+- [Compare any two versions](docs/guide.md#before-and-after) side by side, and share them as an image or GIF
 - [Follow a button or a text](docs/guide.md#follow-one-element) through all versions
 - [Go back](docs/guide.md#going-back) to an earlier version, or undo a single commit
+- [Undo only part of a commit](docs/guide.md#undo-part-of-a-commit): get a button back and keep the new colors
 - [Find broken links, unreadable text and dead buttons](docs/guide.md#check-up), and the commit that caused them
 - [Preview every open branch](docs/guide.md#branches-and-pull-requests) before you merge it
 - [Post before and after screenshots](docs/automation.md#screenshots-on-pull-requests) on pull requests
