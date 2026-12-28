@@ -95,7 +95,7 @@ Then add this line to your README, with your own names:
 ![Screenshot](https://github.com/you/your-app/blob/lookback/app.webp?raw=true)
 ```
 
-The branch only holds the latest screenshot, so your repo doesn't grow. To create the image once, use **README screenshot** below the timeline.
+The branch only holds the latest screenshot, so your repo doesn't grow. To create the image once, use **README screenshot** in the ⋯ menu.
 
 ## Share a history
 

@@ -26,6 +26,7 @@ The tests build small websites with a known history, take real screenshots of th
 - A missed problem is better than a false alarm, because users can't check the code themselves.
 - Show a screenshot of the result before changing anything, and make sure it can be undone.
 - Use as few GitHub API requests as possible, and only write after the user agrees.
+- In the app, red, green and blue mean removed, added and changed. Everything else is neutral. Each screen has at most one filled button.
 - Don't add dependencies without a good reason. There's currently one, Playwright.
 - Bug fixes need a test that fails without the fix.
 - The website is in [`site/`](site). Its guide is generated from [`docs/`](docs), so edit it there.

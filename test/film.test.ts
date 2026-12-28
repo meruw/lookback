@@ -114,10 +114,10 @@ async function watch(gif: Buffer, x: number, y: number) {
 
 test('the film shows every version, in order and in its colors', async () => {
   const { gif, seconds, width, height } = await film(camera, `http://localhost:${host.port}`);
-  assert.deepEqual([width, height], [1094, 590]);
+  assert.deepEqual([width, height], [1053, 638]);
   const { seen, again } = await watch(gif, 500, 400),
     turns = seen.map(f => f.color.join()).filter((c, i, all) => c !== all[i - 1]);
-  assert.deepEqual(turns, ['18,18,18', '243,239,228', '47,125,91']);
+  assert.deepEqual(turns, ['20,20,21', '243,239,228', '47,125,91']);
   assert.equal(again, Infinity);
   assert.ok(Math.abs(seen.reduce((sum, f) => sum + f.ms, 0) / 1000 - seconds) < 0.2);
 });
@@ -129,6 +129,7 @@ test('people can save it from the page, and other pages cannot ask for it', asyn
     await at.goto(`http://localhost:${host.port}`);
     await at.locator('#film button').nth(2).waitFor();
     assert.equal(await at.locator('[data-act=back], [data-act=only]').count(), 0);
+    await at.locator('#extra summary').click();
     const [saved] = await Promise.all([at.waitForEvent('download', { timeout: 40_000 }), at.locator('#reel').click()]);
     assert.equal(saved.suggestedFilename(), 'courts.gif');
     assert.equal(readFileSync(await saved.path()).toString('latin1', 0, 6), 'GIF89a');

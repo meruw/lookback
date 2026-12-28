@@ -67,7 +67,8 @@
         ? `<ul>${s.changes
             .slice(0, 7)
             .map(
-              c => `<li class="${c.loud ? 'loud' : ''}"><b>${LABEL[c.type]}</b><span>${esc(say(c.text))}</span></li>`
+              c =>
+                `<li class="is-${c.type}${c.loud ? ' loud' : ''}"><b>${LABEL[c.type]}</b><span>${esc(say(c.text))}</span></li>`
             )
             .join(
               ''

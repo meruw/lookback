@@ -84,6 +84,7 @@ test('the line for the README leads to the app, when it has an address', () => {
 });
 test('people put it on GitHub and get the line to write', () =>
   site.visit(async at => {
+    await at.locator('#extra summary').click();
     await at.locator('#frame').click();
     await at.waitForFunction(() => (document.querySelector('#walli') as HTMLImageElement).naturalWidth === 1200);
     assert.match(

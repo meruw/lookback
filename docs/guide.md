@@ -37,9 +37,11 @@ npx github:meruw/lookback you/your-app --build --restore
 
 ## Timeline
 
-![One version of an app, with circles around the parts that changed and a list next to it](words.webp)
+![One version of an app, with the older ones behind it, a list of what changed next to it, and a chart of all commits below](words.webp)
 
-Each screenshot at the bottom is a version. Click one to see what changed in it. Commits without visible changes are skipped.
+The version you're looking at is in front, and the ones before it stand behind. Click one of them to go there, or use the arrow keys.
+
+The chart at the bottom has every commit. Bars go up for what was added or changed and down for what was removed. The small marks are commits without visible changes. Drag along the chart to move through time.
 
 ## Before and after
 
@@ -57,7 +59,7 @@ Use the two menus to compare any other versions. The list then also shows which 
 
 ![A dialog with a preview of an image. It shows two versions of a page side by side](share.webp)
 
-**Share before and after** makes an image of both versions, or a short GIF that goes from one to the other. You choose the title, and whether the changes are circled. The image is made on your computer.
+**Share before and after** makes an image of both versions, or a short GIF that goes from one to the other. You choose the title, and whether the changes are marked. The image is made on your computer.
 
 ## Follow one element
 
@@ -65,11 +67,11 @@ Click a button, a heading or an image in a screenshot to see when it was added, 
 
 ## Search and saved versions
 
-![A search for “cake” that found three versions, with the text circled in the screenshot](find.webp)
+![A search for “cake” that found three versions, with the text marked in the screenshot](find.webp)
 
 The search field finds text that was on any page in any version, and commit titles.
 
-**Save this version** gives a version a name. Names are stored in the GitHub repo, so your team sees them too.
+**Save** gives a version a name. The names are in the menu next to the search field. They're stored in the GitHub repo, so your team sees them too.
 
 ## Since your last visit
 
@@ -99,9 +101,9 @@ Lookback looks for buttons without a click handler and clicks them to see if any
 
 ### Page weight
 
-![A bar chart of the page size per version. The fourth bar is red and says +1.4 MB](weight.webp)
+![A line chart of the page size per version. A red point says +1.4 MB](weight.webp)
 
-This chart shows the download size of the first page in each version. Commits that added a lot are red, with the file responsible.
+This chart shows the download size of the first page in each version. Commits that added a lot have a red point, with the file responsible.
 
 ## Live site
 
@@ -185,9 +187,9 @@ For bugs you can't see in a screenshot, choose **Find when it broke** in the che
 
 ## Change requests
 
-![A screenshot with a circle around a button, and a field to describe the change](wish.webp)
+![A screenshot with a selected button, and a field to describe the change](wish.webp)
 
-Click **Request a change**, select an element and describe what you want. **Save on GitHub** creates an issue with the screenshot. **Copy prompt** copies the same text for your coding agent.
+Click **Request**, select an element and describe what you want. **Save on GitHub** creates an issue with the screenshot. **Copy prompt** copies the same text for your coding agent.
 
 ## Release notes
 
@@ -199,7 +201,7 @@ Click **Request a change**, select an element and describe what you want. **Save
 
 ![A screenshot of a screen, with the four steps that lead to it](steps.webp)
 
-For screens without their own URL, choose **Add a screen** at the top. A window with your app opens. Go to the screen you want and choose **Follow this screen**. Lookback writes down your clicks and repeats them in every version. If a commit breaks the way there, you see which step is missing.
+For screens without their own URL, choose **Add a screen** in the ⋯ menu. A window with your app opens. Go to the screen you want and choose **Follow this screen**. Lookback writes down your clicks and repeats them in every version. If a commit breaks the way there, you see which step is missing.
 
 You can also write the path yourself:
 

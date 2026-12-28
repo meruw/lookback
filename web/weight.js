@@ -40,7 +40,23 @@
         .sort((a, b) => new Date(b.date) - new Date(a.date)),
       up = told.filter(j => j.by > 0).sort((a, b) => b.by - a.by),
       red = new Map(up.map(j => [j.version, j])),
-      pc = n => (n / top) * 100;
+      pc = n => (n / top) * 100,
+      /* One line through all versions. It goes up or down at once, because a commit does too. */
+      curve = list
+        .map((w, i) => {
+          if (!w) return '';
+          const [x, y] = [i + 0.5, 100 - pc(w.total)],
+            was = list[i - 1];
+          return was ? `H${i}V${y}H${x}` : `M${x} ${y}`;
+        })
+        .join(''),
+      runs = curve.split(/(?=M)/).filter(Boolean),
+      under = runs
+        .map(r => {
+          const n = r.match(/-?[\d.]+/g);
+          return `${r}V100H${n[0]}Z`;
+        })
+        .join('');
     const say = up[0],
       change =
         vs().length < 2
@@ -51,7 +67,7 @@
     const story = j =>
       `${size(Math.abs(j.by))} ${j.by > 0 ? 'more' : 'less'}${j.file ? `, ${j.by > 0 ? (j.fresh ? 'from' : 'from a larger') : 'from a smaller'} ${j.file === 'The page itself' ? 'HTML' : j.file}` : ''}${j.unsure ? '. It may also come from the previous commit, which couldn’t be opened' : ''}`;
     return `<section class="heavy"><h2>Page weight</h2><p class="hero">${size(now.total)}</p><p class="lead">Download size of the first page.${change} About ${wait(now.total)} on a slow phone connection.${now.from === 'built' ? ' This build isn’t minified, so your live site is a bit smaller.' : ''}${S.mixed ? ' Some versions were measured on their deployment and others here, so only compare neighbors.' : ''}</p>
-    ${vs().length > 1 ? `<div class="plot" role="group" aria-label="Page weight per version">${lines.map(n => `<i style="bottom:${pc(n)}%"><span>${size(n)}</span></i>`).join('')}<div class="bars">${list.map((w, i) => (w ? `<button data-bar="${i}" class="${red.has(i) ? 'red' : ''}" aria-label="${esc(`${day(vs()[i])}, ${vs()[i].title}: ${size(w.total)}`)}"><b style="height:${Math.max(0.8, pc(w.total))}%">${red.get(i) === say && say ? `<em>+${size(say.by)}</em>` : i === list.length - 1 && !red.has(i) ? `<em>${size(w.total)}</em>` : ''}</b></button>` : '<span></span>')).join('')}</div><div class="tip" hidden></div></div><p class="mute ends"><span>${day(vs()[0])}</span><span>${day(vs().at(-1))}</span></p>` : ''}
+    ${vs().length > 1 ? `<div class="plot" role="group" aria-label="Page weight per version">${lines.map(n => `<i style="bottom:${pc(n)}%"><span>${size(n)}</span></i>`).join('')}<svg viewBox="0 0 ${list.length} 100" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="${under}"/><path d="${curve}"/></svg><div class="bars">${list.map((w, i) => (w ? `<button data-bar="${i}" class="${red.has(i) ? 'red' : ''}" aria-label="${esc(`${day(vs()[i])}, ${vs()[i].title}: ${size(w.total)}`)}"><b style="height:${Math.max(0.8, pc(w.total))}%">${red.get(i) === say && say ? `<em>+${size(say.by)}</em>` : i === list.length - 1 && !red.has(i) ? `<em>${size(w.total)}</em>` : ''}</b></button>` : '<span></span>')).join('')}</div><div class="tip" hidden></div></div><p class="mute ends"><span>${day(vs()[0])}</span><span>${day(vs().at(-1))}</span></p>` : ''}
     ${told.length ? `<h3>Biggest changes</h3><ul class="jumps">${told.map(j => `<li><button data-jump="${j.version}"><span>${day(j)}</span><b>${esc(story(j))}</b><span>${esc(j.title)}</span></button></li>`).join('')}</ul>` : ''}
     <h3>Largest files</h3><ul class="files">${now.files.map(([name, n, kind]) => `<li><span>${esc(name === 'The page itself' ? 'HTML' : name)}</span><span class="mute">${KIND[kind]}</span><i><b style="width:${Math.max(1, (n / now.files[0][1]) * 100)}%"></b></i><span>${size(n)}</span></li>`).join('')}</ul>
     ${

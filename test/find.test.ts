@@ -86,10 +86,12 @@ test('people name a version and come back to it', () =>
     await at.locator('[data-act=star]').click();
     await at.locator('#savei').fill('With <cake>');
     await at.keyboard.press('Enter');
+    await at.locator('#kept summary').click();
     await at.locator('#stars button').getByText('★ With <cake>').waitFor();
     assert.match(await at.locator('#film li').nth(1).innerText(), /★ With <cake>/);
     assert.equal(await at.locator('[data-act=star]').count(), 0);
     await at.locator('#film button').nth(3).click();
+    await at.locator('#kept summary').click();
     await at.locator('#stars button').click();
     assert.equal(await at.locator('#title').innerText(), 'Free cake on Mondays');
     await at.locator('[data-act=unstar]').click();
@@ -147,6 +149,7 @@ test('a name of a version that is too old to be shown can be removed', () =>
     site.git('-C', site.origin, 'tag', '-d', id);
     site.git('-C', site.origin, 'update-ref', '-d', 'refs/heads/ancient');
     await at.reload();
+    await at.locator('#kept summary').click();
     await at.locator('[data-old]').getByText('★ The very first, older').click();
     assert.match(await at.locator('#oldn').innerText(), /older than the 4 commits/);
     await at.locator('#oldy').click();

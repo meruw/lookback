@@ -166,6 +166,37 @@ test('things further down have a life too, and can be compared', () =>
     await at.waitForFunction(() => document.querySelector('#sheet')!.scrollTop > 200);
     assert.equal(await line(), y);
   }));
+test('older versions stand behind the one on screen, and take its place when people click them', () =>
+  site.visit(async at => {
+    await at.locator('#film button').nth(3).waitFor();
+    await at.waitForFunction(() => document.querySelectorAll('#deck .v').length === 4);
+    const shas = site.album.timeline.versions.map(v => v.sha),
+      behind = () =>
+        at
+          .locator('#deck .v')
+          .evaluateAll(all =>
+            all.filter(v => +getComputedStyle(v).getPropertyValue('--fog') > 0).map(v => (v as HTMLElement).dataset.v)
+          ),
+      here = () => at.locator('#film [aria-current=true]').getAttribute('data-v');
+    assert.deepEqual((await behind()).sort(), shas.slice(0, 3).sort());
+    // Only the top of an older one can be seen, and that is where people click.
+    await at.locator(`#deck [data-v="${shas[2]}"]`).click({ position: { x: 200, y: 6 } });
+    assert.equal(await here(), shas[2]);
+    assert.deepEqual((await behind()).sort(), shas.slice(0, 2).sort());
+    // The page is there again, also for those who look at something else while it is on its way.
+    await at.keyboard.press('ArrowLeft');
+    assert.equal(await here(), shas[1]);
+    await at.locator('[data-way=both]').click();
+    assert.equal(await at.locator('#deck').isVisible(), false);
+    await at.locator('[data-way=one]').click();
+    await at.waitForTimeout(700);
+    assert.equal(await at.locator('#stage').evaluate(el => getComputedStyle(el).opacity), '1');
+    await at.keyboard.press('ArrowRight');
+    await at.keyboard.press('ArrowRight');
+    await at.keyboard.press('ArrowRight');
+    assert.equal(await here(), shas[3]);
+    await at.waitForFunction(() => getComputedStyle(document.querySelector('#stage')!).opacity === '1');
+  }));
 test('before and after are next to each other, and every change has a number on both', () =>
   site.visit(async at => {
     await at.locator('#film button').nth(3).waitFor();
@@ -225,7 +256,10 @@ test('when one page is scrolled, the other one shows the same part, also below s
     await sheets.nth(1).evaluate(s => s.scrollTo({ top: 0, behavior: 'instant' }));
     await sheets.nth(1).hover();
     await at.mouse.wheel(0, (1000 * (await sheets.nth(1).evaluate(s => s.clientWidth))) / 1280);
-    await at.waitForFunction(() => document.querySelectorAll('.half .sheet')[1]!.scrollTop > 300);
+    await at.waitForFunction(() => {
+      const s = document.querySelectorAll('.half .sheet')[1]!;
+      return s.scrollTop > s.clientWidth / 2;
+    });
     await at.waitForTimeout(400);
     // "Trees" is as far from the top of the screen on one page as on the other, although the pond pushed it down.
     await sheets

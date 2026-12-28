@@ -56,16 +56,19 @@
             'Slide to see the earlier version',
             changes
               .filter(c => c.type !== 'gone')
-              .flatMap(c => L.spots(c, 1e6))
+              .flatMap(c => L.spots(c, 1e6).map(b => [b, c.type]))
               .slice(0, 12)
           )
         : `<div class="paper" style="--p:${V.width / L.tall(one, view)};--f:${(V.height / L.tall(one, view)) * 100}%"><img src="${L.shot(one, view)}" alt="${then ? 'The removed page' : 'The new page'}">${L.rest(one, view) ? `<img class="rest" loading="lazy" src="${L.rest(one, view)}" alt="">` : ''}</div>`
     }</div>
-    ${where ? `<h3>${esc(where)}</h3>` : ''}${
+    ${where ? `<h3>${esc(where[0].toUpperCase() + where.slice(1))}</h3>` : ''}${
       changes.length
         ? `<ul>${changes
             .slice(0, 9)
-            .map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${LABEL[c.type]}</b><span>${esc(c.text)}</span></li>`)
+            .map(
+              c =>
+                `<li class="is-${c.type}${c.loud ? ' loud' : ''}"><b>${LABEL[c.type]}</b><span>${esc(c.text)}</span></li>`
+            )
             .join('')}${changes.length > 9 ? `<li><b></b><span>And ${changes.length - 9} more</span></li>` : ''}</ul>`
         : `<p>Same content, but ${Math.max(1, Math.round(differs * 100))}% of the screenshot is different.</p>`
     }</article>`;
@@ -135,7 +138,7 @@
         for (const el of document.querySelectorAll('#room .card .pic')) {
           const { view, changes } = D.views.find(v => v.view === +el.parentNode.dataset.w),
             V = L.data.views[view],
-            all = changes.flatMap(c => L.spots(c, 1e6)),
+            all = changes.flatMap(c => L.spots(c, 1e6).map(b => [b, c.type])),
             first = Math.min(...all.map(b => b[1]));
           if (all.length && first >= V.height) el.scrollTop = ((first - V.height * 0.25) / V.width) * el.clientWidth;
         }

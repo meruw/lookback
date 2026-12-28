@@ -12,7 +12,7 @@
 
 </div>
 
-[![A screen recording of Lookback. It plays through the versions of an app and then compares two of them, side by side and with a slider.](docs/demo.webp)](https://lookback.meruw.dev/demo/)
+[![A screen recording of Lookback. It goes back through the versions of an app, which stand one behind the other, and then compares two of them, side by side and with a slider.](docs/demo.webp)](https://lookback.meruw.dev/demo/)
 
 Lookback opens each commit of a GitHub repo in a browser, takes a screenshot and lists what changed. It's for people who build web apps with AI agents and don't read every diff.
 

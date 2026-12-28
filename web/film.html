@@ -5,7 +5,7 @@
     <title>Film</title>
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap"
     />
     <style>
       * {
@@ -16,44 +16,45 @@
         width: 100vw;
         height: 100vh;
         overflow: hidden;
-        background: #121212;
-        color: #fff;
+        background: #141415;
+        color: #ededed;
         font:
-          16px/1.3 Archivo,
-          'Helvetica Neue',
-          Arial,
+          16px/1.3 Geist,
+          'Segoe UI',
+          system-ui,
           sans-serif;
-      }
-      body::before,
-      body::after {
-        content: '';
-        position: absolute;
-        left: 0;
-        right: 0;
-        height: 9px;
-        background: repeating-linear-gradient(90deg, transparent 0 14px, #fff 14px 28px);
-      }
-      body::before {
-        top: 9px;
-      }
-      body::after {
-        bottom: 9px;
       }
       #set {
         position: absolute;
-        top: 30px;
+        top: 58px;
         left: 40px;
         display: flex;
         gap: 24px;
       }
       .screen {
         position: relative;
-        overflow: hidden;
-        border-radius: 4px;
-        background: #1d1d1d;
       }
-      .screen img,
-      .screen svg {
+      .screen > div {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #232325;
+        box-shadow:
+          0 -1px 0 #ffffff26,
+          0 0 0 1px #ededed1f;
+      }
+      .screen .back {
+        transform-origin: 50% 0;
+      }
+      .screen .back::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: #141415;
+        opacity: var(--fog);
+      }
+      .screen :is(img, svg) {
         position: absolute;
         inset: 0;
         width: 100%;
@@ -69,30 +70,73 @@
         bottom: 0;
         width: 4px;
         margin-left: -2px;
-        background: #e0301a;
+        background: #fff;
       }
-      path {
+      rect {
         fill: none;
-        stroke: #e0301a;
-        stroke-width: 5;
-        stroke-linecap: round;
+        stroke: #2f6fe4;
+        stroke-width: 4;
+      }
+      .new {
+        stroke: #13854a;
       }
       .gone {
-        stroke-dasharray: 14 12;
+        stroke: #d93b42;
+        stroke-dasharray: 12 8;
       }
+      /* Every version is a bar: up for what it added or changed, down for what it removed. */
       #line {
         position: absolute;
         left: 40px;
         right: 40px;
-        height: 4px;
-        background: #3a3a3a;
-        border-radius: 2px;
+        height: 40px;
+      }
+      #line::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 24px;
+        height: 1px;
+        background: #ededed24;
+      }
+      #line u {
+        position: absolute;
+        bottom: 17px;
+        width: 5px;
+        margin-left: -2.5px;
+        display: grid;
+        gap: 1px;
+        opacity: 0.28;
+      }
+      #line u.down {
+        bottom: auto;
+        top: 26px;
+      }
+      #line s {
+        border-radius: 1px;
+        background: #8c8c93;
+      }
+      #line .new {
+        background: #4cc38a;
+      }
+      #line .changed {
+        background: #6ea8fe;
+      }
+      #line .gone {
+        background: #f2666d;
+      }
+      #line .past {
+        opacity: 1;
       }
       #line b {
-        display: block;
-        height: 100%;
-        background: #e0301a;
-        border-radius: 2px;
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        margin-left: -1px;
+        border-radius: 1px;
+        background: #ededed;
       }
       #words {
         position: absolute;
@@ -105,43 +149,47 @@
       #words h1 {
         flex: 1;
         font-size: 24px;
-        font-weight: 750;
-        font-stretch: 88%;
+        font-weight: 500;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       #words span {
-        color: #b3b3b3;
+        color: #a8a8ad;
         font-size: 17px;
         white-space: nowrap;
         max-width: 48%;
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      #words #day {
+        font:
+          16px 'Geist Mono',
+          Consolas,
+          monospace;
+      }
       #words .loud {
-        color: #ff6a52;
-        font-weight: 700;
+        color: #f2666d;
       }
       #card {
         position: absolute;
-        inset: 27px 0;
+        inset: 0;
         display: grid;
         place-content: center;
         justify-items: center;
-        gap: 10px;
-        background: #121212;
+        gap: 12px;
+        background: #141415;
         text-align: center;
       }
       #card h2 {
-        font-size: 64px;
-        font-weight: 800;
-        font-stretch: 80%;
+        font-size: 56px;
+        font-weight: 500;
         line-height: 1;
+        letter-spacing: -0.02em;
       }
       #card p {
-        font-size: 23px;
-        color: #c9c9c9;
+        font-size: 22px;
+        color: #a8a8ad;
       }
       #card[hidden] {
         display: none;
@@ -169,19 +217,45 @@
         const D = await fetch('/api/timeline').then(r => r.json()),
           first = D.views[0],
           seen = D.views.map((v, i) => [v, i]).filter(([v]) => v.name === first.name),
-          high = seen.length > 1 ? 480 : 550,
+          high = seen.length > 1 ? 460 : 510,
           vs = D.versions.filter(v => v.looks[0]?.picture);
         $('#set').innerHTML = seen
           .map(
             ([v]) =>
-              `<div class="screen" style="width:${Math.round((high * v.width) / v.height)}px;height:${high}px"><img><img><svg viewBox="0 0 ${v.width} ${v.height}"></svg><i></i></div>`
+              `<div class="screen" style="width:${Math.round((high * v.width) / v.height)}px;height:${high}px">${[
+                3, 2, 1
+              ]
+                .map(
+                  k =>
+                    `<div class="back" style="transform:translateY(${[0, -15, -27, -36][k]}px) scale(${1 - k * 0.06});--fog:${0.12 + k * 0.18}"><img></div>`
+                )
+                .join(
+                  ''
+                )}<div class="front"><img><img><svg viewBox="0 0 ${v.width} ${v.height}"></svg><i></i></div></div>`
           )
           .join('');
         const wide =
             seen.reduce((sum, [v]) => sum + Math.round((high * v.width) / v.height), 0) + 24 * (seen.length - 1) + 80,
-          tall = high + 110;
-        $('#line').style.top = high + 38 + 'px';
-        $('#words').style.top = high + 52 + 'px';
+          tall = high + 178,
+          bar = (list, down) =>
+            ['changed', 'new', 'gone']
+              .map(k => {
+                const n = list.filter(c => c.type === k).length;
+                return n && (k === 'gone') === down
+                  ? `<s class="${k}" style="height:${Math.min(down ? 13 : 20, 4 + 3 * n)}px"></s>`
+                  : '';
+              })
+              .join(''),
+          spot = n => ((n + 0.5) / vs.length) * 100;
+        $('#line').style.top = high + 74 + 'px';
+        $('#line').innerHTML =
+          vs
+            .map((v, n) => {
+              const list = v.looks[0].changes ?? [];
+              return `<u data-n="${n}" style="left:${spot(n)}%">${bar(list, false) || (list.length ? '' : '<s style="height:4px"></s>')}</u><u class="down" data-n="${n}" style="left:${spot(n)}%">${bar(list, true)}</u>`;
+            })
+            .join('') + '<b></b>';
+        $('#words').style.top = high + 126 + 'px';
         $('#card h2').textContent = D.repo.split('/')[1];
         $('#card p').textContent =
           `${D.commits.length} commits, ${vs.length} versions, ${day(vs[0].date, 1)} to ${day(vs.at(-1).date, 1)}`;
@@ -212,12 +286,8 @@
           if (n && changes) frames.push({ n, ms: 160 });
           frames.push({ n, rings: n > 0, ms: n === vs.length - 1 ? 3200 : hold * (loud ? 1.7 : 1) });
         });
-        const ring = ([x, y, w, h], gone) => {
-          const p = 12,
-            X = k => (x - p + (w + 2 * p) * k).toFixed(0),
-            Y = k => (y - p + (h + 2 * p) * k).toFixed(0);
-          return `<path class="${gone ? 'gone' : ''}" d="M${X(0.12)} ${Y(0.04)}C${X(0.4)} ${Y(-0.09)} ${X(0.95)} ${Y(-0.07)} ${X(1.01)} ${Y(0.34)}C${X(1.06)} ${Y(0.8)} ${X(0.86)} ${Y(1.05)} ${X(0.5)} ${Y(1.05)}C${X(0.1)} ${Y(1.05)} ${X(-0.04)} ${Y(0.86)} ${X(-0.02)} ${Y(0.46)}C${X(0)} ${Y(0.12)} ${X(0.14)} ${Y(-0.03)} ${X(0.36)} ${Y(-0.06)}"/>`;
-        };
+        const ring = ([x, y, w, h], type) =>
+          `<rect class="${type}" x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 12}" rx="6"/>`;
         const put = (img, src) => {
           if ((img.getAttribute('src') ?? null) === src) return null;
           if (src) {
@@ -235,7 +305,8 @@
           await Promise.all(
             [...document.querySelectorAll('.screen')].flatMap((el, k) => {
               const [view, i] = seen[k],
-                [below, above] = el.querySelectorAll('img'),
+                [below, above] = el.querySelectorAll('.front img'),
+                behind = [...el.querySelectorAll('.back')],
                 look = v.looks[i],
                 cut = f.wipe === undefined ? 100 : f.wipe * 100;
               above.style.clipPath = `inset(0 ${100 - cut}% 0 0)`;
@@ -245,19 +316,28 @@
                     .flatMap(c =>
                       c.boxes
                         .filter(b => b[1] < view.height - 20 && b[2] * b[3] < view.width * view.height * 0.6)
-                        .map(b => ring(b, c.type === 'gone'))
+                        .map(b => ring(b, c.type))
                     )
                     .slice(0, 8)
                     .join('')
                 : '';
-              return [put(above, at(v, i)), put(below, was && f.wipe !== undefined ? at(was, i) : null)];
+              return [
+                ...behind.map((b, j) => {
+                  const old = vs[(f.n ?? 0) - 3 + j];
+                  b.style.visibility = old && at(old, i) ? 'visible' : 'hidden';
+                  return put(b.firstElementChild, old ? at(old, i) : null);
+                }),
+                put(above, at(v, i)),
+                put(below, was && f.wipe !== undefined ? at(was, i) : null)
+              ];
             })
           );
           const news = seen.flatMap(([, i]) => v.looks[i]?.changes ?? []),
             top = f.n ? news.find(c => c.loud) : null;
           $('#day').textContent = day(v.date);
           $('#title').textContent = v.title;
-          $('#line b').style.width = (((f.n ?? 0) + 1) / vs.length) * 100 + '%';
+          $('#line b').style.left = `${spot(f.n ?? 0)}%`;
+          for (const u of document.querySelectorAll('#line u')) u.classList.toggle('past', u.dataset.n <= (f.n ?? 0));
           $('#what').textContent = top
             ? top.type !== 'gone'
               ? top.text

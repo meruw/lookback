@@ -61,7 +61,7 @@ test('both versions are in one picture', () =>
       [5, 400]
     ]);
     if (process.env.SHOTS) await at.screenshot({ path: `${process.env.SHOTS}/shot-1.png` });
-    assert.deepEqual(picture, { size: [1600, 800], seen: ['243,239,228', '47,125,91', '18,18,18'] });
+    assert.deepEqual(picture, { size: [1600, 800], seen: ['243,239,228', '47,125,91', '20,20,21'] });
     const [file] = await Promise.all([at.waitForEvent('download'), at.locator('#shotd').click()]);
     assert.equal(file.suggestedFilename(), 'app-before-after.png');
     if (process.env.SHOTS) await file.saveAs(`${process.env.SHOTS}/shot-out.png`);

@@ -169,7 +169,10 @@ export async function home(usual: Settings, parts: Parts): Promise<Host> {
       }
       const cover = /^\/covers\/([\w.-]+)\/([\w.-]+)\.png$/.exec(url.pathname);
       if (cover && isRepo(`${cover[1]}/${cover[2]}`)) {
-        const png = await readFile(join(cacheOf(`${cover[1]}/${cover[2]}`), 'cover.png')).catch(() => null);
+        const back = /^[12]$/.exec(url.searchParams.get('back') ?? '')?.[0],
+          png = await readFile(
+            join(cacheOf(`${cover[1]}/${cover[2]}`), back ? `cover-${back}.png` : 'cover.png')
+          ).catch(() => null);
         return png
           ? send(200, 'image/png', png, { 'cache-control': 'no-cache' })
           : send(404, 'text/plain', 'No picture.');

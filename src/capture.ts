@@ -170,11 +170,11 @@ export class Camera {
                 Math.max(3 * k, y - p),
                 Math.min(w + 2 * p, canvas.width - 6 * k),
                 Math.min(h + 2 * p, canvas.height - 6 * k),
-                Math.min(h / 2 + p, 26 * k)
+                Math.min(h / 2 + p, 10 * k)
               );
               for (const [color, line] of [
-                ['#fff', 9],
-                ['#e0301a', 5]
+                ['#fff', 8],
+                ['#d93b42', 4]
               ] as const) {
                 pen.strokeStyle = color;
                 pen.lineWidth = line * k;

@@ -111,7 +111,7 @@
     <div class="map"><svg class="lines" aria-hidden="true"></svg>${branch(0)}</div>
     ${lost.length ? `<h2>Pages without a link</h2><p class="mute">These are in your repo, but no page links to them.</p><div class="map"><div class="box wide">${lost.map(([s, n]) => card(s, n)).join('')}</div></div>` : ''}
     ${!M.busy ? (n ? `<h2>${count(n, 'problem', 'problems')}</h2><ul class="wrongs">${dead.map(([s, i]) => `<li class="loud"><b>${esc(`${s.by ? `“${s.by}”` : 'A link'} goes to a page that doesn’t exist: ${s.path}`)}</b><p>${where([s.from ?? i])}</p></li>`).join('')}${shut.map(([s, i]) => `<li><b>${esc(`“${name(i)}” couldn’t be opened`)}</b><p>${esc(s.why ?? '')}</p></li>`).join('')}${list.map(p => `<li class="${p.loud ? 'loud' : ''}"><b>${esc(p.text)}</b><p>${where(p.at)}${p.phone ? ', on a phone' : ''}</p></li>`).join('')}</ul>` : `<h2>Everything Lookback can check is fine${seen > 1 ? ' on all of them' : ''}</h2>`) : ''}
-    ${!M.busy && S.length === 1 ? `<p class="mute" style="margin-top:14px">Only links are followed, not buttons. For a screen behind a button, choose <b>Add a screen</b> at the top.</p>` : ''}
+    ${!M.busy && S.length === 1 ? `<p class="mute" style="margin-top:14px">Only links are followed, not buttons. For a screen behind a button, choose <b>Add a screen</b> in the menu of the history.</p>` : ''}
     ${M.left ? `<p class="mute">${count(M.left, 'more page', 'more pages')} not opened.</p>` : ''}
     <p style="margin-top:22px"><button data-walk${M.busy ? ' disabled' : ''}>Scan again</button></p>`,
       lines

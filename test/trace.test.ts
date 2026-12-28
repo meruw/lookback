@@ -112,6 +112,7 @@ test('from the history, people add a screen by going there', async () => {
   try {
     await site.visit(
       async at => {
+        await at.locator('#extra summary').click();
         await at.locator('[data-act=trace]').click();
         await at.locator('#way').waitFor();
         if (process.env.SHOTS) await at.screenshot({ path: `${process.env.SHOTS}/trace.png` });

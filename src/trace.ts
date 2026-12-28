@@ -234,17 +234,17 @@ function watch(thingOf: typeof import('./walk.ts').thingOf, fieldOf: typeof impo
       make = (tag: string, text: string, style: Partial<CSSStyleDeclaration>) => {
         const el = document.createElement(tag);
         el.textContent = text;
-        Object.assign(el.style, { font: '600 15px/1.2 system-ui,sans-serif', ...style });
+        Object.assign(el.style, { font: '500 14px/1.2 system-ui,sans-serif', ...style });
         return el;
       },
       button = (text: string, main: boolean) =>
         make('button', text, {
-          minHeight: '38px',
+          minHeight: '32px',
           padding: '0 14px',
           borderRadius: '6px',
           border: main ? '0' : '1px solid #777',
-          background: main ? '#d42a14' : 'transparent',
-          color: '#fff',
+          background: main ? '#fff' : 'transparent',
+          color: main ? '#1a1a1c' : '#fff',
           cursor: 'pointer',
           whiteSpace: 'nowrap'
         }),
@@ -266,8 +266,8 @@ function watch(thingOf: typeof import('./walk.ts').thingOf, fieldOf: typeof impo
       gap: '8px',
       padding: '10px',
       borderRadius: '10px',
-      background: '#121212',
-      boxShadow: '0 10px 40px #0009,0 0 0 1px #555'
+      background: '#1a1a1c',
+      boxShadow: '0 8px 24px #00000059,0 0 0 1px #ffffff2e'
     });
     turn.setAttribute('aria-label', 'Move this bar');
     turn.onclick = () => {

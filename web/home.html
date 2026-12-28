@@ -7,20 +7,34 @@
     <link rel="icon" href="data:," />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap"
     />
     <style>
+      /* The same look as the history: quiet greys, one light button, and the screenshots are the color. */
       :root {
         color-scheme: light dark;
-        --bg: light-dark(#ffffff, #1c1c1e);
-        --ink: light-dark(#151515, #f3f3f3);
-        --mute: light-dark(#5f5f5f, #b3b3b3);
-        --line: light-dark(#d9d9d9, #3d3d40);
-        --soft: light-dark(#f1f1f1, #2a2a2d);
-        --film: light-dark(#121212, #050505);
-        --hole: light-dark(#ffffff, #3a3a3d);
-        --red: light-dark(#d42a14, #ff6a52);
-        --redbg: #d42a14;
+        --bg: light-dark(#fbfbfb, #141415);
+        --card: light-dark(#ffffff, #19191b);
+        --soft: light-dark(#efeff0, #232325);
+        --lift: light-dark(#ffffff, #2a2a2d);
+        --ink: light-dark(#171719, #ededed);
+        --dim: light-dark(#4f4f55, #a8a8ad);
+        --mute: light-dark(#696970, #8c8c93);
+        --line: light-dark(#17171714, #ededed14);
+        --edge: light-dark(#1717172e, #ededed2e);
+        --lit: light-dark(#ffffff, #ffffff1c);
+        --drop: light-dark(#17171926, #00000080);
+        --gone: light-dark(#cb2f37, #f2666d);
+        --mono: 'Geist Mono', ui-monospace, Consolas, monospace;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --i-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 5 5 9-11'/%3E%3C/svg%3E");
+        --i-find: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.3-4.3'/%3E%3C/svg%3E");
+        --far: 0.62;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --far: 0.94;
+        }
       }
       * {
         box-sizing: border-box;
@@ -31,11 +45,12 @@
         background: var(--bg);
         color: var(--ink);
         font:
-          16px/1.5 Archivo,
-          'Helvetica Neue',
-          Arial,
+          14px/20px Geist,
+          'Segoe UI',
+          system-ui,
           sans-serif;
         overflow-x: clip;
+        -webkit-font-smoothing: antialiased;
       }
       h1,
       h2,
@@ -48,6 +63,23 @@
         padding: 0;
         list-style: none;
       }
+      b,
+      strong {
+        font-weight: 500;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .mute {
+        color: var(--mute);
+      }
+      :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+      :is(textarea, select, input:not([type='checkbox'])):focus-visible {
+        outline-offset: -1px;
+      }
       button,
       input,
       textarea,
@@ -59,51 +91,75 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 44px;
-        padding: 0 16px;
-        border: 1px solid var(--line);
-        border-radius: 6px;
-        background: var(--bg);
-        font-weight: 600;
+        min-height: 36px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--soft);
+        box-shadow:
+          inset 0 1px 0 var(--lit),
+          inset 0 0 0 1px var(--line);
+        font-weight: 500;
         cursor: pointer;
+        transition: background-color 0.15s;
       }
       button:hover {
-        background: var(--soft);
+        background: var(--lift);
       }
       button:disabled {
-        opacity: 0.55;
+        opacity: 0.5;
         cursor: default;
       }
       .main {
-        background: var(--redbg);
-        border-color: var(--redbg);
-        color: #fff;
+        background: var(--ink);
+        color: var(--bg);
+        box-shadow: none;
       }
       .main:hover {
-        background: #b3210e;
+        background: color-mix(in oklab, var(--ink), var(--bg) 14%);
       }
       .link {
         min-height: 0;
         padding: 0;
-        border: 0;
+        border-radius: 3px;
         background: none;
+        box-shadow: none;
+        font-weight: 400;
         text-decoration: underline;
+        text-decoration-color: var(--edge);
         text-underline-offset: 3px;
-        font-weight: 500;
       }
       .link:hover {
         background: none;
+        text-decoration-color: currentColor;
       }
-      :focus-visible {
-        outline: 3px solid var(--red);
-        outline-offset: 2px;
+      input[type='checkbox'] {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        appearance: none;
+        border-radius: 5px;
+        box-shadow: inset 0 0 0 1.5px var(--edge);
+        cursor: pointer;
       }
-      [hidden] {
-        display: none !important;
+      input[type='checkbox']:checked {
+        background: var(--ink);
+        box-shadow: none;
       }
-      .mute {
-        color: var(--mute);
-        font-size: 14px;
+      input[type='checkbox']:checked::before {
+        content: '';
+        display: block;
+        width: 18px;
+        height: 18px;
+        background: var(--bg);
+        mask: var(--i-ok) center / 13px no-repeat;
+      }
+      header,
+      main {
+        max-width: 1128px;
+        margin-inline: auto;
+        padding-inline: 24px;
       }
       header {
         display: flex;
@@ -111,115 +167,160 @@
         align-items: center;
         justify-content: space-between;
         gap: 4px 24px;
-        padding: 10px clamp(16px, 4vw, 56px);
         min-height: 64px;
-        border-bottom: 1px solid var(--line);
       }
       header b {
-        font-size: 20px;
-        font-stretch: 80%;
-        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 16px;
+      }
+      header b::before {
+        content: '';
+        width: 20px;
+        height: 20px;
+        background: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='5.5' y='2' width='9' height='3' rx='1.5' opacity='.4'/%3E%3Crect x='3.5' y='6' width='13' height='3.5' rx='1.5' opacity='.65'/%3E%3Crect x='1.5' y='10.5' width='17' height='8' rx='2'/%3E%3C/svg%3E")
+          center / contain no-repeat;
       }
       main {
-        max-width: 1180px;
-        margin-inline: auto;
-        padding: clamp(28px, 6vh, 64px) clamp(16px, 4vw, 56px) 70px;
+        padding-block: 48px 56px;
       }
       h1 {
-        font-size: clamp(30px, 5vw, 54px);
-        line-height: 1.03;
-        font-weight: 780;
-        font-stretch: 84%;
+        font-size: 30px;
+        line-height: 38px;
+        font-weight: 400;
         letter-spacing: -0.01em;
-        max-width: 16ch;
-        text-wrap: balance;
+      }
+      h2 {
+        margin: 56px 0 12px;
+        color: var(--dim);
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 400;
       }
       #find {
+        position: relative;
         display: flex;
-        gap: 10px;
-        margin: 26px 0 0;
-        max-width: 720px;
+        align-items: center;
+        gap: 8px;
+        margin: 18px 0 0;
+        padding: 6px;
+        border-radius: 14px;
+        background: var(--card);
+        box-shadow: inset 0 0 0 1px var(--edge);
+      }
+      #find:focus-within {
+        box-shadow: inset 0 0 0 1px var(--mute);
+      }
+      #find::before {
+        content: '';
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin-left: 10px;
+        background: var(--mute);
+        mask: var(--i-find) center / contain no-repeat;
       }
       #find input {
         flex: 1;
-        min-height: 54px;
-        padding: 0 16px;
-        border: 2px solid var(--ink);
-        border-radius: 8px;
-        background: var(--bg);
-        font-size: 18px;
+        min-height: 40px;
+        padding: 0 4px;
+        border: 0;
+        outline: 0;
+        background: none;
+        font-size: 16px;
+      }
+      #find input::placeholder {
+        color: var(--mute);
+        opacity: 1;
       }
       #find button {
-        min-height: 54px;
-        padding: 0 24px;
+        min-height: 40px;
+        padding: 0 22px;
       }
       #why {
-        margin-top: 12px;
-        color: var(--red);
-        font-weight: 600;
+        margin-top: 10px;
+        color: var(--gone);
         white-space: pre-line;
       }
-      h2 {
-        margin: 46px 0 14px;
-        font-size: 20px;
-        font-weight: 700;
+      #why.ok {
+        color: var(--dim);
       }
-      #film {
-        background: var(--film);
-        color: #fff;
-        margin-inline: calc(50% - 50vw);
-        padding-inline: max(clamp(16px, 4vw, 56px), calc(50vw - 534px));
-        overflow-x: auto;
-        scrollbar-color: #777 transparent;
-      }
+      /* The projects that people know by their picture: the app of now, and how it was before behind it. */
       #film ul {
-        display: flex;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        gap: 24px 28px;
+        padding-top: 4px;
       }
-      #film li {
-        flex: 0 0 266px;
-        padding: 24px 9px;
-        background:
-          repeating-linear-gradient(90deg, transparent 0 7px, var(--hole) 7px 18px, transparent 18px 26px) 0 7px/100%
-            9px no-repeat,
-          repeating-linear-gradient(90deg, transparent 0 7px, var(--hole) 7px 18px, transparent 18px 26px) 0
-            calc(100% - 7px) / 100% 9px no-repeat;
-      }
-      #film button {
+      #film li > button {
+        position: relative;
         display: block;
         width: 100%;
-        padding: 0;
-        border: 0;
+        min-height: 0;
+        padding: 40px 0 0;
+        border-radius: 12px;
         background: none;
-        color: #fff;
+        box-shadow: none;
         text-align: left;
-        border-radius: 3px;
       }
       #film .shot {
-        display: grid;
-        place-items: center;
-        aspect-ratio: 8/5;
-        border-radius: 3px;
-        background: #262626;
-        color: #aaa;
-        font-size: 13px;
-        overflow: hidden;
-      }
-      #film img {
+        position: relative;
         display: block;
+        aspect-ratio: 8 / 5;
+      }
+      #film .shot > * {
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
+        border-radius: 12px;
         object-fit: cover;
-        opacity: 0.9;
+        object-position: top;
+        background: var(--soft);
+        box-shadow:
+          0 -1px 0 light-dark(#fff, #ffffff26),
+          0 0 0 1px var(--line);
+        transform-origin: 50% 0;
+        transition: transform 0.45s var(--ease);
       }
-      #film button:hover img {
-        opacity: 1;
+      #film .shot > .front {
+        z-index: 3;
+        box-shadow:
+          0 -1px 0 light-dark(#fff, #ffffff26),
+          0 0 0 1px var(--line),
+          0 16px 40px var(--drop);
+      }
+      #film .shot > .front:not(img) {
+        display: grid;
+        place-items: center;
+        color: var(--mute);
+        font-weight: 400;
+      }
+      #film .back {
+        z-index: 2;
+        transform: translateY(-17px) scale(0.92);
+        filter: brightness(var(--far));
+      }
+      #film .back + .back {
+        z-index: 1;
+        transform: translateY(-31px) scale(0.85);
+        filter: brightness(calc(var(--far) * var(--far)));
+      }
+      #film button:hover .front {
+        transform: translateY(3px);
+      }
+      #film button:hover .back {
+        transform: translateY(-21px) scale(0.92);
+      }
+      #film button:hover .back + .back {
+        transform: translateY(-38px) scale(0.85);
       }
       #film strong {
         display: block;
-        padding-top: 8px;
-        font-size: 16px;
-        line-height: 1.25;
-        font-weight: 650;
+        padding-top: 14px;
+        font-size: 15px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -228,167 +329,163 @@
         display: flex;
         justify-content: space-between;
         gap: 8px;
-        color: #b8b8b8;
-        font-size: 13px;
+        margin-top: 2px;
+        color: var(--mute);
+        font-size: 14px;
       }
-      #film .link {
-        display: inline;
-        width: auto;
-        color: #fff;
-        font-size: 13px;
-        text-decoration: underline;
+      .list {
+        border-top: 1px solid var(--line);
+      }
+      .list li {
+        border-bottom: 1px solid var(--line);
       }
       .list li button {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 2px 20px;
-        width: 100%;
-        padding: 13px 6px;
-        border: 0;
-        border-top: 1px solid var(--line);
+        grid-template-columns: 280px minmax(0, 1fr) auto;
+        gap: 0 24px;
+        align-items: center;
+        width: calc(100% + 24px);
+        min-height: 52px;
+        margin-inline: -12px;
+        padding: 6px 12px;
         border-radius: 0;
         background: none;
+        box-shadow: none;
         text-align: left;
         font-weight: 400;
       }
       .list li button:hover {
         background: var(--soft);
-      }
-      .list li:last-child button {
-        border-bottom: 1px solid var(--line);
+        border-radius: 10px;
       }
       .list strong {
-        font-size: 17px;
-        font-weight: 650;
-        overflow-wrap: anywhere;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .list p {
-        grid-column: 1;
-        color: var(--mute);
-        font-size: 14px;
+        color: var(--dim);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       .list span {
-        grid-row: 1/3;
-        grid-column: 2;
-        align-self: center;
         color: var(--mute);
-        font-size: 14px;
+        font: 12px/16px var(--mono);
         text-align: right;
         white-space: nowrap;
       }
       .list i {
         display: inline-block;
-        width: 10px;
-        height: 10px;
+        width: 7px;
+        height: 7px;
+        margin-right: 7px;
         border-radius: 50%;
-        margin-right: 6px;
       }
       details {
-        margin-top: 26px;
+        margin-top: 20px;
       }
       summary {
+        min-height: 28px;
+        color: var(--dim);
         cursor: pointer;
-        font-weight: 600;
-        min-height: 32px;
+      }
+      summary:hover {
+        color: var(--ink);
       }
       footer {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px 24px;
+        gap: 6px 24px;
         justify-content: space-between;
-        margin-top: 60px;
-        padding-top: 18px;
-        border-top: 1px solid var(--line);
-        font-size: 14px;
+        margin-top: 56px;
         color: var(--mute);
       }
       dialog {
-        width: min(620px, calc(100vw - 32px));
+        width: min(560px, calc(100vw - 32px));
         max-height: calc(100vh - 32px);
-        padding: 26px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: var(--bg);
+        padding: 24px;
+        border: 0;
+        border-radius: 20px;
+        background: light-dark(#fff, #19191b);
         color: var(--ink);
-        box-shadow: 0 24px 70px #0008;
+        box-shadow:
+          inset 0 1px 0 var(--lit),
+          0 0 0 1px var(--line),
+          0 40px 120px light-dark(#17171940, #000000a6);
+        overscroll-behavior: contain;
       }
       dialog::backdrop {
-        background: #0009;
+        background: light-dark(#1717194d, #0a0a0bb8);
       }
       dialog h2 {
-        margin: 0;
-        font-size: 26px;
-        line-height: 1.12;
-        font-stretch: 88%;
-        font-weight: 760;
+        margin: 0 0 2px;
+        color: var(--ink);
+        font-size: 20px;
+        line-height: 28px;
+        font-weight: 500;
         overflow-wrap: anywhere;
+      }
+      #set {
+        margin-top: 16px;
+        border-top: 1px solid var(--line);
       }
       .opt {
         display: grid;
-        grid-template-columns: 22px 1fr;
-        gap: 2px 12px;
-        padding: 13px 0;
-        border-top: 1px solid var(--line);
+        grid-template-columns: 18px 1fr;
+        gap: 0 12px;
+        padding: 11px 0;
+        border-bottom: 1px solid var(--line);
         cursor: pointer;
       }
       .opt input {
-        width: 20px;
-        height: 20px;
-        margin: 2px 0 0;
-        accent-color: var(--redbg);
         grid-row: 1/3;
-      }
-      .opt b {
-        font-weight: 650;
+        margin-top: 1px;
       }
       .opt span {
         grid-column: 2;
         color: var(--mute);
-        font-size: 14px;
-        line-height: 1.4;
       }
       .opt em {
         font-style: normal;
-        color: var(--red);
-        font-weight: 650;
+        color: var(--ink);
+        font-weight: 500;
       }
       .opt:has(:disabled) {
         cursor: default;
         opacity: 0.6;
-      }
-      #set {
-        margin-top: 14px;
-        border-bottom: 1px solid var(--line);
       }
       dialog details {
         margin: 14px 0 0;
       }
       dialog label.f {
         display: block;
-        margin-top: 14px;
-        font-weight: 650;
+        margin-top: 16px;
+        font-weight: 500;
       }
       dialog label.f span {
         display: block;
         font-weight: 400;
         color: var(--mute);
-        font-size: 14px;
       }
-      dialog textarea,
-      dialog label.f input,
-      dialog select {
+      dialog :is(textarea, select, label.f input) {
         display: block;
         width: 100%;
+        min-height: 40px;
         margin-top: 6px;
-        min-height: 44px;
         padding: 9px 12px;
-        border: 1px solid var(--line);
-        border-radius: 6px;
-        background: var(--bg);
+        border: 0;
+        border-radius: 10px;
+        background: light-dark(#fff, #141415);
+        box-shadow: inset 0 0 0 1px var(--edge);
         color: var(--ink);
+        font-weight: 400;
+      }
+      #up select {
+        appearance: none;
+        background: light-dark(#fff, #141415)
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a90' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E")
+          right 10px center / 16px no-repeat;
       }
       #rec {
         display: flex;
@@ -398,41 +495,77 @@
       #rec label {
         flex: 1;
       }
+      #rec button {
+        min-height: 40px;
+      }
       .end {
         display: flex;
+        flex-wrap: wrap;
         justify-content: flex-end;
         gap: 8px;
-        margin-top: 22px;
-        flex-wrap: wrap;
+        margin-top: 24px;
       }
       #dwhy {
-        margin-top: 14px;
-        color: var(--red);
-        font-weight: 600;
+        margin-top: 12px;
+        color: var(--gone);
       }
       #dwhy.ok {
         color: var(--ink);
       }
-      @media (max-width: 640px) {
-        #find {
-          flex-direction: column;
+      @media (pointer: coarse) {
+        body {
+          font-size: 16px;
+          line-height: 24px;
+        }
+        button {
+          min-height: 44px;
+        }
+        .link,
+        #film li > button {
+          min-height: 0;
+        }
+        input:not([type='checkbox']),
+        textarea,
+        select {
+          font-size: 16px;
+        }
+      }
+      @media (max-width: 760px) {
+        main {
+          padding-block: 24px 40px;
+        }
+        header,
+        main {
+          padding-inline: 16px;
         }
         .list li button {
-          grid-template-columns: minmax(0, 1fr);
+          grid-template-columns: minmax(0, 1fr) auto;
+          padding-block: 10px;
         }
-        .list span {
-          grid-row: auto;
-          grid-column: 1;
-          text-align: left;
+        .list p {
+          grid-column: 1 / -1;
+          grid-row: 2;
         }
-        #film li {
-          flex-basis: 220px;
+        #film ul {
+          grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+          gap: 20px 16px;
+        }
+        #find button {
+          padding: 0 16px;
         }
         #rec {
           display: block;
         }
         #rec button {
           margin-top: 8px;
+        }
+        dialog {
+          padding: 18px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
         }
       }
     </style>
@@ -574,12 +707,13 @@
           document.querySelector('#film ul').innerHTML = seen
             .map(
               r =>
-                `<li><button data-open="${esc(r.name)}"><span class="shot"><img src="/covers/${esc(r.name)}.png" alt=""></span><strong>${esc(r.name.split('/')[1])}</strong></button><small><span>${H.open.some(o => same(o.name, r.name)) ? 'Open now' : ago(r.at)}</span><button class="link" data-set="${esc(r.name)}">Settings</button></small></li>`
+                `<li><button data-open="${esc(r.name)}"><span class="shot"><img class="front" src="/covers/${esc(r.name)}.png" alt="">${[1, 2].map(n => `<img class="back" src="/covers/${esc(r.name)}.png?back=${n}" alt="">`).join('')}</span><strong>${esc(r.name.split('/')[1])}</strong></button><small><span>${H.open.some(o => same(o.name, r.name)) ? 'Open now' : ago(r.at)}</span><button class="link" data-set="${esc(r.name)}">Settings</button></small></li>`
             )
             .join('');
           for (const i of document.querySelectorAll('#film img'))
             i.onerror = () => {
-              i.parentNode.textContent = 'No screenshot yet';
+              if (i.className === 'back') i.remove();
+              else i.outerHTML = '<span class="front">No screenshot yet</span>';
             };
           $('yours').hidden = !web.length && !rest.length;
           $('web').innerHTML = web.map(row).join('');

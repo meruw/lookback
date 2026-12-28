@@ -93,7 +93,7 @@ Requests and the clone go through the GitHub CLI, so Lookback never sees your to
 
 **To GitHub.** Nothing is written unless you use `--restore`, `--alert`, `--pull`, `--week` or `--readme`. With them, Lookback can write commits, issues, draft releases, comments, names of saved versions and required elements, with their screenshots. The GitHub Action runs on GitHub's servers.
 
-**To the servers your app uses.** While taking screenshots, Lookback downloads the styles, scripts, fonts, icons and images a page asks for, and blocks everything else: API calls, form submissions, websockets and analytics. If you recorded responses, only the servers in the recording are contacted. When you click **Open version** or use [Find when something broke](guide.md#find-when-something-broke), the old version runs normally, without that block.
+**To the servers your app uses.** While taking screenshots, Lookback downloads the styles, scripts, fonts, icons and images a page asks for, and blocks everything else: API calls, form submissions, websockets and analytics. If you recorded responses, only the servers in the recording are contacted. When you **open a version** in a new tab or use [Find when something broke](guide.md#find-when-something-broke), the old version runs normally, without that block.
 
 **To your live site.** **Live site**, **Check-up**, **Site map** and **Security** open pages of your live site like a normal visitor would, without logging in. Your analytics may count that as a visit. Lookback doesn't click or submit anything there, and it skips links that seem to log out or delete something.
 

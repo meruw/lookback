@@ -13,10 +13,11 @@
   <p class="mute" id="shotw" role="status"></p>
   <div class="ends2"><button value="no" formnovalidate>Close</button><button type="button" id="shoty">Copy</button><a class="btn main" id="shotd">Download</a></div></form></dialog>`
   );
-  const KIND = { gone: '#e2321b', new: '#1b9c47', changed: '#2f74ee' },
-    FONT = "Archivo, 'Helvetica Neue', Arial, sans-serif",
-    INK = '#fff',
-    SOFT = '#b9b9b9';
+  const KIND = { gone: '#d93b42', new: '#13854a', changed: '#2f6fe4' },
+    FONT = "Geist, 'Segoe UI', system-ui, sans-serif",
+    GROUND = '#141415',
+    INK = '#ededed',
+    SOFT = '#a8a8ad';
   let mine = null,
     turn = null;
 
@@ -95,14 +96,14 @@
       g.lineWidth = 2 / k;
       g.stroke();
       g.fillStyle = '#fff';
-      g.font = `700 ${15 / k}px ${FONT}`;
+      g.font = `500 ${15 / k}px ${FONT}`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(n + 1, at[0], at[1] + 0.5 / k);
     }
     return c;
   }
-  function words(g, text, x, y, size, { weight = 700, color = INK, most = 1e9, align = 'left' } = {}) {
+  function words(g, text, x, y, size, { weight = 500, color = INK, most = 1e9, align = 'left' } = {}) {
     g.font = `${weight} ${size}px ${FONT}`;
     g.fillStyle = color;
     g.textAlign = align;
@@ -111,23 +112,22 @@
     while (t.length > 1 && g.measureText(t).width > most) t = `${t.replace(/…$/, '').slice(0, -1).trimEnd()}…`;
     g.fillText(t, x, y);
   }
-  /* A strip of film, as on the page itself. */
-  function ground(g, w, h, hole) {
-    g.fillStyle = '#121212';
+  function ground(g, w, h) {
+    g.fillStyle = GROUND;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = '#fff';
-    const many = Math.floor(w / hole / 2);
-    for (let n = 0; n < many; n++)
-      for (const y of [hole * 0.7, h - hole * 1.35])
-        g.fillRect((w - (2 * many - 1) * hole) / 2 + n * 2 * hole, y, hole, hole * 0.65);
   }
-  function put(g, c, x, y, round = 6) {
+  function put(g, c, x, y, round = 14) {
     g.save();
     g.beginPath();
     g.roundRect(x, y, c.width, c.height, round);
     g.clip();
     g.drawImage(c, x, y);
     g.restore();
+    g.beginPath();
+    g.roundRect(x - 0.5, y - 0.5, c.width + 1, c.height + 1, round);
+    g.strokeStyle = '#ffffff2e';
+    g.lineWidth = 1;
+    g.stroke();
   }
 
   /* Both next to each other, in the shape that chats and social networks show in full. */
@@ -137,25 +137,26 @@
       tall = V.height > V.width,
       gap = 40,
       side = 56,
-      top = title ? 178 : 130,
-      room = 900 - top - 84,
+      top = title ? 168 : 96,
+      room = 900 - top - 76,
       wide = Math.floor(Math.min((W - 2 * side - gap) / 2, tall ? (room * V.width) / V.height : 1e9)),
       at = part(p, room / wide),
       both = await Promise.all([0, 1].map(s => screen(p, s, at, wide, marks))),
-      H = Math.max(tall ? 900 : 800, top + both[0].height + 84),
+      H = Math.max(tall ? 900 : 800, top + both[0].height + 76),
       c = canvas(W, H),
       g = c.getContext('2d'),
       left = (W - 2 * wide - gap) / 2,
-      down = top + (H - top - 84 - both[0].height) / 2;
-    ground(g, W, H, 24);
-    if (title) words(g, title, W / 2, 92, 40, { weight: 750, most: W - 2 * side, align: 'center' });
+      down = top + (H - top - 76 - both[0].height) / 2;
+    ground(g, W, H);
+    if (title) words(g, title, left, 88, 40, { weight: 500, most: 2 * wide + gap });
     for (const [n, s] of both.entries()) {
       const x = left + n * (wide + gap);
       words(g, n ? 'After' : 'Before', x, down - 18, 28);
-      words(g, L.when(n ? p.second : p.first), x + wide, down - 18, 24, { weight: 500, color: SOFT, align: 'right' });
+      words(g, L.when(n ? p.second : p.first), x + wide, down - 18, 24, { weight: 400, color: SOFT, align: 'right' });
       put(g, s, x, down);
     }
-    if (sign) words(g, 'Made with Lookback', W - side, H - 46, 20, { weight: 500, color: SOFT, align: 'right' });
+    if (sign)
+      words(g, 'Made with Lookback', left + 2 * wide + gap, H - 34, 20, { weight: 400, color: SOFT, align: 'right' });
     return { url: c.toDataURL('image/png'), canvas: c, type: 'png' };
   }
 
@@ -168,18 +169,18 @@
       plain = await Promise.all([0, 1].map(s => screen(p, s, at, wide, false))),
       told = marks ? await Promise.all([0, 1].map(s => screen(p, s, at, wide, true))) : plain,
       side = 36,
-      top = title ? 118 : 82,
+      top = title ? 104 : 58,
       W = wide + 2 * side,
-      H = top + plain[0].height + 62,
+      H = top + plain[0].height + 50,
       c = canvas(W, H),
       g = c.getContext('2d', { willReadFrequently: true });
     const draw = (from, to, share) => {
-      ground(g, W, H, 14);
-      if (title) words(g, title, side, 62, 24, { weight: 750, most: W - 2 * side });
+      ground(g, W, H);
+      if (title) words(g, title, side, 50, 24, { weight: 500, most: W - 2 * side });
       const after = share > 0.5;
       words(g, after ? 'After' : 'Before', side, top - 12, 19);
       words(g, L.when(after ? p.second : p.first), W - side, top - 12, 17, {
-        weight: 500,
+        weight: 400,
         color: SOFT,
         align: 'right'
       });
@@ -192,11 +193,11 @@
         put(g, to, side, top);
         g.restore();
         if (share < 1) {
-          g.fillStyle = KIND.gone;
+          g.fillStyle = '#fff';
           g.fillRect(side + wide * share - 2, top, 4, to.height);
         }
       }
-      if (sign) words(g, 'Made with Lookback', W - side, H - 32, 14, { weight: 500, color: SOFT, align: 'right' });
+      if (sign) words(g, 'Made with Lookback', W - side, H - 24, 14, { weight: 400, color: SOFT, align: 'right' });
     };
     const frames = [[plain[0], plain[1], 0, 900]];
     if (marks) frames.push([told[0], plain[1], 0, 1500]);

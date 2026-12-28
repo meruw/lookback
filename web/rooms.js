@@ -5,13 +5,14 @@
   const L = window.lookback,
     { $, esc, count, day } = L,
     LABEL = { gone: 'Removed', new: 'Added', changed: 'Changed' };
+  $('app').classList.add('local');
   document.querySelector('main').insertAdjacentHTML('afterend', '<section id="room" hidden></section>');
   $('also').insertAdjacentHTML('beforebegin', '<ul id="chk" hidden></ul>');
   document.body.insertAdjacentHTML(
     'beforeend',
     `<dialog id="keep" aria-labelledby="keept"><h2 id="keept"></h2><p id="keepn"></p><p class="warn" id="keepv" hidden></p><p class="warn" id="keepd">This also changes the database schema. Only files are changed, not data.</p><p>This adds a merge commit to your default branch. You can undo it.</p><p class="mute">If the repo deploys automatically, your live site will update.</p><form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" class="main">Merge</button></form></dialog>
 <dialog id="wish" aria-labelledby="wisht"><h2 id="wisht">Request a change</h2><form method="dialog"><div class="in"><div><div id="wpic"><div class="paper"><img id="wimg" alt=""><img id="wrest" class="rest" alt=""><svg id="wsvg" aria-hidden="true"></svg></div></div><p class="mute" id="wwhat" role="status"></p></div><div><label for="wtext">What should change?</label><textarea id="wtext" maxlength="2000" placeholder="Make this button bigger"></textarea><p class="mute" id="wnote"></p></div></div><div class="end"><button value="no" formnovalidate>Cancel</button><button type="button" data-wish="copy">Copy prompt</button><button type="button" class="main" data-wish="github">Save on GitHub</button></div></form></dialog>
-<dialog id="again" aria-labelledby="againt"><h2 id="againt">What’s still wrong?</h2><form method="dialog" style="display:block;margin:0"><textarea id="atext" aria-labelledby="againt" maxlength="2000" style="display:block;width:100%;min-height:110px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit"></textarea><p class="mute" style="margin:8px 0 0">This reopens the issue with your text as a comment.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button value="no">Cancel</button><button value="yes" class="main">Reopen</button></div></form></dialog>`
+<dialog id="again" aria-labelledby="againt"><h2 id="againt">What’s still wrong?</h2><form method="dialog" style="display:block;margin:0"><textarea id="atext" aria-labelledby="againt" maxlength="2000" style="display:block;width:100%;min-height:110px;padding:10px 12px;font:inherit"></textarea><p class="mute" style="margin:8px 0 0">This reopens the issue with your text as a comment.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button value="no">Cancel</button><button value="yes" class="main">Reopen</button></div></form></dialog>`
   );
 
   let room = 'history',
@@ -32,10 +33,25 @@
         ? 'Lookback is read-only. You can allow changes in the project settings.'
         : 'Lookback is read-only. Start it with --restore to allow changes.';
 
+  /* The app of now, with empty places behind it. */
+  const empty = () => {
+    const V = L.data.views[L.view];
+    return L.lookOf(L.last)?.picture
+      ? `<div class="empty${V.screen === 'phone' ? ' tall' : ''}" style="--r:${V.width / V.height}" aria-hidden="true"><i></i><i></i><img src="${L.shot(L.last)}" alt=""></div>`
+      : '';
+  };
+
   /* ---- Moving between rooms ---- */
   /* Rooms that live in files of their own: name, title, whether this project has it, a number to show,
    what to do when somebody comes in, and how to draw it. */
   const more = [];
+  /* What was, what is wrong, and what could be. Each group stands apart from the others. */
+  const GROUPS = [
+      ['history', 'since', 'map'],
+      ['checkup', 'style', 'card', 'guard', 'online'],
+      ['tryouts', 'wishes', 'news']
+    ],
+    groupOf = name => GROUPS.findIndex(g => g.includes(name));
   function nav() {
     const D = L.data,
       own = r => more.filter(m => m.after === r && m.has(D)).map(m => [m.name, m.title]),
@@ -48,7 +64,7 @@
         ...(D.wishes ? [['wishes', 'Requests']] : []),
         ...own('wishes'),
         ...own('news')
-      ];
+      ].sort(([a], [b]) => groupOf(a) - groupOf(b));
     const torn = L.promises?.broken() ?? 0,
       loud = torn > 0 || wrong().some(t => t.loud),
       n = {
@@ -59,8 +75,8 @@
       };
     const html = all
       .map(
-        ([id, name]) =>
-          `<button data-room="${id}" aria-current="${id === (more.find(m => m.name === room)?.under ?? room)}">${name}${n[id] ? `<i class="${(id === 'checkup' && loud) || more.find(m => m.name === id)?.loud?.() ? 'loud' : ''}">${n[id]}</i>` : ''}</button>`
+        ([id, name], i) =>
+          `${i && groupOf(id) !== groupOf(all[i - 1][0]) ? `<p>${groupOf(id) === 1 ? 'Checks' : 'Changes'}</p>` : ''}<button data-room="${id}" aria-current="${id === (more.find(m => m.name === room)?.under ?? room)}">${name}${n[id] ? `<i class="${(id === 'checkup' && loud) || more.find(m => m.name === id)?.loud?.() ? 'loud' : ''}">${n[id]}</i>` : ''}</button>`
       )
       .join('');
     $('rooms').hidden = !D.ready || !vs().length;
@@ -71,8 +87,8 @@
     if (D.home && !$('brand').firstElementChild) {
       const at = D.home;
       $('brand').innerHTML = `<a href="${at}" title="All projects">Lookback</a>`;
-      $('reel').insertAdjacentHTML(
-        'beforebegin',
+      $('foot').insertAdjacentHTML(
+        'beforeend',
         `<a href="${at}#settings=${encodeURIComponent(D.repo)}">Project settings</a>`
       );
     }
@@ -89,9 +105,10 @@
     document.querySelector('main').hidden = name !== 'history';
     $('room').hidden = name === 'history';
     /* The map shows every screen as it is, not one that somebody chose. */
-    $('views').classList.toggle(
+    $('head').classList.toggle('room', name !== 'history');
+    $('head').classList.toggle(
       'off',
-      more.some(m => m.name === name && m.plain)
+      name !== 'history' && (L.data.views.length < 2 || more.some(m => m.name === name && m.plain))
     );
     if (name === 'tryouts') ask();
     if (name === 'wishes') read();
@@ -140,7 +157,7 @@
   const below = (sha, view, high) => (high ? `/shots/${view}/${sha}.rest.png` : null);
   /* A piece of a picture with what is around it, and a ring around the thing. `end` is how far down the
    pictures of that page go. */
-  async function piece(canvas, sha, view, box, end, high = 118, wide = 230, least = 260) {
+  async function piece(canvas, sha, view, box, end, high = 118, wide = 230, least = 260, ink = '#1a1a1c') {
     const V = L.data.views[view],
       all = Math.max(end ?? 0, V.height),
       [x, y, w, h] = box,
@@ -159,11 +176,16 @@
       return;
     c.scale(s, s);
     c.translate(-X, -Y);
-    c.strokeStyle = '#e0301a';
-    c.lineWidth = Math.max(3, 3 / s);
     c.beginPath();
-    c.roundRect(x - 6, y - 6, w + 12, h + 12, 10);
-    c.stroke();
+    c.roundRect(x - 6, y - 6, w + 12, h + 12, 8);
+    for (const [color, wide] of [
+      ['#ffffffd9', 5],
+      [ink, 2.4]
+    ]) {
+      c.strokeStyle = color;
+      c.lineWidth = wide / s;
+      c.stroke();
+    }
     canvas.width = off.width;
     canvas.height = off.height;
     canvas.style.width = Math.min(wide, (W * high) / H) + 'px';
@@ -295,7 +317,7 @@
           const [list, n] = c.dataset.of.split(' '),
             t = lists[list][n],
             [v, box, sha] = t.parts.map(p => p.boxes.at(-1)).find(([v, b]) => seen(b, t.view, v));
-          void piece(c, sha, t.view, box, endOf(v, t.view));
+          void piece(c, sha, t.view, box, endOf(v, t.view), 118, 230, 260, list === 'now' ? '#d93b42' : undefined);
         }
       }
     );
@@ -316,7 +338,7 @@
           ? here
               .map(
                 t =>
-                  `<li class="${t.until === i ? '' : t.loud ? 'loud' : ''}"><b>${t.until === i ? 'Fixed' : 'Problem'}</b><span>${esc(t.until === i ? `${t.text}` : t.text)}</span></li>`
+                  `<li class="${t.until === i ? 'fixed' : t.loud ? 'loud' : ''}"><b>${t.until === i ? 'Fixed' : 'Problem'}</b><span>${esc(t.until === i ? `${t.text}` : t.text)}</span></li>`
               )
               .join('')
           : '';
@@ -328,12 +350,12 @@
   }
 
   /* Two pictures of the same page, one over the other. A slider takes the upper one away. `rings` are places
-   on the upper one. */
+   on the upper one, each with the kind of change there. */
   function pair(base, top, V, label, rings = []) {
     const high = Math.max(base.tall ?? V.height, top.tall ?? V.height),
       img = (o, alt) =>
         `<img src="${o.src}" alt="${esc(alt)}">${o.rest ? `<img class="rest" loading="lazy" src="${o.rest}" alt="">` : ''}`;
-    return `<div class="paper" style="--p:${V.width / high};--f:${(V.height / high) * 100}%">${img(base, '')}<i class="top">${img(top, top.alt)}${rings.length ? `<svg viewBox="0 0 ${V.width} ${high}" aria-hidden="true">${rings.map(b => L.ring(b)).join('')}</svg>` : ''}</i><div class="hand"><input type="range" min="0" max="100" value="0" aria-label="${label}"><i class="cut"></i></div></div>`;
+    return `<div class="paper" style="--p:${V.width / high};--f:${(V.height / high) * 100}%">${img(base, '')}<i class="top">${img(top, top.alt)}${rings.length ? `<svg viewBox="0 0 ${V.width} ${high}" aria-hidden="true">${rings.map(([b, type]) => L.ring(b, type)).join('')}</svg>` : ''}</i><div class="hand"><input type="range" min="0" max="100" value="0" aria-label="${label}"><i class="cut"></i></div></div>`;
   }
 
   /* ---- Try-outs ---- */
@@ -403,7 +425,10 @@
         list.length
           ? `<ul>${list
               .slice(0, 5)
-              .map(c => `<li class="${c.loud ? 'loud' : ''}"><b>${LABEL[c.type]}</b><span>${esc(c.text)}</span></li>`)
+              .map(
+                c =>
+                  `<li class="is-${c.type}${c.loud ? ' loud' : ''}"><b>${LABEL[c.type]}</b><span>${esc(c.text)}</span></li>`
+              )
               .join('')}${list.length > 5 ? `<li><b></b><span>And ${list.length - 5} more</span></li>` : ''}</ul>`
           : ''
       }
@@ -433,7 +458,7 @@
       tries.ideas.length && !D.restores && off()
     ].filter(Boolean);
     put(
-      `<h1>${tries.ideas.length ? count(tries.ideas.length, 'open branch', 'open branches') : 'No open branches'}</h1><p class="lead">${tries.problem ? esc(tries.problem) : tries.ideas.length ? lead : 'New branches and pull requests appear here, with a screenshot of your app with them merged in.'}</p>
+      `<h1>${tries.ideas.length ? count(tries.ideas.length, 'open branch', 'open branches') : 'No open branches'}</h1><p class="lead">${tries.problem ? esc(tries.problem) : tries.ideas.length ? lead : 'New branches and pull requests appear here, with a screenshot of your app with them merged in.'}</p>${tries.ideas.length ? '' : empty()}
     ${tries.ideas.length ? `<div class="cards${tall ? ' tall' : ''}" style="--r:${V.width / V.height}"><article class="card now"><div class="pic"><div class="paper" style="--p:${V.width / L.tall(L.last)};--f:${(V.height / L.tall(L.last)) * 100}%"><img src="${L.shot(L.last)}" alt="The app now">${L.rest(L.last) ? `<img class="rest" loading="lazy" src="${L.rest(L.last)}" alt="">` : ''}</div></div><h3>Now</h3><p class="mute">${esc(L.last.title)}, ${day(L.last)}</p></article>${tries.ideas.map(card).join('')}</div>` : ''}
     ${notes.map(n => `<p class="mute" style="margin-top:22px">${esc(n)}</p>`).join('')}<p style="margin-top:22px"><button data-look${tries.busy ? ' disabled' : ''}>Refresh</button></p>`,
       () => {
@@ -507,7 +532,7 @@
       return `<li class="${two ? 'wide' : ''}"><div class="see${two ? ' two' : ''}">${two ? `<div><canvas data-w="${w.number}"></canvas><span>Before</span></div><div><canvas data-w="${w.number}" data-now></canvas><span>Now</span></div>` : can ? `<canvas data-w="${w.number}"></canvas>` : 'No screenshot'}</div><div><b>${esc(w.text.length > 220 ? w.text.slice(0, 219) + '…' : w.text)}</b><p>${esc([w.what, w.where, day(w)].filter(Boolean).join(', '))}</p><p>${esc(state)}</p></div><div class="do"><a class="btn" target="_blank" rel="noopener" href="${esc(w.url)}">Issue #${w.number}</a>${w.state === 'done' && L.data.restores ? `<button data-again="${w.number}">Reopen</button>` : ''}</div></li>`;
     };
     put(
-      `<h1>${open.length ? count(open.length, 'open request', 'open requests') : 'No open requests'}</h1><p class="lead">${read.problem ? esc(read.problem) : `Click an element and describe what should change. ${L.data.restores ? 'It’s saved as a GitHub issue with a screenshot.' : 'You can copy it as a prompt for your agent.'}`}</p><p><button class="main" data-new>New request</button></p>
+      `<h1>${open.length ? count(open.length, 'open request', 'open requests') : 'No open requests'}</h1><p class="lead">${read.problem ? esc(read.problem) : `Click an element and describe what should change. ${L.data.restores ? 'It’s saved as a GitHub issue with a screenshot.' : 'You can copy it as a prompt for your agent.'}`}</p>${open.length || rest.length ? '' : empty()}<p><button class="main" data-new>New request</button></p>
     ${open.length ? `<h2>Open</h2><ul class="rows">${open.map(row).join('')}</ul>` : ''}${rest.length ? `<h2>Closed</h2><ul class="rows">${rest.map(row).join('')}</ul>` : ''}`,
       () => {
         for (const c of document.querySelectorAll('#room canvas[data-w]')) {

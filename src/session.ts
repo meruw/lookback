@@ -2,7 +2,7 @@
 // The command opens one. The start page can have several.
 import { availableParallelism, homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { raise } from './alerts.ts';
 import { Answers } from './answers.ts';
 import { Atlas } from './atlas.ts';
@@ -412,13 +412,19 @@ export class Session {
     });
   }
 
-  /** Keeps a picture of how the app looks now, for the start page. */
+  /** Keeps pictures for the start page: how the app looks now, and how it looked at two moments before. */
   async cover(): Promise<void> {
     const at = this.album.timeline.views.findIndex(v => v.screen === 'computer'),
-      v = this.album.timeline.versions.findLast(v => v.looks[at]?.picture);
-    if (!v) return;
+      all = this.album.timeline.versions.filter(v => v.looks[at]?.picture),
+      last = all.length - 1;
+    if (last < 0) return;
     await mkdir(this.#cache, { recursive: true });
-    await writeFile(join(this.#cache, 'cover.png'), await this.album.picture(v.sha, at));
+    const older = [...new Set([Math.floor(last * 0.65), Math.floor(last * 0.3)])].filter(i => i < last);
+    for (const [n, i] of [last, older[0], older[1]].entries()) {
+      const file = join(this.#cache, n ? `cover-${n}.png` : 'cover.png');
+      if (i === undefined) await rm(file, { force: true });
+      else await writeFile(file, await this.album.picture(all[i]!.sha, at));
+    }
   }
 
   /** Puts the first camera away. What comes later takes another one. */
