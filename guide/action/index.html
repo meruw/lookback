@@ -61,7 +61,7 @@ jobs:
           build: true  # only if your app has a build step</code></pre><button type="button">Copy</button></div>
 <p>Each pull request gets one comment with before and after screenshots, on desktop and phone, and a list of new problems. It’s updated when you push again. If nothing visible changed, there’s no comment.</p>
 <ul><li>In a private repo, the screenshots show on GitHub but not in its notification emails.</li><li>For pull requests from forks, the list goes into the summary of the workflow run, without screenshots.</li><li>Don’t use <code>pull_request_target</code>. It gives code from a fork write access to your repo, so Lookback refuses to run with it.</li><li>With <code>build: true</code>, the pull request’s code runs in the same job as a token that can write to your repo. Lookback disables install scripts and doesn’t pass the token to the build, but malicious code could still look for it.</li></ul>
-<p>To do this once, without a workflow, run <code>npx github:meruw/lookback you/your-app --pull 12</code>.</p>
+<p>To do this once, without a workflow, run <code>npx lookback-app you/your-app --pull 12</code>.</p>
 <h2 id="weekly-email">Weekly email</h2>
 <p>Save this as <code>.github/workflows/week.yml</code> to get a <a href="../../guide/#since-your-last-visit">summary of what changed</a> every Monday:</p>
 <div class="code"><pre><code>name: Week
@@ -104,7 +104,7 @@ jobs:
 <div class="code"><pre><code>![Screenshot](https://github.com/you/your-app/blob/lookback/app.webp?raw=true)</code></pre><button type="button">Copy</button></div>
 <p>The branch only holds the latest screenshot, so your repo doesn’t grow. To create the image once, use <strong>README screenshot</strong> in the ⋯ menu.</p>
 <h2 id="share-a-history">Share a history</h2>
-<div class="code"><pre><code>npx github:meruw/lookback you/your-app --share my-history</code></pre><button type="button">Copy</button></div>
+<div class="code"><pre><code>npx lookback-app you/your-app --share my-history</code></pre><button type="button">Copy</button></div>
 <p>This saves the history as a web page, like <a href="https://lookback.meruw.dev/demo/">the demo</a>. Upload the folder to any host, or open <code>index.html</code> on your computer.</p>
 <p>The page contains the screenshots, their text and the commit titles, even if the repo is private. Recorded data is visible in the screenshots. Code, author names, text typed into forms and build errors aren’t included.</p>
 <h2 id="publish-the-history-automatically">Publish the history automatically</h2>

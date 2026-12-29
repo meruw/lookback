@@ -37,7 +37,7 @@
         <nav class="tabs" aria-label="Guide"><a href="../guide/" aria-current="page">Guide</a><a href="../guide/action/">GitHub Action</a><a href="../guide/options/">Options</a></nav>
         <details class="toc" open>
           <summary>On this page</summary>
-          <nav aria-label="On this page"><ul><li><a href="#getting-started">Getting started</a></li></ul><h2>Before a commit</h2><ul><li><a href="#uncommitted-changes">Uncommitted changes</a></li></ul><h2>History</h2><ul><li><a href="#timeline">Timeline</a></li><li><a href="#before-and-after">Before and after</a></li><li><a href="#share-before-and-after">Share before and after</a></li><li><a href="#follow-one-element">Follow one element</a></li><li><a href="#search-and-saved-versions">Search and saved versions</a></li><li><a href="#since-your-last-visit">Since your last visit</a></li></ul><h2>Checks</h2><ul><li><a href="#check-up">Check-up</a></li><li><a href="#buttons-that-do-nothing">Buttons that do nothing</a></li><li><a href="#page-weight">Page weight</a></li><li><a href="#live-site">Live site</a></li><li><a href="#site-map">Site map</a></li><li><a href="#colors-and-fonts">Colors and fonts</a></li><li><a href="#link-previews">Link previews</a></li><li><a href="#leaked-keys">Leaked keys</a></li></ul><h2>Changes</h2><ul><li><a href="#going-back">Going back</a></li><li><a href="#undo-part-of-a-commit">Undo part of a commit</a></li><li><a href="#branches-and-pull-requests">Branches and pull requests</a></li><li><a href="#required-elements">Required elements</a></li><li><a href="#edit-text-and-images">Edit text and images</a></li><li><a href="#find-when-something-broke">Find when something broke</a></li><li><a href="#change-requests">Change requests</a></li><li><a href="#release-notes">Release notes</a></li></ul><h2>Setup</h2><ul><li><a href="#pages-behind-clicks-and-forms">Pages behind clicks and forms</a></li><li><a href="#dark-mode-and-other-languages">Dark mode and other languages</a></li><li><a href="#apps-with-a-backend-or-a-login">Apps with a backend or a login</a></li></ul></nav>
+          <nav aria-label="On this page"><ul><li><a href="#getting-started">Getting started</a></li></ul><h2>Before a commit</h2><ul><li><a href="#uncommitted-changes">Uncommitted changes</a></li><li><a href="#several-folders">Several folders</a></li></ul><h2>History</h2><ul><li><a href="#timeline">Timeline</a></li><li><a href="#before-and-after">Before and after</a></li><li><a href="#share-before-and-after">Share before and after</a></li><li><a href="#follow-one-element">Follow one element</a></li><li><a href="#search-and-saved-versions">Search and saved versions</a></li><li><a href="#since-your-last-visit">Since your last visit</a></li></ul><h2>Checks</h2><ul><li><a href="#check-up">Check-up</a></li><li><a href="#buttons-that-do-nothing">Buttons that do nothing</a></li><li><a href="#page-weight">Page weight</a></li><li><a href="#live-site">Live site</a></li><li><a href="#site-map">Site map</a></li><li><a href="#colors-and-fonts">Colors and fonts</a></li><li><a href="#link-previews">Link previews</a></li><li><a href="#leaked-keys">Leaked keys</a></li></ul><h2>Changes</h2><ul><li><a href="#going-back">Going back</a></li><li><a href="#undo-part-of-a-commit">Undo part of a commit</a></li><li><a href="#branches-and-pull-requests">Branches and pull requests</a></li><li><a href="#required-elements">Required elements</a></li><li><a href="#edit-text-and-images">Edit text and images</a></li><li><a href="#find-when-something-broke">Find when something broke</a></li><li><a href="#change-requests">Change requests</a></li><li><a href="#release-notes">Release notes</a></li></ul><h2>Setup</h2><ul><li><a href="#pages-behind-clicks-and-forms">Pages behind clicks and forms</a></li><li><a href="#dark-mode-and-other-languages">Dark mode and other languages</a></li><li><a href="#apps-with-a-backend-or-a-login">Apps with a backend or a login</a></li></ul></nav>
         </details>
       </aside>
       <main>
@@ -45,23 +45,27 @@
 <h2 id="getting-started">Getting started</h2>
 <p>You need <a href="https://nodejs.org">Node.js</a> 22.18+, <a href="https://git-scm.com">Git</a>, and Chrome or Edge. On macOS and Linux you also need the <a href="https://cli.github.com">GitHub CLI</a>, signed in with <code>gh auth login</code>. On Windows it’s optional: without it, Lookback opens your browser to sign in to GitHub.</p>
 <p>Then run:</p>
-<div class="code"><pre><code>npx github:meruw/lookback</code></pre><button type="button">Copy</button></div>
+<div class="code"><pre><code>npx lookback-app</code></pre><button type="button">Copy</button></div>
 <p>Pick one of your repos, or paste the address of any other one.</p>
 <figure><img src="../guide/img/start.webp" width="1920" height="1110" loading="lazy" alt="The start page, with a search field and the repos that were opened before" /></figure>
 <p>The most important settings:</p>
 <ul><li><strong>Build the app:</strong> needed for React, Vite, Next.js and other apps with a build step. It runs the project’s code, so only use it with repos you trust.</li><li><strong>Allow changes:</strong> lets Lookback write to the repo. Without it, everything is read-only.</li><li><strong>Phone screenshots:</strong> adds screenshots at phone size.</li><li><strong>Watch for new commits:</strong> adds them while Lookback is open.</li></ul>
 <p>You can also skip this page and use <a href="../guide/options/">command-line options</a>:</p>
-<div class="code"><pre><code>npx github:meruw/lookback you/your-app --build --restore</code></pre><button type="button">Copy</button></div>
+<div class="code"><pre><code>npx lookback-app you/your-app --build --restore</code></pre><button type="button">Copy</button></div>
 <h2 id="uncommitted-changes">Uncommitted changes</h2>
 <figure><img src="../guide/img/uncommitted.webp" width="1920" height="1290" loading="lazy" alt="Two screenshots of a page side by side. The one on the left has a “Book” button with a red frame, and the one on the right doesn’t" /></figure>
 <p><strong>Uncommitted</strong> compares the folder on your computer with the latest version on GitHub, so you see what changed before you commit it. It updates when you or your coding agent save a file.</p>
 <p>Start Lookback from that folder, or enter its path on the page:</p>
 <div class="code"><pre><code>cd my-app
-npx github:meruw/lookback .</code></pre><button type="button">Copy</button></div>
+npx lookback-app .</code></pre><button type="button">Copy</button></div>
 <p><strong>Copy prompt</strong> copies the list of changes for your coding agent. The agent can also run the check by itself:</p>
-<div class="code"><pre><code>npx github:meruw/lookback . --check</code></pre><button type="button">Copy</button></div>
+<div class="code"><pre><code>npx lookback-app . --check</code></pre><button type="button">Copy</button></div>
 <p>This prints the changes and exits. The exit code is 1 if something was removed, broke or doesn’t open.</p>
 <p>Lookback only reads the folder. It skips files in <code>.gitignore</code> and <code>.env</code> files. If the app needs a build, add <code>--build</code> and click <strong>Check now</strong> when you want a new screenshot.</p>
+<h3 id="several-folders">Several folders</h3>
+<figure><img src="../guide/img/folders.webp" width="1920" height="1410" loading="lazy" alt="Four screenshots of the same page: the version on GitHub and the ones in three folders, each with a list of its changes" /></figure>
+<p>If your coding agents work in several <a href="https://git-scm.com/docs/git-worktree">worktrees</a> of the same repo, <strong>Uncommitted</strong> shows all of them next to the version on GitHub. Click one to compare it in full.</p>
+<p>Lookback finds them by itself. Folders without changes aren’t shown, and if there are more than six, you see the ones that changed last. With <code>--build</code>, click <strong>Take screenshot</strong> on the ones you want to see.</p>
 <h2 id="timeline">Timeline</h2>
 <figure><img src="../guide/img/words.webp" width="1920" height="1290" loading="lazy" alt="One version of an app, with the older ones behind it, a list of what changed next to it, and a chart of all commits below" /></figure>
 <p>The version you’re looking at is in front, and the ones before it stand behind. Click one of them to go there, or use the arrow keys.</p>
@@ -144,8 +148,8 @@ npx github:meruw/lookback .</code></pre><button type="button">Copy</button></div
 <figure><img src="../guide/img/steps.webp" width="1920" height="1290" loading="lazy" alt="A screenshot of a screen, with the four steps that lead to it" /></figure>
 <p>For screens without their own URL, choose <strong>Add a screen</strong> in the ⋯ menu. A window with your app opens. Go to the screen you want and choose <strong>Follow this screen</strong>. Lookback writes down your clicks and repeats them in every version. If a commit breaks the way there, you see which step is missing.</p>
 <p>You can also write the path yourself:</p>
-<div class="code"><pre><code>npx github:meruw/lookback you/your-app --page &quot;/ &gt; Start the demo &gt; Settings&quot;
-npx github:meruw/lookback you/your-app --page &quot;/ &gt; Your name: Ana &gt; Size: Large &gt; Next&quot;</code></pre><button type="button">Copy</button></div>
+<div class="code"><pre><code>npx lookback-app you/your-app --page &quot;/ &gt; Start the demo &gt; Settings&quot;
+npx lookback-app you/your-app --page &quot;/ &gt; Your name: Ana &gt; Size: Large &gt; Next&quot;</code></pre><button type="button">Copy</button></div>
 <p>Each step is the text of a button or link. <code>Open #2</code> is the second one called “Open”. <code>Field: value</code> fills in a field or picks an option, and <code>Enter</code> presses the key.</p>
 <p>Forms are never sent, so a form only works if the app handles it in the browser or if you <a href="#apps-with-a-backend-or-a-login">recorded the response</a>. Don’t put passwords in the path, because it’s shown as the page’s name. <strong>Add a screen</strong> leaves them out.</p>
 <h2 id="dark-mode-and-other-languages">Dark mode and other languages</h2>
@@ -154,7 +158,7 @@ npx github:meruw/lookback you/your-app --page &quot;/ &gt; Your name: Ana &gt; S
 <p>This works if the app follows the device settings. If it has its own switch, <a href="#pages-behind-clicks-and-forms">add the click to the path</a>.</p>
 <h2 id="apps-with-a-backend-or-a-login">Apps with a backend or a login</h2>
 <p>Record your live app once, and every version gets the same data:</p>
-<div class="code"><pre><code>npx github:meruw/lookback you/your-app --record https://your-app.com</code></pre><button type="button">Copy</button></div>
+<div class="code"><pre><code>npx lookback-app you/your-app --record https://your-app.com</code></pre><button type="button">Copy</button></div>
 <p>Log in if you have to, open the page you want to follow, wait until it’s loaded and close the window.</p>
 <p>The recording stays on your computer. Passwords, tokens and cookies are removed, but the page content isn’t, so use test data if you plan to share it. <code>--forget</code> deletes the recording.</p>
         <p class="source"><a href="https://github.com/meruw/lookback/blob/main/docs/guide.md">Edit this page on GitHub</a></p>
