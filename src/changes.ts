@@ -2,8 +2,10 @@
 // is checked, does one thing, and says in plain words when it could not.
 import type { Camera } from './capture.ts';
 import type { Box } from './diff.ts';
+import { TITLES, type Duties, type Job as Duty } from './duties.ts';
 import type { Editor, Plan } from './edit.ts';
 import type { Project } from './github.ts';
+import type { Here } from './here.ts';
 import type { News, Told } from './news.ts';
 import type { Lookout } from './online.ts';
 import type { Promises } from './promises.ts';
@@ -46,6 +48,8 @@ export type Parts = {
   wall: { hang: () => Promise<boolean> } | null;
   post: ((idea: Idea) => Promise<string | null>) | null;
   tracer: Tracer | null;
+  here: Here | null;
+  duties: Duties | null;
 };
 type Job = {
   /** The longest that a request for this may be. */
@@ -69,7 +73,7 @@ export class Changes {
 
   constructor(parts: Parts) {
     this.#parts = parts;
-    const { wishes, news, lookout, saved, promises, wall, restorer, tracer } = parts;
+    const { wishes, news, lookout, saved, promises, wall, restorer, tracer, here, duties } = parts;
     this.#parting = new Parting(parts.album, parts.source);
     const look = (where: string) => `Something went wrong. Check ${where} before you try again.`;
     const job = (there: unknown, path: string, otherwise: string, run: Job['run'], most = 12_000) =>
@@ -88,6 +92,12 @@ export class Changes {
         if (!parts.album.timeline.ready) throw new Refusal(WAIT);
         return { found: await tracer!.take() };
       }),
+      // Where a folder is stays on this computer, so nobody has to allow it.
+      ...job(here, '/api/here', 'The folder couldn’t be saved.', async s => {
+        await here!.place(text(s.folder));
+        return {};
+      }),
+      ...job(duties, '/api/duties', look('the repo on GitHub'), s => this.#duty(duties!, s)),
       ...job(restorer, '/api/draft', 'Something went wrong. Nothing was changed.', s => this.#undoing(s)),
       ...job(restorer, '/api/part', 'Something went wrong. Nothing was changed.', s => this.#part(s)),
       ...job(restorer, '/api/edit', 'Something went wrong. Nothing was changed.', s => this.#edit(s), 16_000_000),
@@ -144,6 +154,22 @@ export class Changes {
       });
     await this.#parts.tryouts?.judge();
     return made;
+  }
+
+  /** Turns something on or off that GitHub does by itself. */
+  async #duty(duties: Duties, said: Said): Promise<object> {
+    const restorer = this.#allowed(),
+      { album } = this.#parts,
+      id = text(said.id),
+      looked = album.timeline.versions.at(-1)?.sha;
+    if (!album.timeline.ready || !looked) throw new Refusal(WAIT);
+    if (!Object.hasOwn(TITLES, id)) throw new Refusal('This doesn’t exist.');
+    const { files, message } = duties.change(id as Duty, said.on === true),
+      draft = await restorer.write(text(said.head), files, message);
+    const { sha } = await restorer.keep(draft, looked, kept => {
+      album.fold(kept);
+    });
+    return { sha };
   }
 
   async #online(lookout: Lookout, said: Said): Promise<object> {

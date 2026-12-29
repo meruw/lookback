@@ -58,11 +58,11 @@ export class Tryouts {
   readonly #tidy: () => Promise<void>;
   readonly #vows: (sha: string) => Promise<Vow[]>;
   readonly #known = new Map<string, Idea>();
-  /** The one pull request that somebody asked for by its number. */
-  #alone: Idea | null = null;
+  /** What somebody asked for by itself: one pull request, or what is in a folder of this computer. */
+  readonly #alone = new Set<string>();
   /** Whether this commit is one of those that are looked at here. Nobody else needs to see it. */
   shows(sha: string): boolean {
-    return this.#alone?.shown === sha || this.ideas.some(i => i.shown === sha);
+    return this.#alone.has(sha) || this.ideas.some(i => i.shown === sha);
   }
   #job: Promise<void> | null = null;
   #head = '';
@@ -250,9 +250,27 @@ export class Tryouts {
       lost: [],
       broken: null
     };
+    return (await this.#single(head, alone)) ?? { ...alone, state: 'same', why: 'Already merged.' };
+  }
+
+  /** What is in a folder of this computer. `tip` is a commit that only this copy has. */
+  async here(of: Pick<Idea, 'tip' | 'head' | 'date' | 'branch' | 'title' | 'commits'>): Promise<Idea> {
+    const alone: Idea = {
+      ...{ ...of, author: '', pull: null, state: 'waiting', why: null, made: null, shown: of.tip, files: 0 },
+      ...{ database: false, looks: [], verdict: [], vows: [], lost: [], broken: null }
+    };
+    return (await this.#single(of.head, alone)) ?? { ...alone, state: 'same', why: 'No visible changes.' };
+  }
+  /** Nobody wants to see this any more. */
+  async forget(sha: string): Promise<void> {
+    this.#alone.delete(sha);
+    await this.#album.drop(sha);
+  }
+
+  async #single(head: string, alone: Idea): Promise<Idea | null> {
     const idea = await this.#join(head, alone);
-    if (!idea) return { ...alone, state: 'same', why: 'Already merged.' };
-    this.#alone = idea;
+    if (!idea) return null;
+    this.#alone.add(idea.shown);
     const camera = await this.#studio();
     try {
       await this.#picture(idea, head, camera);

@@ -1431,7 +1431,8 @@
       #chg:not(.pairs) b,
       #chk b,
       #surel b,
-      .card li b {
+      .card li b,
+      .twice li b {
         width: 16px;
         height: 20px;
         overflow: hidden;
@@ -4762,6 +4763,7 @@
           say,
           count,
           change,
+          reload: () => refresh(),
           ring,
           viewName,
           when,
@@ -4825,6 +4827,7 @@
           };
           next([
             'rooms',
+            'here',
             'since',
             'weight',
             'promises',
@@ -4836,6 +4839,7 @@
             'guard',
             'map',
             'news',
+            'duties',
             'online'
           ]);
         }

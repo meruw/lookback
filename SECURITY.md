@@ -12,7 +12,7 @@ Anything that breaks one of these rules:
 
 - Nothing is written to GitHub without `--restore` or another option that says so.
 - Lookback never force-pushes to your branches and never deletes commits.
-- It never reads or stores your GitHub token.
+- It never stores your GitHub token. With the GitHub CLI it never sees it, and without it, it only keeps it in memory.
 - Other websites, old versions of an app and other users of the same computer can't send requests to Lookback.
 - Recordings made with `--record` don't contain passwords, tokens or keys.
 - While taking screenshots, an app can only load styles, scripts, fonts and images. Recorded data and text typed into forms aren't sent to anyone new.

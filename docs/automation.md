@@ -1,6 +1,6 @@
 # GitHub Action
 
-Each workflow below does one job. Copy the ones you need.
+Each workflow below does one job. With **Allow changes** on, you can turn on the first three under **GitHub Action** in Lookback. Or copy the ones you need.
 
 <!-- contents -->
 

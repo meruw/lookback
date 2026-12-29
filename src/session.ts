@@ -8,8 +8,10 @@ import { Answers } from './answers.ts';
 import { Atlas } from './atlas.ts';
 import { Builder } from './build.ts';
 import { Door } from './door.ts';
+import { Duties } from './duties.ts';
 import { Editor } from './edit.ts';
 import { Guard } from './guard.ts';
+import { Here, told } from './here.ts';
 import { steps } from './steps.ts';
 import { Camera } from './capture.ts';
 import { claimed } from './card.ts';
@@ -49,6 +51,7 @@ export type Settings = {
   answers?: string;
   max?: number;
   jobs?: number;
+  /** Where the project is on this computer. */ folder?: string | null;
   /** Port of the local app. Without one it is the first that is free. */
   port?: number;
 };
@@ -93,6 +96,7 @@ export class Session {
   readonly #lookout: Lookout;
   readonly #guard: Guard;
   readonly #ledger: Ledger;
+  readonly #here: Here;
   readonly #say: (text: string) => void;
   #host!: Host;
   #filled!: Promise<Timeline>;
@@ -179,6 +183,11 @@ export class Session {
       ...{ project, repo, source, album, studio, turn, pulls, tidy },
       vows: sha => this.promises.foresee(sha)
     });
+    this.#here = new Here({
+      ...{ project, repo, tryouts: this.#tryouts, folder: settings.folder },
+      file: join(this.#cache, 'folder.txt'),
+      slow: settings.build
+    });
     this.#lookout = new Lookout({ project, album, studio, desk, file: join(this.#cache, 'address.txt') });
     this.#guard = new Guard({ project, repo, source, album, desk, pulls, address: () => this.#address() });
     this.#atlas = new Atlas({
@@ -240,6 +249,7 @@ export class Session {
     const rooms = {
       ...{ restorer, studio, watcher, promises, door, home: home?.address ?? null },
       tryouts: this.#tryouts,
+      here: this.#here,
       atlas: this.#atlas,
       lookout: this.#lookout,
       ledger: this.#ledger,
@@ -247,6 +257,7 @@ export class Session {
       wishes: new Wishes(project, album, studio, desk, join(this.#cache, 'wishes')),
       news: new News({ project, repo, album, studio, desk }),
       saved: new Saved({ project, repo, album, desk }),
+      duties: new Duties({ project, repo, build: settings.build }),
       editor: new Editor({ project, repo, source, album }),
       address: () => this.#address(),
       banner: (view: number) => this.#with(c => banner(album, c, view)),
@@ -374,6 +385,17 @@ export class Session {
     return { url, text: `${said}${note}`, torn: promised && kept.state === 'failure' };
   }
 
+  /** Says what the changes in the folder of this person do to the app. */
+  async check(): Promise<{ text: string; bad: boolean }> {
+    if (!this.album.timeline.versions.length)
+      return {
+        text: `The version on GitHub can’t be opened. ${this.album.timeline.failed[0]?.why ?? ''}`.trim(),
+        bad: true
+      };
+    await this.#here.look(true, true);
+    return told(this.#here, this.project.commits.at(-1)!.message.split('\n')[0]!);
+  }
+
   /** Writes the letter of this week on GitHub, when there is something to tell. */
   async week(least = 0): Promise<{ url: string | null; text: string }> {
     this.#allowed();
@@ -439,13 +461,14 @@ export class Session {
     const walk = this.#atlas.stop(),
       tries = this.#tryouts.stop(),
       look = this.#lookout.stop(),
-      watch = this.#guard.stop();
+      watch = this.#guard.stop(),
+      folder = this.#here.stop();
     this.watcher?.stop();
     this.host.close();
     this.album.stop();
     await Promise.all([this.#builder.stop(), this.rest()]);
     // The next one may use the same folders.
-    await Promise.all([this.filled.catch(() => {}), tries, walk, look, watch]);
+    await Promise.all([this.filled.catch(() => {}), tries, walk, look, watch, folder]);
   }
 }
 

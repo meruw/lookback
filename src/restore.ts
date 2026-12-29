@@ -2,7 +2,7 @@
 // history only grows, nothing is rewritten, and going back can itself be undone.
 import type { Commit, Project } from './github.ts';
 import { namesAround, piecesOf, sinceThen, split, takeBack, type Names, type Piece } from './pieces.ts';
-import type { Repo } from './repo.ts';
+import type { Entry, Repo } from './repo.ts';
 import { Refusal, Turn } from './turn.ts';
 
 /** The only things Lookback can do to a branch. None of them can delete anything. */
@@ -229,6 +229,21 @@ export class Restorer {
         if (await fits(made, turn)) return made;
       }
       return null;
+    });
+  }
+
+  /** Adds or removes files that change nothing in the app, so there is no picture of it to show first. */
+  write(head: string, files: Entry[], message: string): Promise<Draft> {
+    return this.#turn.take('saving a change', async () => {
+      if (head !== this.#newest || (await this.#hub.head()) !== head) throw new Refusal(MOVED);
+      const tree = await this.#repo.put(head, files);
+      if (tree === (await this.#repo.tree(head))) throw new Refusal('That’s already done. Reload the page.');
+      const me = await this.#hub.me(),
+        sha = await this.#repo.commit(tree, [head], message, me);
+      return {
+        commit: { sha, date: new Date().toISOString(), message, author: me.name },
+        ...{ head, files: files.length, database: false }
+      };
     });
   }
 

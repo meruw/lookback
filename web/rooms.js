@@ -47,9 +47,9 @@
   const more = [];
   /* What was, what is wrong, and what could be. Each group stands apart from the others. */
   const GROUPS = [
-      ['history', 'since', 'map'],
+      ['history', 'here', 'since', 'map'],
       ['checkup', 'style', 'card', 'guard', 'online'],
-      ['tryouts', 'wishes', 'news']
+      ['tryouts', 'wishes', 'news', 'duties']
     ],
     groupOf = name => GROUPS.findIndex(g => g.includes(name));
   function nav() {

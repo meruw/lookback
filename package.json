@@ -1,6 +1,6 @@
 {
   "name": "lookback-app",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "See what your app looked like at every commit, find the one that broke something, and undo it.",
   "keywords": [
     "github",

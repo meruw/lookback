@@ -1,6 +1,4 @@
-// Everything Lookback reads from GitHub goes through the REST API. The prototype borrows the
-// session of the GitHub CLI, so no token is ever read, stored or printed here.
-import { spawn } from 'node:child_process';
+// Everything that Lookback reads from GitHub or writes there. How it is asked, and as whom, is in signin.ts.
 import { MARK as ALERT, type Desk } from './alerts.ts';
 import type { Desk as GuardDesk, Found, Hole, Told } from './guard.ts';
 import type { Desk as LetterDesk } from './digest.ts';
@@ -8,6 +6,7 @@ import { findApp, isSource } from './apps.ts';
 import { isTemplate } from './hint.ts';
 import type { Repo } from './repo.ts';
 import { Refusal, type Hub } from './restore.ts';
+import { ask } from './signin.ts';
 import type { Pull } from './tryouts.ts';
 import type { Desk as NewsDesk, Release } from './news.ts';
 import type { Desk as OnlineDesk, Put, Run } from './online.ts';
@@ -121,41 +120,8 @@ export function alive(url: string): Promise<boolean> {
   return answer;
 }
 
-/** How GitHub is asked: with the program `gh`, which has the session of the person. Tests put answers of their own
- * in its place. */
-export const gh = {
-  ask(args: string[], input?: string): Promise<string> {
-    return new Promise((done, fail) => {
-      const child = spawn('gh', args, { windowsHide: true, timeout: 30_000 }),
-        out: Buffer[] = [],
-        err: Buffer[] = [];
-      child.stdout.on('data', (b: Buffer) => {
-        out.push(b);
-      });
-      child.stderr.on('data', (b: Buffer) => {
-        err.push(b);
-      });
-      child.on('error', fail);
-      child.on('close', code => {
-        const stdout = Buffer.concat(out).toString('utf8'),
-          stderr = Buffer.concat(err).toString('utf8');
-        if (code === 0) done(stdout);
-        else
-          fail(
-            Object.assign(new Error(stderr.trim() || 'GitHub didn’t respond.'), {
-              code,
-              stdout,
-              stderr,
-              killed: child.killed
-            })
-          );
-      });
-      // It may be gone before it heard everything, for example without a connection. The reason comes from above.
-      child.stdin.on('error', () => {});
-      child.stdin.end(input ?? '');
-    });
-  }
-};
+/** How GitHub is asked. Tests put answers of their own in its place. */
+export const gh = { ask };
 const api = async <T>(path: string): Promise<T> => JSON.parse(await gh.ask(['api', path])) as T;
 const graph = async <T>(query: string, values: Record<string, string | undefined> = {}): Promise<T> =>
   JSON.parse(
@@ -172,6 +138,10 @@ const readLog = (path: string) => gh.ask(['api', '--allow-escape-sequences', pat
 
 /** Answers of GitHub that a person can act on. */
 function refusal(why: string): Refusal | null {
+  if (/without .?workflows?.? (scope|permission)/i.test(why))
+    return new Refusal(
+      'GitHub needs one more permission to add a workflow. Run "gh auth refresh -s workflow" in a terminal and try again.'
+    );
   if (/protected branch|rule violations|required status/i.test(why))
     return new Refusal('This branch is protected. Nothing was changed.');
   if (/not a fast.?forward|non-fast-forward|fetch first|stale info/i.test(why))

@@ -13,7 +13,8 @@ import { PNG } from 'pngjs';
 const dir = mkdtempSync(join(tmpdir(), 'lb-'));
 process.env.LOOKBACK_CACHE = dir;
 const { home, nameOf, tidy } = await import('../src/home.ts'),
-  { launcher, shortcut } = await import('../src/desktop.ts');
+  { launcher, shortcut } = await import('../src/desktop.ts'),
+  { Refusal } = await import('../src/turn.ts');
 type Settings = import('../src/session.ts').Settings;
 
 const mine = (name: string, more = {}) => ({
@@ -216,5 +217,41 @@ test('people find a project, set it up and open it', async () => {
     assert.deepEqual(wrong, []);
   } finally {
     await browser.close();
+  }
+});
+test('without the GitHub CLI, people sign in with a button', async () => {
+  let known = false,
+    tries = 0;
+  const other = await home(
+      { port: 0 },
+      {
+        mine: async () => {
+          if (!known) throw Object.assign(new Error('spawn gh ENOENT'), { code: 'ENOENT', syscall: 'spawn gh' });
+          return { login: 'dana', repos: [mine('dana/courts')] };
+        },
+        signIn: async () => {
+          if (!tries++) throw new Refusal('You weren’t signed in.');
+          known = true;
+        },
+        peek: () => Promise.reject(new Error('Not needed.')),
+        open: () => Promise.reject(new Error('Not needed.')),
+        record: () => Promise.reject(new Error('Not needed.')),
+        shortcut: async () => ''
+      }
+    ),
+    browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
+  try {
+    const page = await browser.newPage();
+    await page.goto(`http://localhost:${other.port}`);
+    await page.locator('#why').getByText('Sign in to see your repos.').waitFor();
+    await page.locator('#enter button').click();
+    await page.locator('#why').getByText('You weren’t signed in.').waitFor();
+    await page.locator('#enter button').click();
+    await page.locator('#who').getByText('Signed in as dana').waitFor();
+    assert.equal(await page.locator('#enter').isVisible(), false);
+    assert.equal(await page.locator('#web button').count(), 1);
+  } finally {
+    await browser.close();
+    other.close();
   }
 });

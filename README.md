@@ -18,7 +18,7 @@ Lookback opens each commit of a GitHub repo in a browser, takes a screenshot and
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 22.18+, [Git](https://git-scm.com), the [GitHub CLI](https://cli.github.com) (`gh auth login`), and Chrome or Edge.
+You need [Node.js](https://nodejs.org) 22.18+, [Git](https://git-scm.com), and Chrome or Edge. On macOS and Linux you also need the [GitHub CLI](https://cli.github.com) (`gh auth login`).
 
 ```sh
 npx github:meruw/lookback
@@ -43,6 +43,7 @@ Jekyll, Hugo, Rails, Django and WordPress sites aren't supported.
 
 ![Two versions of a page side by side. Each change has the same number in both screenshots and in the list.](docs/compare.webp)
 
+- [See what you changed](docs/guide.md#uncommitted-changes) before you commit it, or let your coding agent check it
 - [Compare any two versions](docs/guide.md#before-and-after) side by side, and share them as an image or GIF
 - [Follow a button or a text](docs/guide.md#follow-one-element) through all versions
 - [Go back](docs/guide.md#going-back) to an earlier version, or undo a single commit
@@ -60,7 +61,7 @@ The [guide](docs/guide.md) covers the rest: phone screens, dark mode, other lang
 - Buttons, headings and text are matched between versions. A renamed button isn't reported as one removed and one added.
 - The rest is compared by an [image diff written in Rust](docs/how-it-works.md#image-comparison), compiled to WebAssembly.
 - Screenshots are repeatable: the clock is fixed and random numbers are seeded.
-- There's no server and no AI. Everything runs on your computer, through the GitHub CLI and the [GitHub API](docs/how-it-works.md#github-api-usage).
+- There's no server and no AI. Everything runs on your computer and uses the [GitHub API](docs/how-it-works.md#github-api-usage).
 
 Read [what leaves your computer](docs/how-it-works.md#what-leaves-your-computer) and the [known limits](docs/how-it-works.md#limits).
 

@@ -5,17 +5,11 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { promisify } from 'node:util';
+import { session } from './signin.ts';
 import { Refusal } from './turn.ts';
 
 const run = promisify(execFile);
-/** Lets git use the session of the GitHub CLI, so private repositories need no setup of their own. */
-const SESSION = [
-    '-c',
-    'credential.https://github.com.helper=',
-    '-c',
-    'credential.https://github.com.helper=!gh auth git-credential'
-  ],
-  silent = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
+const silent = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
 
 /** What Git says of a copy that is no longer whole. */
 const BROKEN =
@@ -96,7 +90,7 @@ export class Repo {
     const part = `${dir}.${process.pid}.part`;
     await rm(part, { recursive: true, force: true });
     try {
-      await run('git', [...SESSION, 'clone', '--quiet', '--bare', '--', source, part], {
+      await run('git', [...session(), 'clone', '--quiet', '--bare', '--', source, part], {
         timeout: 30 * 60_000,
         env: silent
       });
@@ -114,7 +108,7 @@ export class Repo {
         run(
           'git',
           [
-            ...SESSION,
+            ...session(),
             '-C',
             this.dir,
             'fetch',
@@ -132,13 +126,33 @@ export class Repo {
     return (this.#fetching = this.#fetching.then(job, job));
   }
   #fetching: Promise<unknown> = Promise.resolve();
+  /** Brings in the last commit of a folder on this computer, when GitHub does not have it. The folder is only read. */
+  take(folder: string): Promise<unknown> {
+    const job = () =>
+      run('git', ['-C', this.dir, 'fetch', '--quiet', '--no-tags', '--force', folder, '+HEAD:refs/lookback/here'], {
+        timeout: 120_000,
+        env: silent
+      });
+    return (this.#fetching = this.#fetching.then(job, job));
+  }
+  /** Keeps files of a folder in this copy, as they are, and answers with their names. */
+  async store(folder: string, paths: string[]): Promise<string[]> {
+    if (!paths.length) return [];
+    const job = run('git', ['-C', this.dir, 'hash-object', '-w', '--no-filters', '--stdin-paths'], {
+      timeout: 120_000,
+      maxBuffer: 16 * 1024 * 1024
+    });
+    job.child.stdin!.on('error', () => {});
+    job.child.stdin!.end(paths.map(p => `${join(folder, p).replaceAll('\\', '/')}\n`).join(''));
+    return (await job).stdout.trim().split('\n');
+  }
   /** Sends one commit, and what it needs, to the end of a branch. Without force: when the branch has
    * moved on, the other side refuses. */
   push(sha: string, branch: string) {
     return run(
       'git',
       [
-        ...SESSION,
+        ...session(),
         '-C',
         this.dir,
         'push',

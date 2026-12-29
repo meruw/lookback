@@ -584,6 +584,7 @@
         /><button class="main">Open</button>
       </form>
       <p id="why" role="alert" hidden></p>
+      <p id="enter" hidden><button type="button" class="main">Sign in with GitHub</button></p>
       <section id="recent" hidden>
         <h2>Recent</h2>
         <div id="film"><ul></ul></div>
@@ -733,6 +734,7 @@
             }));
           $('who').textContent = H.login ? `Signed in as ${H.login}` : 'Not signed in to GitHub';
           tell($('why'), H.problem);
+          $('enter').hidden = !H.out;
           draw();
           fromAddress();
         }
@@ -857,6 +859,16 @@
         $('desk').addEventListener('click', async () => {
           const got = await post('/api/shortcut', {});
           $('desk').outerHTML = `<b>${esc(got.why ?? `Added “${got.file}” to your desktop.`)}</b>`;
+        });
+        /* Git opens a window of the browser for this, and remembers who it was. */
+        $('enter').addEventListener('click', async () => {
+          const b = $('enter').firstElementChild;
+          b.disabled = true;
+          tell($('why'), 'Continue in the window that opened.', true);
+          const got = await post('/api/signin', {});
+          b.disabled = false;
+          if (got.why) return tell($('why'), got.why);
+          void load();
         });
         /* A project that is open links here to change its settings. */
         function fromAddress() {

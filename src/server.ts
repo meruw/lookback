@@ -51,7 +51,8 @@ export type Extras = Partial<Omit<Parts, 'project' | 'source' | 'album' | 'wall'
   door?: Door | null;
 };
 
-const PARTS = /^\/(rooms\.(?:css|js)|(?:broke|card|edit|guard|map|news|online|promises|shot|since|style|weight)\.js)$/;
+const PARTS =
+  /^\/(rooms\.(?:css|js)|(?:broke|card|duties|edit|guard|here|map|news|online|promises|shot|since|style|weight)\.js)$/;
 const POLICY = [
   "default-src 'none'",
   "img-src 'self' data:",
@@ -109,10 +110,10 @@ export async function serve(project: Project, source: Source, album: Album, extr
   const { restorer = null, studio = null, watcher = null, tryouts = null, wishes = null, atlas = null } = extras;
   const { news = null, lookout = null, saved = null, promises = null, ledger = null, editor = null } = extras;
   const { address = null, banner = null, steps = null, guard = null, wall = null, post = null, door = null } = extras;
-  const { tracer = null } = extras;
+  const { tracer = null, here = null, duties = null } = extras;
   const changes = new Changes({
     ...{ project, source, album, restorer, studio, tryouts, wishes, news, lookout, saved, promises },
-    ...{ editor, address, banner, wall, post, tracer }
+    ...{ editor, address, banner, wall, post, tracer, here, duties }
   });
   /** Commits that people may see: those of the project, and those that were offered to them. */
   const knows = (sha: string) =>
@@ -176,6 +177,8 @@ export async function serve(project: Project, source: Source, album: Album, extr
     guard: !!guard || undefined,
     films: !!studio || undefined,
     traces: !!tracer || undefined,
+    here: !!here || undefined,
+    duties: !!duties || undefined,
     ...(wall && { portrait: wall.markdown, warning: wall.warning }),
     ...(watcher && { watching: !watcher.stopped, stopped: watcher.stopped }),
     ...((restorer || studio) && { key }),
@@ -223,6 +226,7 @@ export async function serve(project: Project, source: Source, album: Album, extr
   add(news, '/api/news', () => asked(() => news!.list()));
   add(saved, '/api/saved', () => asked(async () => ({ points: await saved!.list() })));
   add(promises, '/api/promises', () => asked(async () => ({ promises: await promises!.list() })));
+  add(duties, '/api/duties', () => async c => c.json({ duties: await duties!.list() }));
   add(wishes, '/api/wishes', () => asked(async () => ({ wishes: await wishes!.list() })));
   add(steps, '/api/steps', () => own(async c => c.json({ steps: await steps!() })));
   add(tryouts, '/api/tryouts', () =>
@@ -230,6 +234,15 @@ export async function serve(project: Project, source: Source, album: Album, extr
       if (due(tryouts!, c)) void tryouts!.look(c.has('again'));
       const { ideas, busy, read, strangers, more, problem, head } = tryouts!;
       c.json({ ideas, busy, read, strangers, more, problem, head });
+    })
+  );
+  add(here, '/api/here', () =>
+    own(async c => {
+      // Looking whether files changed is cheap. Their picture takes a browser, and maybe a build.
+      void here!.look(!c.has('news'), c.has('again'));
+      await here!.sure();
+      const { root, branch, files, ahead, idea, busy, read, stale, slow, problem } = here!;
+      c.json({ root, branch, files, ahead, idea, busy, read, stale, slow, problem });
     })
   );
   add(atlas, '/api/map', () =>

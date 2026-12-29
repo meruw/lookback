@@ -4,12 +4,14 @@
 npx github:meruw/lookback you/your-app [options]
 ```
 
-Most of these are also on the start page.
+Instead of `you/your-app`, you can name a folder on your computer, such as `.` for the current one. Most of the options are also on the start page.
 
 | Option | What it does | Default |
 | --- | --- | --- |
 | `--build` | Builds versions that need it. This runs the project's code on your computer | off |
 | `--restore` | Lets Lookback write to the repo: go back, undo a change, edit text, merge a branch, save issues and drafts. Needs write access | off |
+| `--check` | Prints what your [uncommitted changes](guide.md#uncommitted-changes) do to the app and exits | off |
+| `--folder` | Where the repo is on your computer | the current folder, if it's a copy of the repo |
 | `--branch` | Follows another branch, such as `gh-pages` | the default branch |
 | `--app` | Folder of the web app, such as `apps/web` | detected |
 | `--env` | File with public settings the app needs, used as `.env.local` during the build | none |

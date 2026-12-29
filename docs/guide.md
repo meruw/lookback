@@ -3,6 +3,7 @@
 <!-- contents -->
 
 - [Getting started](#getting-started)
+- **Before a commit:** [Uncommitted changes](#uncommitted-changes)
 - **History:** [Timeline](#timeline) · [Before and after](#before-and-after) · [Share before and after](#share-before-and-after) · [Follow one element](#follow-one-element) · [Search and saved versions](#search-and-saved-versions) · [Since your last visit](#since-your-last-visit)
 - **Checks:** [Check-up](#check-up) · [Buttons that do nothing](#buttons-that-do-nothing) · [Page weight](#page-weight) · [Live site](#live-site) · [Site map](#site-map) · [Colors and fonts](#colors-and-fonts) · [Link previews](#link-previews) · [Leaked keys](#leaked-keys)
 - **Changes:** [Going back](#going-back) · [Undo part of a commit](#undo-part-of-a-commit) · [Branches and pull requests](#branches-and-pull-requests) · [Required elements](#required-elements) · [Edit text and images](#edit-text-and-images) · [Find when something broke](#find-when-something-broke) · [Change requests](#change-requests) · [Release notes](#release-notes)
@@ -12,7 +13,9 @@
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org) 22.18+, [Git](https://git-scm.com), the [GitHub CLI](https://cli.github.com), and Chrome or Edge. Sign in once with `gh auth login`, then run:
+You need [Node.js](https://nodejs.org) 22.18+, [Git](https://git-scm.com), and Chrome or Edge. On macOS and Linux you also need the [GitHub CLI](https://cli.github.com), signed in with `gh auth login`. On Windows it’s optional: without it, Lookback opens your browser to sign in to GitHub.
+
+Then run:
 
 ```sh
 npx github:meruw/lookback
@@ -34,6 +37,29 @@ You can also skip this page and use [command-line options](options.md):
 ```sh
 npx github:meruw/lookback you/your-app --build --restore
 ```
+
+## Uncommitted changes
+
+![Two screenshots of a page side by side. The one on the left has a “Book” button with a red frame, and the one on the right doesn’t](uncommitted.webp)
+
+**Uncommitted** compares the folder on your computer with the latest version on GitHub, so you see what changed before you commit it. It updates when you or your coding agent save a file.
+
+Start Lookback from that folder, or enter its path on the page:
+
+```sh
+cd my-app
+npx github:meruw/lookback .
+```
+
+**Copy prompt** copies the list of changes for your coding agent. The agent can also run the check by itself:
+
+```sh
+npx github:meruw/lookback . --check
+```
+
+This prints the changes and exits. The exit code is 1 if something was removed, broke or doesn't open.
+
+Lookback only reads the folder. It skips files in `.gitignore` and `.env` files. If the app needs a build, add `--build` and click **Check now** when you want a new screenshot.
 
 ## Timeline
 

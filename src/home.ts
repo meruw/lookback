@@ -27,6 +27,8 @@ export type Parts = {
   record: (name: string, address: string, language?: string) => Promise<{ count: number; last: string }>;
   /** Puts a way to start Lookback on the desktop. Answers with its name. */
   shortcut: () => Promise<string>;
+  /** Lets the person sign in in their browser, where that works without the GitHub CLI. */
+  signIn?: (() => Promise<void>) | null;
 };
 type Recent = { name: string; settings: Settings; at: string };
 
@@ -156,9 +158,11 @@ export async function home(usual: Settings, parts: Parts): Promise<Host> {
         });
       if (url.pathname === '/api/home') {
         const last = await recent(),
-          mine = await parts
-            .mine()
-            .catch((e: unknown) => ({ login: null, repos: [], problem: explain(e, 'your repos').split('\n')[0] }));
+          mine = await parts.mine().catch((e: unknown) => {
+            const problem = explain(e, 'your repos').split('\n')[0]!,
+              out = !!parts.signIn && /GitHub CLI/.test(problem);
+            return { login: null, repos: [], problem: out ? 'Sign in to see your repos.' : problem, out };
+          });
         return reply(200, {
           key,
           usual: tidy(usual),
@@ -213,6 +217,16 @@ export async function home(usual: Settings, parts: Parts): Promise<Host> {
         return reply(200, { file: await parts.shortcut() });
       } catch (e) {
         return reply(409, { why: e instanceof Error ? e.message : String(e) });
+      }
+    }
+
+    if (url.pathname === '/api/signin') {
+      if (!parts.signIn) return reply(404, { why: 'Nothing here.' });
+      try {
+        await parts.signIn();
+        return reply(200, {});
+      } catch (e) {
+        return reply(409, { why: explain(e, 'your repos').split('\n')[0] });
       }
     }
 

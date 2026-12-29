@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { appendFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { Answers, record } from './answers.ts';
 import { endAll } from './build.ts';
 import { shortcut, show } from './desktop.ts';
 import { Door } from './door.ts';
 import { film } from './film.ts';
+import { cloneAt } from './here.ts';
 import { peek, readMine } from './github.ts';
 import { home } from './home.ts';
 import { HELP, options, Wrong, type Options } from './options.ts';
 import { address, portrait, warning } from './portrait.ts';
+import { canSignIn, settle, signIn } from './signin.ts';
 import { bookOf, ownCache, Session } from './session.ts';
 import { checkFolder, share } from './share.ts';
 import { count, history, sum, torn, wrong } from './tell.ts';
@@ -25,7 +28,7 @@ const stop = (text: string): never => {
   process.exit(1);
 };
 
-const { name, pull, values, settings } = ((): Options => {
+const { here, pull, values, settings, ...asked } = ((): Options => {
   try {
     return options(process.argv.slice(2));
   } catch (e) {
@@ -33,6 +36,7 @@ const { name, pull, values, settings } = ((): Options => {
     throw e;
   }
 })();
+const name = here === null ? asked.name : await repoOf(here);
 // Whatever ends this program ends the builds that it started too.
 process.on('exit', endAll);
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
@@ -51,8 +55,20 @@ if (values.version) {
   say(version);
 } else if (values.help) say(HELP);
 else if (name === null) await choose();
-else if (pull !== null) await comment(name, pull);
-else await project(name);
+else {
+  await enter();
+  if (pull !== null) await comment(name, pull);
+  else if (values.check) await check(name);
+  else await project(name);
+}
+
+/** Somebody without the GitHub CLI signs in in the browser, once. Where that does not work, what comes next says what
+ * is missing. */
+async function enter(): Promise<void> {
+  if ((await settle()) || !process.stdout.isTTY || !(await canSignIn())) return;
+  say('Sign in to GitHub in the window that opens.');
+  await signIn();
+}
 
 /** The start page, where people choose a project. It opens each one as this command would. */
 async function choose(): Promise<void> {
@@ -60,6 +76,7 @@ async function choose(): Promise<void> {
     mine: readMine,
     peek,
     shortcut,
+    signIn: (await canSignIn()) ? signIn : null,
     door: await Door.of(await ownCache()),
     record: async (name, address, language) => {
       const book = bookOf(name);
@@ -85,6 +102,26 @@ async function choose(): Promise<void> {
   say(`Lookback is running at ${host.address}\nPress Ctrl+C to stop.`);
   // Not when a program started it, because nobody would see the window.
   if (process.stdout.isTTY) show(host.address);
+}
+
+/** The project that a folder is a copy of. */
+async function repoOf(folder: string): Promise<string> {
+  const found = await cloneAt(resolve(folder.replace(/^~(?=$|[\\/])/, homedir())));
+  if (!found) return stop('There’s no Git repo in this folder.');
+  return found.repos[0] ?? stop('This folder isn’t connected to a repo on GitHub.');
+}
+
+/** Says what is not committed yet does to the app. The code is the end of a command that others can use. */
+async function check(name: string): Promise<void> {
+  const session = await Session.open(name, { ...settings, max: 1, restore: false, watch: false });
+  try {
+    await session.filled;
+    const { text, bad } = await session.check();
+    say(text);
+    if (bad) process.exitCode = 1;
+  } finally {
+    await session.close();
+  }
 }
 
 /** Says on a pull request how the app would look with it. Only the newest version matters for that, so the rest of

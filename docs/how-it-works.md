@@ -77,6 +77,7 @@ Changes that nobody can see, for example on a server, aren't in the list and sta
 | Required elements | `refs/lookback/promises`, written like saved versions, and for the check on pull requests `POST …/statuses/{sha}` |
 | Weekly summary, only with `--week` or in the Action | `GET …/issues`, `POST …/issues` once, and then `POST …/issues/{number}/comments` and `PATCH …/issues/{number}`, with screenshots stored as for change requests |
 | Vulnerable packages and leaked keys | `GET …/dependabot/alerts` and `GET …/secret-scanning/alerts`, without the keys themselves |
+| Turning on the GitHub Action, only with `--restore` | A push of one commit with the workflow, without force |
 | Editing text and images, only with `--restore` | A push of one commit, without force |
 | Releases | `GET …/releases`, and the tags in the clone |
 | Change requests | GraphQL, `repository.issues` |
@@ -87,7 +88,7 @@ Changes that nobody can see, for example on a server, aren't in the list and sta
 | Screenshots on a pull request, only with `--pull`, in the Action or when you ask for it | `GET …/pulls/{number}`, `GET` and `POST …/issues/{number}/comments`, `PATCH …/issues/comments/{id}`, and screenshots stored as for change requests |
 | Alerts, only with `--alert` | `POST …/issues`, `POST …/issues/{number}/comments`, `PATCH …/issues/{number}` |
 
-Requests and the clone go through the GitHub CLI, so Lookback never sees your token.
+Requests and the clone go through the GitHub CLI, so Lookback never sees your token. If you don't have the GitHub CLI, Lookback asks Git for its GitHub session, for example the one of Git Credential Manager on Windows. It keeps that token in memory and never writes it to a file.
 
 ## What leaves your computer
 
@@ -146,7 +147,8 @@ The tests need Chrome or Edge and don't use real repositories. They run on Windo
 | [`src/home.ts`](../src/home.ts), [`web/home.html`](../web/home.html), [`src/desktop.ts`](../src/desktop.ts) | Start page and desktop shortcut |
 | [`src/main.ts`](../src/main.ts), [`src/options.ts`](../src/options.ts), [`src/tell.ts`](../src/tell.ts) | Command line, options and terminal output |
 | [`src/session.ts`](../src/session.ts) | State of an open project |
-| [`src/github.ts`](../src/github.ts) | GitHub API |
+| [`src/github.ts`](../src/github.ts), [`src/signin.ts`](../src/signin.ts) | GitHub API, and who is signed in |
+| [`src/here.ts`](../src/here.ts), [`web/here.js`](../web/here.js) | Uncommitted changes |
 | [`src/repo.ts`](../src/repo.ts) | Reads files of any commit from the bare clone |
 | [`src/source.ts`](../src/source.ts) | Decides how to open each version |
 | [`src/apps.ts`](../src/apps.ts), [`src/build.ts`](../src/build.ts) | Detects and builds the app |
@@ -163,6 +165,7 @@ The tests need Chrome or Edge and don't use real repositories. They run on Windo
 | [`src/answers.ts`](../src/answers.ts) | Records and replays server responses |
 | [`src/share.ts`](../src/share.ts) | Exports a history as a web page |
 | [`action.yml`](../action.yml), [`action/start.ts`](../action/start.ts) | GitHub Action |
+| [`src/duties.ts`](../src/duties.ts), [`web/duties.js`](../web/duties.js) | Turning the GitHub Action on and off |
 | [`src/trouble.ts`](../src/trouble.ts) | Error messages |
 | [`src/watch.ts`](../src/watch.ts), [`src/alerts.ts`](../src/alerts.ts) | Watch mode and alerts |
 | [`src/checkup.ts`](../src/checkup.ts) | Check-up |

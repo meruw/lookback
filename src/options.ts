@@ -7,9 +7,12 @@ export const HELP = `Lookback shows screenshots of a web app at every commit.
 
   npx github:meruw/lookback                          Choose a repo in your browser
   npx github:meruw/lookback <owner>/<repo> [options]
+  npx github:meruw/lookback .                        The repo of the folder you’re in
 
   --build            Build versions that need it. Runs the project's code
   --restore          Allow changes: undo commits, edit text, merge branches, save requests
+  --check            Print what your uncommitted changes do to the app, and exit
+  --folder <folder>  Where the repo is on this computer, to show uncommitted changes
   --record <url>     Record the responses of your live app, for apps with a backend
   --answers <file>   File to store the recording in
   --forget           Delete the recording
@@ -61,6 +64,8 @@ function read(args: string[]) {
         branch: { type: 'string' },
         app: { type: 'string' },
         env: { type: 'string' },
+        folder: { type: 'string' },
+        check: { type: 'boolean', default: false },
         restore: { type: 'boolean', default: false },
         jobs: { type: 'string' },
         lang: { type: 'string' },
@@ -88,6 +93,8 @@ export type Values = ReturnType<typeof read>['values'];
 export type Options = {
   /** The project, or nothing when people choose it in the browser. */
   name: string | null;
+  /** A folder that says which project it is. */
+  here: string | null;
   pull: number | null;
   values: Values;
   settings: Settings;
@@ -111,12 +118,15 @@ export function options(args: string[]): Options {
   };
   if (positionals.length > 1)
     wrong(`Lookback opens one repo at a time. Remove "${positionals[1]}", or put quotes around values with spaces.`);
+  // Somebody who works in a folder names that instead: ".", "../my-app" or "C:\\my-app".
+  const here = /^(\.{1,2}|~|[a-z]:)?([\\/]|$)/i.test(positionals[0] ?? 'none') ? positionals[0]! : null;
   // People paste addresses, also of a file or a branch.
-  const name =
-    positionals[0]
-      ?.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')
-      .replace(/^([^/]+\/[^/?#]+)[/?#].*$/, '$1')
-      .replace(/(\.git)?\/?$/, '') ?? null;
+  const name = here
+    ? null
+    : (positionals[0]
+        ?.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')
+        .replace(/^([^/]+\/[^/?#]+)[/?#].*$/, '$1')
+        .replace(/(\.git)?\/?$/, '') ?? null);
   if (name !== null && !isRepo(name)) wrong(`"${positionals[0]}" isn’t a repo name. Use owner/repo`);
   for (const [option, language] of [['lang', values.lang], ...(values.also ?? []).map(l => ['also', l])])
     if (language && !LANGUAGE.test(language)) wrong(`--${option} must be a language, such as en-US.`);
@@ -128,14 +138,31 @@ export function options(args: string[]): Options {
   if (values.picture && !/\.(webp|png)$/i.test(values.picture)) wrong('--picture must end in .webp or .png.');
   if (values.pull !== undefined && !/^[1-9]\d{0,8}$/.test(values.pull))
     wrong('--pull must be the number of a pull request, such as 12.');
+  const { check, folder } = values;
+  if (check && (values.once || values.share || values.pull || values.restore)) wrong('Use --check on its own.');
   const { once, share, film, picture, readme, week, record, forget, answers, alert, pull, branch } = values;
   if (
     name === null &&
-    (once || share || film || picture || readme || week || record || forget || answers || alert || pull || branch)
+    here === null &&
+    (check ||
+      folder ||
+      once ||
+      share ||
+      film ||
+      picture ||
+      readme ||
+      week ||
+      record ||
+      forget ||
+      answers ||
+      alert ||
+      pull ||
+      branch)
   )
     wrong('Add a repo, such as owner/repo. See --help.');
   return {
     name,
+    here,
     pull: pull === undefined ? null : Number(pull),
     values,
     settings: {
@@ -150,6 +177,7 @@ export function options(args: string[]): Options {
       branch,
       app: values.app,
       env: values.env,
+      folder: folder ?? here,
       language: values.lang,
       answers,
       max: whole('max', 1, 1000),
