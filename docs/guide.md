@@ -151,7 +151,7 @@ Lookback never force-pushes, and you can undo both. Only files go back, not your
 
 ![A dialog with a list of three changes. Only the first one is checked](part.webp)
 
-If a commit did several things, uncheck the ones you want to keep. Lookback finds the lines behind the others, for example a button with its style and its code, and shows you the result.
+If a commit did several things, uncheck the ones you want to keep. Each line says what comes back and what stays. Lookback finds the lines behind the others, for example a button with its style and its code, and shows you the result.
 
 It tries different lines and opens the app each time. That takes a few seconds for plain HTML, and up to about four minutes for apps with a build step. If two changes are in the same line of code, they're undone together and Lookback tells you.
 

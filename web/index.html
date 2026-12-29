@@ -1806,6 +1806,15 @@
       #surel li:has(input:not(:checked)) label > :is(b, span) {
         opacity: 0.55;
       }
+      #surel em {
+        flex: none;
+        margin-left: auto;
+        color: var(--dim);
+        font-style: normal;
+      }
+      #surel li:has(input:not(:checked)) em {
+        color: var(--mute);
+      }
       #sures:empty {
         display: none;
       }
@@ -2325,7 +2334,7 @@
           <figcaption>After</figcaption>
         </figure>
       </div>
-      <p class="mute" id="surep">Uncheck what you don’t want to undo.</p>
+      <p class="mute" id="surep">Uncheck what you want to keep.</p>
       <ul id="surel"></ul>
       <div id="surei"></div>
       <p id="sures" role="status"></p>
@@ -2591,14 +2600,15 @@
         }
         /* When something else is shown: a version whose changes are all further down is shown there, and the next
    one from the top again. Whoever scrolled on their own stays where they are, unless they `asked` for
-   a certain place. */
-        function find(places, what, asked) {
+   a certain place. If the first screen changed as a whole, there is no mark on it, but people should see it. */
+        function find(places, what, asked, whole) {
           paper.places = places;
           if (paper.what !== what) {
             paper.what = what;
             if (asked) aim(places);
             else if (!paper.mine) {
-              if (places.length && !places.some(b => b[1] + b[3] / 2 < D.views[view].height)) aim(places, false);
+              if (!whole && places.length && !places.some(b => b[1] + b[3] / 2 < D.views[view].height))
+                aim(places, false);
               else if (paper.own) {
                 $('sheet').scrollTo({ top: 0, behavior: 'instant' });
                 paper.own = false;
@@ -3393,7 +3403,10 @@
                 life?.id,
                 there === list ? '' : JSON.stringify(there)
               ].join(),
-              there !== list
+              there !== list,
+              there.some(c =>
+                c.boxes?.length ? c.boxes.some(b => b[1] + b[3] / 2 < D.views[view].height) : c.loud && !c.now?.length
+              )
             );
           for (const el of document.querySelectorAll('#film button')) {
             const side = pair && (el.dataset.v === first.sha ? 'Before' : el.dataset.v === second.sha && 'After');
@@ -4364,6 +4377,7 @@
               ? 'Later commits changed some of the same lines, so those parts stay. '
               : 'Later changes are kept. ',
             done: `Undid “${a.title}”.`,
+            undo: true,
             choices: got.choices,
             part: want => part(a, got, head, want)
           });
@@ -4406,6 +4420,7 @@
             alt: 'The app without this part of the change',
             note: 'The rest of the change is kept. ',
             done: `Undid part of “${a.title}”.`,
+            undo: true,
             extra: got.extra,
             back: () => offerUndo(a, whole, head)
           });
@@ -4415,11 +4430,18 @@
         function offer(
           got,
           head,
-          { view: on = view, title, yes, alt, note = '', done, instead = '', choices, part, extra = [], back }
+          { view: on = view, title, yes, alt, note = '', done, instead = '', undo, choices, part, extra = [], back }
         ) {
           if (on !== view) choose(on);
           const l = got.looks[view],
             label = { gone: 'Removed', new: 'Added', changed: 'Changed' },
+            /* What happens to it, for those who undo something, and what happens if they leave it out. */
+            ends = {
+              gone: ['Goes away', 'Stays'],
+              new: ['Comes back', 'Stays removed'],
+              changed: ['Changes back', 'Stays']
+            },
+            end = (c, kept) => (undo ? `<em>${ends[c.type][kept ? 1 : 0]}</em>` : ''),
             others = elsewhere(got.looks).map(n => [D.views[n], n]);
           $('suret').textContent = title;
           $('surey').textContent = yes;
@@ -4450,7 +4472,7 @@
               .map((c, n) => {
                 const [at] = c.at.find(([v]) => v === view) ?? c.at[0],
                   text = `<b>${label[c.type]}</b><span>${esc(c.text)}${at === view ? '' : ` <span class="mute">(${esc(viewName(D.views[at]))})</span>`}</span>`;
-                return `<li class="is-${c.type}${c.loud ? ' loud' : ''}">${c.fixed ? text : `<label><input type="checkbox" data-c="${n}" checked>${text}</label>`}</li>`;
+                return `<li class="is-${c.type}${c.loud ? ' loud' : ''}">${c.fixed ? text : `<label><input type="checkbox" data-c="${n}" checked>${text}${end(c)}</label>`}</li>`;
               })
               .join('');
           else
@@ -4458,7 +4480,7 @@
               (l?.changes ?? [])
                 .map(
                   c =>
-                    `<li class="is-${c.type}${c.loud ? ' loud' : ''}"><b>${label[c.type]}</b><span>${esc(c.text)}</span></li>`
+                    `<li class="is-${c.type}${c.loud ? ' loud' : ''}"><b>${label[c.type]}</b><span>${esc(c.text)}</span>${end(c)}</li>`
                 )
                 .join('') +
                 others.map(([w]) => `<li><b>Also</b><span>${esc(viewName(w))} changes too</span></li>`).join('') ||
@@ -4477,8 +4499,10 @@
           const picks = [...$('surel').querySelectorAll('input')],
             some = () => picks.filter(p => p.checked);
           $('surey').disabled = false;
-          $('surel').onchange = () => {
-            const n = some().length;
+          $('surel').onchange = e => {
+            const n = some().length,
+              c = choices?.[e.target.dataset.c];
+            if (c && undo) e.target.closest('label').querySelector('em').textContent = ends[c.type][+!e.target.checked];
             $('sures').textContent = '';
             $('surey').disabled = !n;
             $('surey').textContent = n === picks.length ? yes : 'Preview';

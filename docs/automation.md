@@ -25,7 +25,7 @@ jobs:
   looks:
     runs-on: ubuntu-latest
     steps:
-      - uses: meruw/lookback@v0
+      - uses: meruw/lookback@v1
         with:
           build: true  # only if your app has a build step
 ```
@@ -55,7 +55,7 @@ jobs:
   week:
     runs-on: ubuntu-latest
     steps:
-      - uses: meruw/lookback@v0
+      - uses: meruw/lookback@v1
         with:
           week: true
           publish: false
@@ -81,7 +81,7 @@ jobs:
   picture:
     runs-on: ubuntu-latest
     steps:
-      - uses: meruw/lookback@v0
+      - uses: meruw/lookback@v1
         with:
           picture: true
           publish: false
@@ -128,12 +128,12 @@ jobs:
       url: ${{ steps.lookback.outputs.url }}
     steps:
       - id: lookback
-        uses: meruw/lookback@v0
+        uses: meruw/lookback@v1
         with:
           build: true  # only if your app has a build step
 ```
 
-Then go to **Settings → Pages** in your repo and choose **GitHub Actions** as the source.
+Then go to **Settings → Pages** in your repo and choose **GitHub Actions** as the source. This [example repo](https://github.com/meruw/lookback-example) uses it for [its history](https://meruw.dev/lookback-example/).
 
 - If the repo already has a website on GitHub Pages, Lookback stops instead of replacing it. Use `publish: false` to only create the folder.
 - GitHub Pages for private repos needs a paid plan, and the page is public either way.

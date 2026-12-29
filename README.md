@@ -6,7 +6,7 @@
 
 **See what your app looked like at every commit, find the one that broke something, and undo it.**
 
-![Status: prototype](https://img.shields.io/badge/status-prototype-d42a14) [![Tests](https://img.shields.io/github/actions/workflow/status/meruw/lookback/test.yml?branch=main&label=tests&color=121212)](https://github.com/meruw/lookback/actions/workflows/test.yml) ![Windows, macOS and Linux](https://img.shields.io/badge/Windows-macOS%20%7C%20Linux-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/meruw/lookback?label=release&color=121212)](https://github.com/meruw/lookback/releases) [![Tests](https://img.shields.io/github/actions/workflow/status/meruw/lookback/test.yml?branch=main&label=tests&color=121212)](https://github.com/meruw/lookback/actions/workflows/test.yml) ![Windows, macOS and Linux](https://img.shields.io/badge/Windows-macOS%20%7C%20Linux-121212) ![TypeScript and Rust](https://img.shields.io/badge/TypeScript-%2B%20Rust-121212) [![License: MIT](https://img.shields.io/badge/license-MIT-121212)](LICENSE)
 
 **[Demo](https://lookback.meruw.dev/demo/)** · [Guide](https://lookback.meruw.dev/guide/) · [GitHub Action](https://lookback.meruw.dev/guide/action/) · [How it works](docs/how-it-works.md)
 
@@ -62,7 +62,7 @@ The [guide](docs/guide.md) covers the rest: phone screens, dark mode, other lang
 - Screenshots are repeatable: the clock is fixed and random numbers are seeded.
 - There's no server and no AI. Everything runs on your computer, through the GitHub CLI and the [GitHub API](docs/how-it-works.md#github-api-usage).
 
-Read [what leaves your computer](docs/how-it-works.md#what-leaves-your-computer) and the [known limits](docs/how-it-works.md#limits). This is an early prototype.
+Read [what leaves your computer](docs/how-it-works.md#what-leaves-your-computer) and the [known limits](docs/how-it-works.md#limits).
 
 ## Contributing
 

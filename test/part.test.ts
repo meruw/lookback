@@ -295,13 +295,15 @@ void describe('undoing a part', { concurrency: 3 }, () => {
         assert.equal(await at.locator('#surey').innerText(), 'Undo this change');
         for (const text of ['Prices', 'Reserve your court'])
           await at.locator('#surel li', { hasText: text }).locator('input').uncheck();
+        // Every line says what happens to it, also when it is left out.
+        assert.deepEqual(await at.locator('#surel em').allInnerTexts(), ['Stays', 'Comes back', 'Stays']);
         assert.equal(await at.locator('#surey').innerText(), 'Preview');
         if (process.env.SHOTS) await at.screenshot({ path: `${process.env.SHOTS}/part-1.png` });
         await at.locator('#surey').click();
         await at.locator('#sures', { hasText: 'Finding the code' }).waitFor();
         await at.locator('#suret', { hasText: 'Undo part of “Make it blue”?' }).waitFor();
         if (process.env.SHOTS) await at.screenshot({ path: `${process.env.SHOTS}/part-2.png` });
-        assert.match(await at.locator('#surel').innerText(), /^Added\s+Button “Book”$/);
+        assert.match(await at.locator('#surel').innerText(), /^Added\s+Button “Book”\s+Comes back$/);
         assert.equal(await at.locator('#surew').isVisible(), false);
         // Nothing happened yet, and people may still change their mind.
         assert.equal(site.git('-C', site.origin, 'rev-parse', 'main'), site.project.commits.at(-1)!.sha);

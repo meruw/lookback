@@ -1,8 +1,18 @@
 {
-  "name": "lookback",
-  "version": "0.8.0",
-  "private": true,
-  "description": "See what your app looked like at every commit.",
+  "name": "lookback-app",
+  "version": "1.0.0",
+  "description": "See what your app looked like at every commit, find the one that broke something, and undo it.",
+  "keywords": [
+    "github",
+    "git",
+    "history",
+    "screenshots",
+    "visual-diff",
+    "visual-regression"
+  ],
+  "homepage": "https://lookback.meruw.dev/",
+  "bugs": "https://github.com/meruw/lookback/issues",
+  "author": "meruw",
   "license": "MIT",
   "repository": {
     "type": "git",

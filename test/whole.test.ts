@@ -145,6 +145,33 @@ test('people are taken to a change that is further down', () =>
     await at.locator('#more').getByText('↓ 1 change further down').click();
     await at.waitForFunction(() => (document.querySelector('#more') as HTMLElement).hidden);
   }));
+test('people stay at the top when a commit breaks the first screen', async () => {
+  const lines = ['One', 'Two', 'Three', 'Four'].map(l => `<p>Line ${l}</p>`).join('');
+  const other = await Site.make([
+    ['Start', { 'index.html': page([block('First', '#fff', lines), end]).replace('760px', '10px') }],
+    [
+      'Push it all down',
+      {
+        'index.html': page([block('First', '#fff', lines), end.replace('Visit us', 'Come and see us')]).replace(
+          '760px',
+          '1400px'
+        )
+      }
+    ]
+  ]);
+  try {
+    const said = other.said(1)!;
+    assert.ok(said.includes('changed: Most of the first screen moved out of view'), said.join('; '));
+    await other.visit(async at => {
+      await at.locator('#film button').nth(1).click();
+      await at.locator('#chg li').getByText('Most of the first screen').waitFor();
+      assert.equal(await at.locator('#sheet').evaluate(el => el.scrollTop), 0);
+      await at.locator('#more').getByText('further down').waitFor();
+    });
+  } finally {
+    await other.close();
+  }
+});
 test('things further down have a life too, and can be compared', () =>
   site.visit(async at => {
     await at.locator('#film button').nth(3).waitFor();

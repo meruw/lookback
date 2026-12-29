@@ -17,6 +17,15 @@ export function obstacle(repo: string, pages: Pages, page: string | null): strin
   return page === null || page.includes('src="history.js"') ? null : taken;
 }
 
+/** GitHub may give an address with http:// for a site that also has a certificate. Chat apps skip pictures without one. */
+export const secure = async (address: string, answers: (url: string) => Promise<unknown>): Promise<string> => {
+  const safe = address.replace(/^http:/, 'https:');
+  return answers(safe).then(
+    () => safe,
+    () => address
+  );
+};
+
 /** What to do: save the history in a folder, or say on a pull request how the app looks with it. */
 export function command(
   env: NodeJS.ProcessEnv,
@@ -99,7 +108,7 @@ async function main(): Promise<number> {
       console.log(`::error title=Not published::${why}`);
       return 1;
     }
-    address = pages!.html_url;
+    address = await secure(pages!.html_url, url => fetch(url, { signal: AbortSignal.timeout(20_000) }));
   }
   const settings = env.LOOKBACK_SETTINGS?.trim() ? join(env.RUNNER_TEMP ?? '.', 'lookback.env') : null;
   if (settings) writeFileSync(settings, `${env.LOOKBACK_SETTINGS}\n`);

@@ -19,7 +19,7 @@ body:
     attributes:
       label: Version
       description: '`npx github:meruw/lookback --version`, and your operating system'
-      placeholder: 0.8.0 on Windows 11
+      placeholder: 1.0.0 on Windows 11
     validations:
       required: true
   - type: input

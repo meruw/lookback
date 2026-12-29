@@ -1,7 +1,7 @@
 // What the action decides before it touches anything. The rest of it runs on GitHub, see test.yml.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { command, obstacle, pullOf } from '../action/start.ts';
+import { command, obstacle, pullOf, secure } from '../action/start.ts';
 
 const at = { html_url: 'https://you.github.io/app/', build_type: 'workflow' };
 
@@ -70,4 +70,15 @@ test('on a pull request it says how that one looks, and publishes nothing', () =
     /from a fork could change your repo/
   );
   assert.deepEqual(command(env, { pull: 12 }, null), ['you/app', '--pull', '12', '--phone']);
+});
+test('the address of the published page is a safe one when the site has a certificate', async () => {
+  const asked: string[] = [],
+    has = async (url: string) => {
+      asked.push(url);
+    },
+    none = () => Promise.reject(new Error('no certificate'));
+  assert.equal(await secure('http://you.dev/app/', has), 'https://you.dev/app/');
+  assert.equal(await secure('https://you.github.io/app/', has), 'https://you.github.io/app/');
+  assert.deepEqual(asked, ['https://you.dev/app/', 'https://you.github.io/app/']);
+  assert.equal(await secure('http://you.dev/app/', none), 'http://you.dev/app/');
 });
