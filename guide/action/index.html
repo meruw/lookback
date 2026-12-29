@@ -42,7 +42,7 @@
       </aside>
       <main>
         <h1 id="github-action">GitHub Action</h1>
-<p>Each workflow below does one job. Copy the ones you need.</p>
+<p>Each workflow below does one job. With <strong>Allow changes</strong> on, you can turn on the first three under <strong>GitHub Action</strong> in Lookback. Or copy the ones you need.</p>
 <h2 id="screenshots-on-pull-requests">Screenshots on pull requests</h2>
 <figure><img src="../../guide/img/pull-request.webp" width="1500" height="1350" loading="lazy" alt="A pull request comment with a before and an after screenshot and a list of changes" /></figure>
 <p>Save this as <code>.github/workflows/looks.yml</code>:</p>
@@ -56,7 +56,7 @@ jobs:
   looks:
     runs-on: ubuntu-latest
     steps:
-      - uses: meruw/lookback@v0
+      - uses: meruw/lookback@v1
         with:
           build: true  # only if your app has a build step</code></pre><button type="button">Copy</button></div>
 <p>Each pull request gets one comment with before and after screenshots, on desktop and phone, and a list of new problems. It’s updated when you push again. If nothing visible changed, there’s no comment.</p>
@@ -75,7 +75,7 @@ jobs:
   week:
     runs-on: ubuntu-latest
     steps:
-      - uses: meruw/lookback@v0
+      - uses: meruw/lookback@v1
         with:
           week: true
           publish: false
@@ -94,7 +94,7 @@ jobs:
   picture:
     runs-on: ubuntu-latest
     steps:
-      - uses: meruw/lookback@v0
+      - uses: meruw/lookback@v1
         with:
           picture: true
           publish: false
@@ -125,10 +125,10 @@ jobs:
       url: ${{ steps.lookback.outputs.url }}
     steps:
       - id: lookback
-        uses: meruw/lookback@v0
+        uses: meruw/lookback@v1
         with:
           build: true  # only if your app has a build step</code></pre><button type="button">Copy</button></div>
-<p>Then go to <strong>Settings → Pages</strong> in your repo and choose <strong>GitHub Actions</strong> as the source.</p>
+<p>Then go to <strong>Settings → Pages</strong> in your repo and choose <strong>GitHub Actions</strong> as the source. This <a href="https://github.com/meruw/lookback-example">example repo</a> uses it for <a href="https://meruw.dev/lookback-example/">its history</a>.</p>
 <ul><li>If the repo already has a website on GitHub Pages, Lookback stops instead of replacing it. Use <code>publish: false</code> to only create the folder.</li><li>GitHub Pages for private repos needs a paid plan, and the page is public either way.</li><li><code>alerts: true</code> with <code>issues: write</code> opens an issue when a button, a form field or a page disappears, and closes it when it’s back.</li><li><code>picture: true</code> with <code>contents: write</code> also updates the <a href="#screenshot-for-your-readme">README screenshot</a>.</li><li><code>week: true</code> with <code>issues: write</code> and <code>contents: write</code> also writes the <a href="#weekly-email">weekly summary</a>.</li></ul>
 <p>All other settings are in <a href="https://github.com/meruw/lookback/blob/main/action.yml"><code>action.yml</code></a>. An <code>answers</code> file is stored in your repo, so record it with test data.</p>
         <p class="source"><a href="https://github.com/meruw/lookback/blob/main/docs/automation.md">Edit this page on GitHub</a></p>
