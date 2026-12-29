@@ -1,4 +1,4 @@
-// Wakes the page up. Without this file, without WebGL, or when people asked their device for less motion, everything
+// Wakes the page up. Without this file, or when people asked their device for less motion, everything
 // can still be read: then the story is a page like any other.
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -37,7 +37,34 @@ if (toc) {
 
 const story = document.getElementById('story');
 if (story && !calm)
-  import('./film.js').then(({ film }) => film(story)).catch(() => document.documentElement.classList.remove('live'));
+  import('./stack.js').then(({ stack }) => stack(story)).catch(() => document.documentElement.classList.remove('live'));
+
+// The film is only on the website, and not in the repo. A short part of it plays without sound until somebody wants all.
+const film = document.querySelector('.film');
+if (film) {
+  const cinema = document.querySelector('.cinema');
+  const player = cinema.querySelector('video');
+  const there = await fetch(film.dataset.film, { method: 'HEAD' }).then(
+    r => r.ok,
+    () => false
+  );
+  if (!there) film.classList.add('missing');
+  else if (!calm && !navigator.connection?.saveData) {
+    const part = document.createElement('video');
+    Object.assign(part, { muted: true, loop: true, autoplay: true, playsInline: true, src: 'film/preview.mp4' });
+    part.addEventListener('playing', () => part.classList.add('on'), { once: true });
+    film.querySelector('img').after(part);
+  }
+  film.addEventListener('click', () => {
+    player.src ||= film.dataset.film;
+    cinema.showModal();
+    void player.play().catch(() => {});
+  });
+  cinema.addEventListener('close', () => player.pause());
+  cinema.addEventListener('click', e => {
+    if (e.target === cinema) cinema.close();
+  });
+}
 
 // Both letters “o” of the name in the footer look at the pointer.
 const mark = document.querySelector('.mark');

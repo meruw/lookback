@@ -7,10 +7,9 @@
   border-bottom: 1px solid var(--line);
 }
 .name {
-  color: var(--red);
-  font-size: 23px;
-  font-weight: 700;
-  font-stretch: 125%;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
   text-decoration: none;
 }
 .bar nav {
@@ -21,8 +20,7 @@
 }
 .bar [aria-current],
 .tabs [aria-current] {
-  text-decoration-color: var(--red);
-  text-decoration-thickness: 2px;
+  text-decoration-color: currentColor;
 }
 
 .guide {
@@ -74,12 +72,12 @@
   color: var(--ink);
 }
 .toc li [aria-current] {
-  color: var(--red);
+  color: var(--ink);
 }
 
 .guide main {
   padding: 34px 0 40px;
-  color: #d8d3c7;
+  color: #c9c9cd;
 }
 .guide main > * + * {
   margin-top: 18px;
@@ -104,7 +102,7 @@
 }
 .guide strong {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .guide main ul {
   padding-left: 20px;
@@ -129,7 +127,7 @@
 .guide :is(p, li, td) code {
   padding: 2px 6px;
   border-radius: 4px;
-  background: #24211d;
+  background: #242427;
   overflow-wrap: anywhere;
 }
 .code {
@@ -139,8 +137,9 @@
   margin: 0;
   padding: 16px 18px;
   overflow-x: auto;
-  border-radius: 8px;
-  background: #1c1a17;
+  border-radius: 12px;
+  background: var(--deep);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .code button {
   position: absolute;
@@ -149,7 +148,7 @@
   padding: 4px 10px;
   border: 0;
   border-radius: 5px;
-  background: #35312b;
+  background: #2a2a2d;
   color: var(--ink);
   font: inherit;
   font-size: 14px;
@@ -157,8 +156,8 @@
 }
 .code button:hover,
 .code button.done {
-  background: var(--red);
-  color: #150b08;
+  background: var(--ink);
+  color: #171719;
 }
 figure {
   margin: 0;
@@ -167,7 +166,8 @@ figure {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 6px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line);
 }
 .table {
   overflow-x: auto;
@@ -257,7 +257,7 @@ figure {
 }
 .try button {
   padding: 8px 14px;
-  border: 1px solid #4a453e;
+  border: 1px solid #ededed2e;
   border-radius: 6px;
   background: none;
   color: var(--ink);
@@ -269,9 +269,9 @@ figure {
   border-color: var(--ink);
 }
 .try [aria-pressed='true'] {
-  border-color: var(--red);
-  background: var(--red);
-  color: #150b08;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #171719;
 }
 #history {
   flex: 1;
