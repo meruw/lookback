@@ -48,7 +48,7 @@ export function letter(project: Project, album: Album, idea: Idea): Letter | nul
     pictures: Side[] = [],
     after = idea.tip.slice(0, 7);
   const end = (body: string[]) =>
-    `${body.join('\n\n')}\n\n<sub>Screenshots by [Lookback](https://github.com/meruw/lookback) of ${after}${idea.made ? ` merged into ${plain(project.branch)}` : ''}. Run \`npx github:meruw/lookback ${project.repo}\` to open both.</sub>\n${MARK}`;
+    `${body.join('\n\n')}\n\n<sub>Screenshots by [Lookback](https://github.com/meruw/lookback) of ${after}${idea.made ? ` merged into ${plain(project.branch)}` : ''}. Run \`npx lookback-app ${project.repo}\` to open both.</sub>\n${MARK}`;
   const clash =
     idea.state === 'clash'
       ? [

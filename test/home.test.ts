@@ -167,7 +167,7 @@ test('only the start page itself can open something', async () => {
 });
 test('the thing on the desktop starts Lookback, and never replaces something else', async () => {
   for (const system of ['win32', 'darwin', 'linux'] as const)
-    assert.match(launcher(system).text, /npx --yes github:meruw\/lookback/);
+    assert.match(launcher(system).text, /npx --yes lookback-app@latest/);
   const name = await shortcut(dir),
     file = join(dir, name);
   assert.ok(existsSync(file));

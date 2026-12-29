@@ -72,8 +72,12 @@ test('or one after the other in a film', () =>
     await at.locator('[data-way=both]').click();
     await at.locator('[data-shot]').click();
     await made(at);
-    await at.locator('[data-shape=gif]').click();
-    await at.locator('#shotw', { hasText: 'Creating the GIF' }).waitFor();
+    // On a fast computer this is only there for a moment, so it is read right after the click.
+    const said = await at.evaluate(() => {
+      document.querySelector<HTMLElement>('[data-shape=gif]')!.click();
+      return document.querySelector('#shotw')!.textContent;
+    });
+    assert.equal(said, 'Creating the GIF…');
     const url = await made(at),
       [first, last] = await colors(at, url, [[700, 500]]);
     assert.deepEqual([first!.seen, last!.seen], [['243,239,228'], ['47,125,91']]);

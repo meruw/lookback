@@ -3,7 +3,7 @@
 <!-- contents -->
 
 - [Getting started](#getting-started)
-- **Before a commit:** [Uncommitted changes](#uncommitted-changes)
+- **Before a commit:** [Uncommitted changes](#uncommitted-changes) · [Several folders](#several-folders)
 - **History:** [Timeline](#timeline) · [Before and after](#before-and-after) · [Share before and after](#share-before-and-after) · [Follow one element](#follow-one-element) · [Search and saved versions](#search-and-saved-versions) · [Since your last visit](#since-your-last-visit)
 - **Checks:** [Check-up](#check-up) · [Buttons that do nothing](#buttons-that-do-nothing) · [Page weight](#page-weight) · [Live site](#live-site) · [Site map](#site-map) · [Colors and fonts](#colors-and-fonts) · [Link previews](#link-previews) · [Leaked keys](#leaked-keys)
 - **Changes:** [Going back](#going-back) · [Undo part of a commit](#undo-part-of-a-commit) · [Branches and pull requests](#branches-and-pull-requests) · [Required elements](#required-elements) · [Edit text and images](#edit-text-and-images) · [Find when something broke](#find-when-something-broke) · [Change requests](#change-requests) · [Release notes](#release-notes)
@@ -18,7 +18,7 @@ You need [Node.js](https://nodejs.org) 22.18+, [Git](https://git-scm.com), and C
 Then run:
 
 ```sh
-npx github:meruw/lookback
+npx lookback-app
 ```
 
 Pick one of your repos, or paste the address of any other one.
@@ -35,7 +35,7 @@ The most important settings:
 You can also skip this page and use [command-line options](options.md):
 
 ```sh
-npx github:meruw/lookback you/your-app --build --restore
+npx lookback-app you/your-app --build --restore
 ```
 
 ## Uncommitted changes
@@ -48,18 +48,26 @@ Start Lookback from that folder, or enter its path on the page:
 
 ```sh
 cd my-app
-npx github:meruw/lookback .
+npx lookback-app .
 ```
 
 **Copy prompt** copies the list of changes for your coding agent. The agent can also run the check by itself:
 
 ```sh
-npx github:meruw/lookback . --check
+npx lookback-app . --check
 ```
 
 This prints the changes and exits. The exit code is 1 if something was removed, broke or doesn't open.
 
 Lookback only reads the folder. It skips files in `.gitignore` and `.env` files. If the app needs a build, add `--build` and click **Check now** when you want a new screenshot.
+
+### Several folders
+
+![Four screenshots of the same page: the version on GitHub and the ones in three folders, each with a list of its changes](folders.webp)
+
+If your coding agents work in several [worktrees](https://git-scm.com/docs/git-worktree) of the same repo, **Uncommitted** shows all of them next to the version on GitHub. Click one to compare it in full.
+
+Lookback finds them by itself. Folders without changes aren't shown, and if there are more than six, you see the ones that changed last. With `--build`, click **Take screenshot** on the ones you want to see.
 
 ## Timeline
 
@@ -232,8 +240,8 @@ For screens without their own URL, choose **Add a screen** in the ⋯ menu. A wi
 You can also write the path yourself:
 
 ```sh
-npx github:meruw/lookback you/your-app --page "/ > Start the demo > Settings"
-npx github:meruw/lookback you/your-app --page "/ > Your name: Ana > Size: Large > Next"
+npx lookback-app you/your-app --page "/ > Start the demo > Settings"
+npx lookback-app you/your-app --page "/ > Your name: Ana > Size: Large > Next"
 ```
 
 Each step is the text of a button or link. `Open #2` is the second one called “Open”. `Field: value` fills in a field or picks an option, and `Enter` presses the key.
@@ -253,7 +261,7 @@ This works if the app follows the device settings. If it has its own switch, [ad
 Record your live app once, and every version gets the same data:
 
 ```sh
-npx github:meruw/lookback you/your-app --record https://your-app.com
+npx lookback-app you/your-app --record https://your-app.com
 ```
 
 Log in if you have to, open the page you want to follow, wait until it's loaded and close the window.

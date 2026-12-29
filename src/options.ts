@@ -5,9 +5,9 @@ import type { Settings } from './session.ts';
 
 export const HELP = `Lookback shows screenshots of a web app at every commit.
 
-  npx github:meruw/lookback                          Choose a repo in your browser
-  npx github:meruw/lookback <owner>/<repo> [options]
-  npx github:meruw/lookback .                        The repo of the folder you’re in
+  npx lookback-app                          Choose a repo in your browser
+  npx lookback-app <owner>/<repo> [options]
+  npx lookback-app .                        The repo of the folder you’re in
 
   --build            Build versions that need it. Runs the project's code
   --restore          Allow changes: undo commits, edit text, merge branches, save requests

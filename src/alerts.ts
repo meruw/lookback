@@ -67,7 +67,7 @@ function letter(
 
 ${lines.join('\n')}
 ${pictures.length ? `\n${pictures.join('\n\n')}\n` : ''}
-If this was intended, close the issue. To undo it, run \`npx github:meruw/lookback ${project.repo} --restore\`.
+If this was intended, close the issue. To undo it, run \`npx lookback-app ${project.repo} --restore\`.
 
 <sub>Written by [Lookback](https://github.com/meruw/lookback).${closes ? ' The issue is closed automatically when everything is back.' : ''}</sub>\n<!-- ${MARK} ${version.sha} -->`
   };

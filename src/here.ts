@@ -3,7 +3,7 @@
 import { execFile } from 'node:child_process';
 import { lstat, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { basename, isAbsolute, join } from 'node:path';
 import { promisify } from 'node:util';
 import { isRepo, type Project } from './github.ts';
 import type { Entry, Repo } from './repo.ts';
@@ -13,7 +13,7 @@ import { Refusal } from './turn.ts';
 
 const run = promisify(execFile);
 /** Asks Git about a folder of a person. It must not write there, not even to remember what it saw. */
-const git = async (folder: string, ...args: string[]): Promise<string> =>
+export const git = async (folder: string, ...args: string[]): Promise<string> =>
   (
     await run('git', ['-c', 'core.fsmonitor=false', '-C', folder, ...args], {
       timeout: 60_000,
@@ -83,8 +83,20 @@ type State = {
   /** Files that differ from it, and whether they are still there. */
   files: { path: string; there: boolean }[];
   clash: string[];
+  /** When the newest of these files was saved. */ time: number;
   /** The same for two moments without a change between them. */
   print: string;
+};
+
+export type Place = {
+  project: Project;
+  repo: Repo;
+  tryouts: Tryouts;
+  /** Where to look first. */ folder?: string | null;
+  /** Remembers the folder that a person wrote down. */ file?: string | null;
+  slow?: boolean;
+  /** The folder itself, when it is known already. */ root?: string;
+  /** Whether another folder shows this picture too. */ shared?: (sha: string) => boolean;
 };
 
 export class Here {
@@ -92,8 +104,11 @@ export class Here {
   readonly #repo: Repo;
   readonly #tryouts: Tryouts;
   readonly #file: string | null;
+  readonly #shared: (sha: string) => boolean;
   #folder: string | null;
+  /** What the picture shows, and what was there the last time. */
   #print = '';
+  #seen = '';
   #job: Promise<void> | null = null;
   #old: string[] = [];
   #stopped = false;
@@ -107,26 +122,31 @@ export class Here {
   /** Files that are not committed, and commits that are not on GitHub. */
   files = 0;
   ahead = 0;
+  /** When somebody last changed something here. */
+  time = 0;
   idea: Idea | null = null;
   head: string | null = null;
   read = false;
   problem: string | null = null;
 
-  /** `folder` is where to look first. `file` remembers the one that a person wrote down. */
-  constructor(parts: {
-    project: Project;
-    repo: Repo;
-    tryouts: Tryouts;
-    folder?: string | null;
-    file?: string | null;
-    slow?: boolean;
-  }) {
+  constructor(parts: Place) {
     this.slow = parts.slow ?? false;
     this.#project = parts.project;
     this.#repo = parts.repo;
     this.#tryouts = parts.tryouts;
     this.#folder = parts.folder ?? null;
     this.#file = parts.file ?? null;
+    this.#shared = parts.shared ?? (() => false);
+    this.root = parts.root ?? null;
+  }
+
+  /** What people call it: the branch, or the folder when it is on none. */
+  get name(): string {
+    return this.branch ?? basename(this.root ?? '');
+  }
+  /** Whether there is anything here that the newest version on GitHub does not have. */
+  get full(): boolean {
+    return this.stale || this.idea !== null || this.problem !== null;
   }
 
   /** Whether a picture is on its way. Looking for changes alone is over in a moment. */
@@ -145,8 +165,9 @@ export class Here {
     if (!found) throw new Refusal('There’s no Git repo in this folder.');
     if (!this.#mine(found.repos)) throw new Refusal(`This folder isn’t a copy of ${this.#project.repo}.`);
     this.root = found.root;
-    this.#print = '';
+    this.#print = this.#seen = '';
     this.idea = null;
+    this.stale = false;
     this.read = false;
     if (this.#file) await writeFile(this.#file, found.root);
   }
@@ -172,7 +193,8 @@ export class Here {
     return (this.#job = this.#look(draw, again)
       .catch((e: unknown) => {
         this.problem = e instanceof Refusal ? e.message : 'The folder couldn’t be read. Check that it still exists.';
-        this.#print = '';
+        this.#print = this.#seen = '';
+        this.stale = false;
       })
       .finally(() => {
         this.read = true;
@@ -191,16 +213,26 @@ export class Here {
     this.#stopped = true;
     await this.#job;
   }
+  /** The folder is gone, and so are its pictures. */
+  async leave(): Promise<void> {
+    await this.stop();
+    for (const sha of [...this.#old, ...(this.idea ? [this.idea.shown] : [])]) await this.#forget(sha);
+  }
+  async #forget(sha: string): Promise<void> {
+    if (!this.#shared(sha)) await this.#tryouts.forget(sha);
+  }
 
   async #look(draw: boolean, again: boolean): Promise<void> {
     this.root ??= await this.#find();
     if (!this.root) return;
     const head = this.#project.commits.at(-1)!.sha;
     let now = await this.#state(this.root);
-    if (!again && this.#print === `${head} ${now.print}`) return;
+    const print = `${head} ${now.print}`;
+    if (!again && ((!this.stale && this.#print === print) || (!draw && this.#seen === print))) return;
     this.#drawing = draw;
     if (draw) this.#tell();
-    for (let tries = 0; tries < 20 && !this.#stopped; tries++) {
+    // What is the same as the last time was quiet since then.
+    for (let tries = 0; tries < 20 && !this.#stopped && this.#seen !== `${head} ${now.print}`; tries++) {
       await new Promise(done => setTimeout(done, QUIET));
       const next = await this.#state(this.root),
         quiet = next.print === now.print;
@@ -209,21 +241,24 @@ export class Here {
     }
     this.branch = now.branch;
     this.files = now.files.length;
+    if (now.time) this.time = now.time;
     if (now.clash.length) throw new Refusal(`There’s a merge conflict in ${some(now.clash)}. Fix it first.`);
     if (now.files.length > MOST)
       throw new Refusal(`${now.files.length} files aren’t committed. Add folders such as node_modules to .gitignore.`);
     const tip = await this.#snapshot(this.root, now, head);
     this.head = head;
     this.problem = null;
+    this.#seen = `${head} ${now.print}`;
     if (!tip) {
       this.idea = null;
       this.stale = false;
       this.#print = `${head} ${now.print}`;
       return;
     }
+    const { stdout } = await this.#repo.git('log', '-1', '--format=%cI', now.tip);
+    if (!now.time) this.time = Date.parse(stdout.trim());
     this.stale = true;
     if (!draw || this.#stopped) return;
-    const { stdout } = await this.#repo.git('log', '-1', '--format=%cI', now.tip);
     const idea = await this.#tryouts.here({
       tip,
       head,
@@ -239,7 +274,7 @@ export class Here {
     this.#print = `${head} ${now.print}`;
     while (this.#old.length > 1) {
       const sha = this.#old.shift()!;
-      if (sha !== idea.shown) await this.#tryouts.forget(sha);
+      if (sha !== idea.shown) await this.#forget(sha);
     }
   }
 
@@ -273,6 +308,7 @@ export class Here {
       branch: branch.trim() || null,
       files,
       clash,
+      time: Math.max(0, ...seen.map(({ at }) => at?.mtimeMs ?? 0)),
       print: [tip.trim(), status, ...seen.map(({ at }) => (at ? `${at.mtimeMs} ${at.size}` : '-'))].join('\n')
     };
   }

@@ -11,6 +11,7 @@ import type { Door } from './door.ts';
 import { film } from './film.ts';
 import type { Project } from './github.ts';
 import type { Guard } from './guard.ts';
+import type { Here } from './here.ts';
 import { Refusal } from './restore.ts';
 import type { Source } from './source.ts';
 import type { Album } from './timeline.ts';
@@ -239,10 +240,14 @@ export async function serve(project: Project, source: Source, album: Album, extr
   add(here, '/api/here', () =>
     own(async c => {
       // Looking whether files changed is cheap. Their picture takes a browser, and maybe a build.
-      void here!.look(!c.has('news'), c.has('again'));
+      void here!.look(!c.has('news'), c.has('again'), c.ask('again') || null);
       await here!.sure();
-      const { root, branch, files, ahead, idea, busy, read, stale, slow, problem } = here!;
-      c.json({ root, branch, files, ahead, idea, busy, read, stale, slow, problem });
+      const { first, slow, busy } = here!,
+        { folders, more } = here!.shown,
+        tell = ({ root, name, branch, files, ahead, idea, busy, stale, problem }: Here) => ({
+          ...{ root, name, branch, files, ahead, idea, busy, stale, problem }
+        });
+      c.json({ ...{ slow, busy, more, read: first.read }, first: tell(first), folders: folders.map(tell) });
     })
   );
   add(atlas, '/api/map', () =>

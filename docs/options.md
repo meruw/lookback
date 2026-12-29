@@ -1,7 +1,7 @@
 # Options
 
 ```sh
-npx github:meruw/lookback you/your-app [options]
+npx lookback-app you/your-app [options]
 ```
 
 Instead of `you/your-app`, you can name a folder on your computer, such as `.` for the current one. Most of the options are also on the start page.

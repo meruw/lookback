@@ -2,7 +2,7 @@
 
 Lookback runs on your computer with your GitHub session, and with `--build` it runs the code of the project you open.
 
-Please don't open a public issue for a security problem. Go to the [Security tab](https://github.com/meruw/lookback/security) of this repo and choose **Report a vulnerability**. Include what you did, what happened and the version (`npx github:meruw/lookback --version`).
+Please don't open a public issue for a security problem. Go to the [Security tab](https://github.com/meruw/lookback/security) of this repo and choose **Report a vulnerability**. Include what you did, what happened and the version (`npx lookback-app --version`).
 
 Only the latest release gets fixes. What Lookback sends and where is described in [How it works](docs/how-it-works.md#what-leaves-your-computer).
 

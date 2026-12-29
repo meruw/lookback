@@ -11,7 +11,8 @@ import { Door } from './door.ts';
 import { Duties } from './duties.ts';
 import { Editor } from './edit.ts';
 import { Guard } from './guard.ts';
-import { Here, told } from './here.ts';
+import { Folders } from './folders.ts';
+import { told } from './here.ts';
 import { steps } from './steps.ts';
 import { Camera } from './capture.ts';
 import { claimed } from './card.ts';
@@ -96,7 +97,7 @@ export class Session {
   readonly #lookout: Lookout;
   readonly #guard: Guard;
   readonly #ledger: Ledger;
-  readonly #here: Here;
+  readonly #here: Folders;
   readonly #say: (text: string) => void;
   #host!: Host;
   #filled!: Promise<Timeline>;
@@ -183,7 +184,7 @@ export class Session {
       ...{ project, repo, source, album, studio, turn, pulls, tidy },
       vows: sha => this.promises.foresee(sha)
     });
-    this.#here = new Here({
+    this.#here = new Folders({
       ...{ project, repo, tryouts: this.#tryouts, folder: settings.folder },
       file: join(this.#cache, 'folder.txt'),
       slow: settings.build
@@ -392,8 +393,9 @@ export class Session {
         text: `The version on GitHub can’t be opened. ${this.album.timeline.failed[0]?.why ?? ''}`.trim(),
         bad: true
       };
-    await this.#here.look(true, true);
-    return told(this.#here, this.project.commits.at(-1)!.message.split('\n')[0]!);
+    const { first } = this.#here;
+    await first.look(true, true);
+    return told(first, this.project.commits.at(-1)!.message.split('\n')[0]!);
   }
 
   /** Writes the letter of this week on GitHub, when there is something to tell. */

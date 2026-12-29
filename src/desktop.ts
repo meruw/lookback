@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
-const COMMAND = 'npx --yes github:meruw/lookback';
+const COMMAND = 'npx --yes lookback-app@latest';
 
 export function show(url: string): void {
   const [program, args] =

@@ -322,7 +322,7 @@ export function letter(
   );
   return {
     pictures,
-    text: `### ${long(d.date)} to ${long(now.toISOString())}\n\n${many(d.versions.length, 'new version')} from ${many(d.commits, 'commit')}.${d.cut ? ' Older commits aren’t loaded.' : ''}\n\n${parts.join('\n\n')}\n\n<sub>Written by [Lookback](https://github.com/meruw/lookback). \`npx github:meruw/lookback ${project.repo}\` opens the full history.</sub>`
+    text: `### ${long(d.date)} to ${long(now.toISOString())}\n\n${many(d.versions.length, 'new version')} from ${many(d.commits, 'commit')}.${d.cut ? ' Older commits aren’t loaded.' : ''}\n\n${parts.join('\n\n')}\n\n<sub>Written by [Lookback](https://github.com/meruw/lookback). \`npx lookback-app ${project.repo}\` opens the full history.</sub>`
   };
 }
 

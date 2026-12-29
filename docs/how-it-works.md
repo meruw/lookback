@@ -148,7 +148,7 @@ The tests need Chrome or Edge and don't use real repositories. They run on Windo
 | [`src/main.ts`](../src/main.ts), [`src/options.ts`](../src/options.ts), [`src/tell.ts`](../src/tell.ts) | Command line, options and terminal output |
 | [`src/session.ts`](../src/session.ts) | State of an open project |
 | [`src/github.ts`](../src/github.ts), [`src/signin.ts`](../src/signin.ts) | GitHub API, and who is signed in |
-| [`src/here.ts`](../src/here.ts), [`web/here.js`](../web/here.js) | Uncommitted changes |
+| [`src/here.ts`](../src/here.ts), [`src/folders.ts`](../src/folders.ts), [`web/here.js`](../web/here.js) | Uncommitted changes, in one folder or several |
 | [`src/repo.ts`](../src/repo.ts) | Reads files of any commit from the bare clone |
 | [`src/source.ts`](../src/source.ts) | Decides how to open each version |
 | [`src/apps.ts`](../src/apps.ts), [`src/build.ts`](../src/build.ts) | Detects and builds the app |

@@ -21,16 +21,16 @@ Lookback opens each commit of a GitHub repo in a browser, takes a screenshot and
 You need [Node.js](https://nodejs.org) 22.18+, [Git](https://git-scm.com), and Chrome or Edge. On macOS and Linux you also need the [GitHub CLI](https://cli.github.com) (`gh auth login`).
 
 ```sh
-npx github:meruw/lookback
+npx lookback-app
 ```
 
 It opens in your browser and asks for a repo. You can also name it directly:
 
 | Your app | Command |
 | --- | --- |
-| Plain HTML, or deployed to Vercel or Netlify | `npx github:meruw/lookback you/your-app` |
-| Has a build step (React, Vite, Next.js) | `npx github:meruw/lookback you/your-app --build` |
-| Needs a backend or a login | `npx github:meruw/lookback you/your-app --record https://your-app.com` |
+| Plain HTML, or deployed to Vercel or Netlify | `npx lookback-app you/your-app` |
+| Has a build step (React, Vite, Next.js) | `npx lookback-app you/your-app --build` |
+| Needs a backend or a login | `npx lookback-app you/your-app --record https://your-app.com` |
 
 Lookback is read-only. Add `--restore` to undo commits and edit your app from it.
 
@@ -44,6 +44,7 @@ Jekyll, Hugo, Rails, Django and WordPress sites aren't supported.
 ![Two versions of a page side by side. Each change has the same number in both screenshots and in the list.](docs/compare.webp)
 
 - [See what you changed](docs/guide.md#uncommitted-changes) before you commit it, or let your coding agent check it
+- [Compare what several agents are doing](docs/guide.md#several-folders), each in its own folder, before you pick one
 - [Compare any two versions](docs/guide.md#before-and-after) side by side, and share them as an image or GIF
 - [Follow a button or a text](docs/guide.md#follow-one-element) through all versions
 - [Go back](docs/guide.md#going-back) to an earlier version, or undo a single commit

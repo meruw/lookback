@@ -5,7 +5,7 @@ import type { Box } from './diff.ts';
 import { TITLES, type Duties, type Job as Duty } from './duties.ts';
 import type { Editor, Plan } from './edit.ts';
 import type { Project } from './github.ts';
-import type { Here } from './here.ts';
+import type { Folders } from './folders.ts';
 import type { News, Told } from './news.ts';
 import type { Lookout } from './online.ts';
 import type { Promises } from './promises.ts';
@@ -48,7 +48,7 @@ export type Parts = {
   wall: { hang: () => Promise<boolean> } | null;
   post: ((idea: Idea) => Promise<string | null>) | null;
   tracer: Tracer | null;
-  here: Here | null;
+  here: Folders | null;
   duties: Duties | null;
 };
 type Job = {

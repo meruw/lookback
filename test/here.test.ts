@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:f
 import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { Camera } from '../src/capture.ts';
+import { Folders } from '../src/folders.ts';
 import { cloneAt, Here, told } from '../src/here.ts';
 import { options, Wrong } from '../src/options.ts';
 import { Tryouts } from '../src/tryouts.ts';
@@ -15,7 +16,7 @@ import { Site } from './site.ts';
 const page = (more = '<button onclick="this.title=1">Book</button>', title = 'Book a court') =>
   `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Courts</title><link rel="stylesheet" href="style.css"><h1>${title}</h1>\n\n<p>Open until ten.</p>\n<p>Four courts by the river.</p>\n\n${more}\n`;
 const style = 'body{font:18px Arial;margin:40px}\n';
-let site: Site, tryouts: Tryouts, here: Here;
+let site: Site, tryouts: Tryouts, here: Here, all: Folders;
 const write = (name: string, text: string) => {
     mkdirSync(join(site.work, name, '..'), { recursive: true });
     writeFileSync(join(site.work, name), text);
@@ -42,13 +43,15 @@ before(async () => {
         });
         site = s;
         s.git('remote', 'add', 'origin', 'https://github.com/Test/App.git');
-        return { tryouts, here: (here = make()) };
+        all = new Folders({ project: s.project, repo: s.repo, tryouts, folder: s.work });
+        return { tryouts, here: all };
       }
     }
   );
 });
 after(async () => {
   await here?.stop();
+  await all?.stop();
   await site?.close();
 });
 beforeEach(() => {

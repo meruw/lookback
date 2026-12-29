@@ -37,7 +37,7 @@ Each pull request gets one comment with before and after screenshots, on desktop
 - Don't use `pull_request_target`. It gives code from a fork write access to your repo, so Lookback refuses to run with it.
 - With `build: true`, the pull request's code runs in the same job as a token that can write to your repo. Lookback disables install scripts and doesn't pass the token to the build, but malicious code could still look for it.
 
-To do this once, without a workflow, run `npx github:meruw/lookback you/your-app --pull 12`.
+To do this once, without a workflow, run `npx lookback-app you/your-app --pull 12`.
 
 ## Weekly email
 
@@ -100,7 +100,7 @@ The branch only holds the latest screenshot, so your repo doesn't grow. To creat
 ## Share a history
 
 ```sh
-npx github:meruw/lookback you/your-app --share my-history
+npx lookback-app you/your-app --share my-history
 ```
 
 This saves the history as a web page, like [the demo](https://lookback.meruw.dev/demo/). Upload the folder to any host, or open `index.html` on your computer.

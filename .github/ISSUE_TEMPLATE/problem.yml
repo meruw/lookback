@@ -13,12 +13,12 @@ body:
     id: command
     attributes:
       label: How did you start Lookback?
-      placeholder: npx github:meruw/lookback you/your-app --build
+      placeholder: npx lookback-app you/your-app --build
   - type: input
     id: version
     attributes:
       label: Version
-      description: '`npx github:meruw/lookback --version`, and your operating system'
+      description: '`npx lookback-app --version`, and your operating system'
       placeholder: 1.0.0 on Windows 11
     validations:
       required: true
